@@ -1,0 +1,51 @@
+services:
+
+    # Admin Class
+    sulu_appointment.admin:
+        class: Manuxi\SuluAppointmentBundle\Admin\SuluAppointmentAdmin
+        arguments:
+            - '@sulu_admin.view_builder_factory'
+            - '@sulu_security.security_checker'
+            - '@sulu.core.localization_manager'
+        tags:
+            - { name: sulu.admin }
+            - { name: sulu.context, context: admin }
+
+    # Repository
+    Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository:
+        class: Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository
+        arguments:
+            - '@doctrine'
+        public: true
+        tags:
+            - { name: doctrine.repository_service }
+
+    # Controllers
+    Manuxi\SuluAppointmentBundle\Controller\AppointmentController:
+        class: Manuxi\SuluAppointmentBundle\Controller\AppointmentController
+        arguments:
+            - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
+            - '@sulu_security.security_checker'
+            - '@doctrine.orm.entity_manager'
+        public: true
+        tags:
+            - { name: controller.service_arguments }
+
+    Manuxi\SuluAppointmentBundle\Controller\ResourceController:
+        class: Manuxi\SuluAppointmentBundle\Controller\ResourceController
+        arguments:
+            - '@doctrine.orm.entity_manager'
+            - '@sulu_security.security_checker'
+        public: true
+        tags:
+            - { name: controller.service_arguments }
+
+    # Resource Admin
+    sulu_appointment.resource_admin:
+        class: Manuxi\SuluAppointmentBundle\Admin\ResourceAdmin
+        arguments:
+            - '@sulu_admin.view_builder_factory'
+            - '@sulu_security.security_checker'
+        tags:
+            - { name: sulu.admin }
+            - { name: sulu.context, context: admin }

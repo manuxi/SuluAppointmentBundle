@@ -1,0 +1,26 @@
+<?xml version="1.0" ?>
+<list xmlns="http://schemas.sulu.io/list-builder/list">
+    <key>resources</key>
+
+    <properties>
+        <property name="id" visibility="no" translation="sulu_admin.id">
+            <field-name>id</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+
+        <property name="title" visibility="always" searchability="yes" translation="sulu_admin.title">
+            <field-name>title</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+
+        <property name="type" visibility="yes" searchability="yes" translation="sulu_appointment.resource_type">
+            <field-name>type</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+
+        <property name="color" visibility="yes" translation="sulu_appointment.color">
+            <field-name>color</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+    </properties>
+</list>

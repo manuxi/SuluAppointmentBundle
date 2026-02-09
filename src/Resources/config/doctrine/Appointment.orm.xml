@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="Manuxi\SuluAppointmentBundle\Entity\Appointment"
+            table="app_appointments"
+            repository-class="Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository">
+
+        <id name="uuid" type="string" column="uuid" length="36">
+            <generator strategy="NONE"/>
+        </id>
+
+        <one-to-many field="dimensionContents"
+                     target-entity="Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent"
+                     mapped-by="appointment"
+                     orphan-removal="true">
+            <cascade>
+                <cascade-persist/>
+            </cascade>
+        </one-to-many>
+    </entity>
+</doctrine-mapping>

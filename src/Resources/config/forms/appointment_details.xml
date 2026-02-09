@@ -1,0 +1,64 @@
+<?xml version="1.0" ?>
+<form xmlns="http://schemas.sulu.io/template/template"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd">
+
+    <key>appointment_details</key>
+
+    <properties>
+        <property name="title" type="text_line" mandatory="true">
+            <meta>
+                <title>sulu_appointment.title</title>
+            </meta>
+        </property>
+
+        <property name="start" type="datetime" mandatory="true">
+            <meta>
+                <title>sulu_appointment.start</title>
+            </meta>
+        </property>
+
+        <property name="end" type="datetime" mandatory="true">
+            <meta>
+                <title>sulu_appointment.end</title>
+            </meta>
+        </property>
+
+        <property name="description" type="text_area">
+            <meta>
+                <title>sulu_appointment.description</title>
+            </meta>
+        </property>
+
+        <property name="status" type="single_select">
+            <meta>
+                <title>sulu_appointment.status</title>
+            </meta>
+            <params>
+                <param name="default_value" value="scheduled"/>
+                <param name="values" type="collection">
+                    <param name="scheduled">
+                        <meta>
+                            <title>sulu_appointment.status.scheduled</title>
+                        </meta>
+                    </param>
+                    <param name="arrived">
+                        <meta>
+                            <title>sulu_appointment.status.arrived</title>
+                        </meta>
+                    </param>
+                    <param name="cancelled">
+                        <meta>
+                            <title>sulu_appointment.status.cancelled</title>
+                        </meta>
+                    </param>
+                    <param name="completed">
+                        <meta>
+                            <title>sulu_appointment.status.completed</title>
+                        </meta>
+                    </param>
+                </param>
+            </params>
+        </property>
+    </properties>
+</form>

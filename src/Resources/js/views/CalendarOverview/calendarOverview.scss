@@ -1,0 +1,24 @@
+.calendarContainer {
+    height: 100%;
+    padding: 20px;
+    background: #fff;
+
+    :global {
+        .fc {
+            height: 100%;
+        }
+
+        .fc-day:hover {
+            background-color: rgba(55, 136, 216, 0.1);
+            cursor: pointer;
+        }
+
+        .fc-daygrid-day-number {
+            font-weight: 600;
+        }
+
+        .fc-event {
+            cursor: pointer;
+        }
+    }
+}

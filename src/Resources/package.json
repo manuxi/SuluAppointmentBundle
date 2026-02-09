@@ -1,0 +1,12 @@
+{
+    "name": "@manuxi/sulu-appointment-bundle",
+    "version": "1.0.0",
+    "main": "js/index.js",
+    "peerDependencies": {
+        "@fullcalendar/core": "^6.1.15",
+        "@fullcalendar/daygrid": "^6.1.15",
+        "@fullcalendar/timegrid": "^6.1.15",
+        "@fullcalendar/interaction": "^6.1.15",
+        "@fullcalendar/react": "^6.1.15"
+    }
+}

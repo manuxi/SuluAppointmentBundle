@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Manuxi\SuluAppointmentBundle\Admin;
+
+use Manuxi\SuluAppointmentBundle\Entity\Appointment;
+use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Sulu\Bundle\AdminBundle\Admin\Admin;
+use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
+use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
+use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
+use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactoryInterface;
+use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
+use Sulu\Bundle\AdminBundle\Exception\NavigationItemNotFoundException;
+use Sulu\Component\Security\Authorization\PermissionTypes;
+use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+
+class ResourceAdmin extends Admin
+{
+    public const NAV_ITEM = 'sulu_appointment.resources';
+
+    public const LIST_VIEW = 'sulu_appointment.resource.list';
+    public const ADD_FORM_VIEW = 'sulu_appointment.resource.add_form';
+    public const ADD_FORM_DETAILS_VIEW = 'sulu_appointment.resource.add_form.details';
+    public const EDIT_FORM_VIEW = 'sulu_appointment.resource.edit_form';
+    public const EDIT_FORM_DETAILS_VIEW = 'sulu_appointment.resource.edit_form.details';
+
+    public function __construct(
+        private ViewBuilderFactoryInterface $viewBuilderFactory,
+        private SecurityCheckerInterface $securityChecker
+    ) {
+    }
+
+    /**
+     * @throws NavigationItemNotFoundException
+     */
+    public function configureNavigationItems(NavigationItemCollection $navigationItemCollection): void
+    {
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            $module = $navigationItemCollection->get(SuluAppointmentAdmin::NAV_ITEM);
+            $resources = new NavigationItem(static::NAV_ITEM);
+            $resources->setPosition(20);
+            $resources->setView(static::LIST_VIEW);
+
+            $module->addChild($resources);
+        }
+    }
+
+    public function configureViews(ViewCollection $viewCollection): void
+    {
+        $formToolbarActions = [];
+        $listToolbarActions = [];
+
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::ADD)) {
+            $listToolbarActions[] = new ToolbarAction('sulu_admin.add');
+        }
+
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            $formToolbarActions[] = new ToolbarAction('sulu_admin.save');
+        }
+
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
+            $formToolbarActions[] = new ToolbarAction('sulu_admin.delete');
+            $listToolbarActions[] = new ToolbarAction('sulu_admin.delete');
+        }
+
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            // List View
+            $viewCollection->add(
+                $this->viewBuilderFactory->createListViewBuilder(static::LIST_VIEW, '/resources')
+                    ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->setListKey(Resource::LIST_KEY)
+                    ->setTitle('sulu_appointment.resources')
+                    ->addListAdapters(['table'])
+                    ->setAddView(static::ADD_FORM_VIEW)
+                    ->setEditView(static::EDIT_FORM_VIEW)
+                    ->addToolbarActions($listToolbarActions)
+            );
+
+            // Add Form
+            $viewCollection->add(
+                $this->viewBuilderFactory->createResourceTabViewBuilder(static::ADD_FORM_VIEW, '/resources/add')
+                    ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->setBackView(static::LIST_VIEW)
+            );
+
+            // Add Details Form
+            $viewCollection->add(
+                $this->viewBuilderFactory->createFormViewBuilder(static::ADD_FORM_DETAILS_VIEW, '/details')
+                    ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->setFormKey('resource_details')
+                    ->setTabTitle('sulu_admin.details')
+                    ->setEditView(static::EDIT_FORM_VIEW)
+                    ->addToolbarActions([new ToolbarAction('sulu_admin.save')])
+                    ->setParent(static::ADD_FORM_VIEW)
+            );
+
+            // Edit Form
+            $viewCollection->add(
+                $this->viewBuilderFactory->createResourceTabViewBuilder(static::EDIT_FORM_VIEW, '/resources/:id')
+                    ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->setBackView(static::LIST_VIEW)
+                    ->setTitleProperty('title')
+            );
+
+            // Edit Details Form
+            $viewCollection->add(
+                $this->viewBuilderFactory->createFormViewBuilder(static::EDIT_FORM_DETAILS_VIEW, '/details')
+                    ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->setFormKey('resource_details')
+                    ->setTabTitle('sulu_admin.details')
+                    ->addToolbarActions($formToolbarActions)
+                    ->setParent(static::EDIT_FORM_VIEW)
+            );
+        }
+    }
+}

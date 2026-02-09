@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<list xmlns="http://schemas.sulu.io/list-builder/list">
+    <key>appointments</key>
+
+    <properties>
+        <property name="id" visibility="never">
+            <field-name>id</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Appointment</entity-name>
+        </property>
+
+        <property name="title" visibility="always" searchability="yes" translation="sulu_appointment.title">
+            <field-name>title</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="start" visibility="always" type="datetime" translation="sulu_appointment.start">
+            <field-name>start</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="end" visibility="always" type="datetime" translation="sulu_appointment.end">
+            <field-name>end</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="status" visibility="always" translation="sulu_appointment.status">
+            <field-name>status</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+    </properties>
+</list>

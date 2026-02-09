@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="Manuxi\SuluAppointmentBundle\Entity\Resource"
+            table="app_appointment_resources">
+
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <field name="title" type="string" length="100" nullable="false" column="title"/>
+        <field name="type" type="string" length="50" nullable="false" column="type"/>
+        <field name="color" type="string" length="20" nullable="false" column="color">
+            <options>
+                <option name="default">#3788d8</option>
+            </options>
+        </field>
+    </entity>
+</doctrine-mapping>
