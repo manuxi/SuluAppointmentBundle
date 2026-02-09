@@ -114,17 +114,49 @@ class CalendarOverview extends React.Component<ViewProps> {
     render() {
         const { settings } = this;
 
-        // Simplify Event Mapping - Revert to basic
+        if (!settings) {
+            return null;
+        }
+
+        // Default to 'auto' (dots) if not set
+        const eventDisplay = settings.eventDisplay || 'auto';
+
+        console.log('[CalendarOverview] Render. Events:', this.events ? this.events.length : 0);
+
+        // Convert observable array to JS for FullCalendar
         const calendarEvents = this.events && this.events.slice ? this.events.slice().map(event => {
-            // Default color logic (Simple)
-            let color = '#3788d8';
+            // Priority: Resource Color > Status Color (Configurable) > Default (Blue)
+            let color = '#3788d8'; // Fallback Blue
+
+            // 1. Resource Color
+            // Handle both object (expanded) and ID (collapsed) resource references
             let resourceId = event.resourceId;
             if (!resourceId && event.resource) {
                 resourceId = typeof event.resource === 'object' ? event.resource.id : event.resource;
             }
+
             if (resourceId) {
                 const resColor = this.getResourceColor(resourceId);
                 if (resColor) color = resColor;
+            } else {
+                // 2. Status Color (from Settings)
+                switch (event.status) {
+                    case 'scheduled':
+                        color = settings.statusScheduledColor || '#2196f3';
+                        break;
+                    case 'confirmed':
+                        color = settings.statusConfirmedColor || '#4caf50';
+                        break;
+                    case 'arrived':
+                        color = settings.statusArrivedColor || '#ff9800';
+                        break;
+                    case 'cancelled':
+                        color = settings.statusCancelledColor || '#f44336';
+                        break;
+                    case 'completed':
+                        color = settings.statusCompletedColor || '#9e9e9e';
+                        break;
+                }
             }
 
             return {
@@ -134,6 +166,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                 end: event.end,
                 backgroundColor: color,
                 borderColor: color,
+                // textColor: '#fff', // Only for block display if needed
                 extendedProps: {
                     status: event.status,
                     resourceId: resourceId,
@@ -163,7 +196,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                     height="100%"
                     dayMaxEvents={settings.eventLimitPerDay || 3}
                     moreLinkClick="day"
-                    eventDisplay="auto"
+                    eventDisplay={eventDisplay}
                     eventTimeFormat={{
                         hour: '2-digit',
                         minute: '2-digit',
@@ -171,12 +204,13 @@ class CalendarOverview extends React.Component<ViewProps> {
                         hour12: false
                     }}
                     eventDidMount={(info) => {
-                        // Simple Tooltip
+                        // Tooltip
                         const start = info.event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                         const end = info.event.end ? ' - ' + info.event.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
                         info.el.title = `${info.event.title}\n${start}${end}\n${info.event.extendedProps.description || ''}`;
 
-                        if (info.el.querySelector('.fc-daygrid-event-dot')) {
+                        // Dot Color Fix for 'auto' display
+                        if (eventDisplay === 'auto' && info.el.querySelector('.fc-daygrid-event-dot')) {
                             info.el.querySelector('.fc-daygrid-event-dot').style.borderColor = info.event.backgroundColor;
                         }
                     }}

@@ -137,19 +137,31 @@
                     </params>
                 </property>
 
-                <property name="statusConfirmedColor" type="color_picker" colspan="4">
+                <property name="statusScheduledColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.scheduled</title>
+                    </meta>
+                </property>
+
+                <property name="statusConfirmedColor" type="color" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.status_color.confirmed</title>
                     </meta>
                 </property>
 
-                <property name="statusCancelledColor" type="color_picker" colspan="4">
+                <property name="statusArrivedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.arrived</title>
+                    </meta>
+                </property>
+
+                <property name="statusCancelledColor" type="color" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.status_color.cancelled</title>
                     </meta>
                 </property>
 
-                <property name="statusCompletedColor" type="color_picker" colspan="4">
+                <property name="statusCompletedColor" type="color" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.status_color.completed</title>
                     </meta>

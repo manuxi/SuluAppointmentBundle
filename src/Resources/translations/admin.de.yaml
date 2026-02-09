@@ -1,7 +1,6 @@
 sulu_appointment:
     appointments: "Termine"
     resources: "Ressourcen"
-    settings: "Einstellungen"
     title: "Titel"
     start: "Beginn"
     end: "Ende"
@@ -17,3 +16,32 @@ sulu_appointment:
     resource_type.room: "Raum"
     resource_type.device: "Gerät"
     color: "Farbe"
+
+    settings:
+        title: "Einstellungen"
+        calendar_basic: "Kalender Grundlagen"
+        calendar_start_day: "Starttag"
+        show_week_numbers: "Wochennummern anzeigen"
+        show_weekends: "Wochenenden anzeigen"
+        calendar_events: "Ereignisse"
+        event_limit_per_day: "Limit pro Tag"
+        show_event_time: "Zeit anzeigen"
+        limit_to_event_range: "Auf Event-Zeitraum beschränken"
+        show_event_type: "Typ anzeigen"
+        calendar_week: "Arbeitswoche"
+        week_time_start: "Startzeit"
+        week_time_end: "Endzeit"
+        visual_settings: "Visuelle Einstellungen"
+        event_display: "Anzeigeart"
+        event_display.auto: "Automatisch (Punkte)"
+        event_display.block: "Block"
+        status_color:
+            scheduled: "Farbe: Geplant"
+            confirmed: "Farbe: Bestätigt"
+            arrived: "Farbe: Eingetroffen"
+            cancelled: "Farbe: Abgesagt"
+            completed: "Farbe: Erledigt"
+        
+    weekday:
+        sunday: "Sonntag"
+        monday: "Montag"

@@ -55,7 +55,13 @@ class AppointmentSettings implements AuditableInterface
     private ?string $eventDisplay = 'auto'; // 'auto' (dots) or 'block' (bars)
 
     #[ORM\Column(type: Types::STRING, nullable: true)]
+    private ?string $statusScheduledColor = '#2196f3'; // Blue
+
+    #[ORM\Column(type: Types::STRING, nullable: true)]
     private ?string $statusConfirmedColor = '#4caf50'; // Green
+
+    #[ORM\Column(type: Types::STRING, nullable: true)]
+    private ?string $statusArrivedColor = '#ff9800'; // Orange
 
     #[ORM\Column(type: Types::STRING, nullable: true)]
     private ?string $statusCancelledColor = '#f44336'; // Red
@@ -167,6 +173,16 @@ class AppointmentSettings implements AuditableInterface
         $this->eventDisplay = $eventDisplay;
     }
 
+    public function getStatusScheduledColor(): ?string
+    {
+        return $this->statusScheduledColor;
+    }
+
+    public function setStatusScheduledColor(?string $color): void
+    {
+        $this->statusScheduledColor = $color;
+    }
+
     public function getStatusConfirmedColor(): ?string
     {
         return $this->statusConfirmedColor;
@@ -175,6 +191,16 @@ class AppointmentSettings implements AuditableInterface
     public function setStatusConfirmedColor(?string $color): void
     {
         $this->statusConfirmedColor = $color;
+    }
+
+    public function getStatusArrivedColor(): ?string
+    {
+        return $this->statusArrivedColor;
+    }
+
+    public function setStatusArrivedColor(?string $color): void
+    {
+        $this->statusArrivedColor = $color;
     }
 
     public function getStatusCancelledColor(): ?string

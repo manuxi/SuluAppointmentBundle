@@ -117,7 +117,9 @@ class SettingsController extends AbstractRestController
             'calendarWeekTimeEnd' => $entity->getCalendarWeekTimeEnd(),
             // Visual
             'eventDisplay' => $entity->getEventDisplay(),
+            'statusScheduledColor' => $entity->getStatusScheduledColor(),
             'statusConfirmedColor' => $entity->getStatusConfirmedColor(),
+            'statusArrivedColor' => $entity->getStatusArrivedColor(),
             'statusCancelledColor' => $entity->getStatusCancelledColor(),
             'statusCompletedColor' => $entity->getStatusCompletedColor(),
         ];
@@ -141,7 +143,9 @@ class SettingsController extends AbstractRestController
 
         // Visual Settings
         $entity->setEventDisplay(isset($data['eventDisplay']) ? (string) $data['eventDisplay'] : 'auto');
+        $entity->setStatusScheduledColor(isset($data['statusScheduledColor']) ? (string) $data['statusScheduledColor'] : null);
         $entity->setStatusConfirmedColor(isset($data['statusConfirmedColor']) ? (string) $data['statusConfirmedColor'] : null);
+        $entity->setStatusArrivedColor(isset($data['statusArrivedColor']) ? (string) $data['statusArrivedColor'] : null);
         $entity->setStatusCancelledColor(isset($data['statusCancelledColor']) ? (string) $data['statusCancelledColor'] : null);
         $entity->setStatusCompletedColor(isset($data['statusCompletedColor']) ? (string) $data['statusCompletedColor'] : null);
     }

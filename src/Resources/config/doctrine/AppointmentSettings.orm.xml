@@ -36,7 +36,47 @@
         <field name="showCalendarEventType" type="boolean" nullable="true" column="show_calendar_event_type"/>
         <field name="limitToEventRange" type="boolean" nullable="true" column="limit_to_event_range"/>
         <field name="calendarWeekTimeStart" type="string" nullable="true" column="calendar_week_time_start"/>
-        <field name="calendarWeekTimeEnd" type="string" nullable="true" column="calendar_week_time_end"/>
+        <field name="calendarWeekTimeEnd" column="calendar_week_time_end" type="string" nullable="true">
+            <options>
+                <option name="default">23:59</option>
+            </options>
+        </field>
+
+        <field name="eventDisplay" column="event_display" type="string" nullable="true">
+            <options>
+                <option name="default">auto</option>
+            </options>
+        </field>
+
+        <field name="statusScheduledColor" column="status_scheduled_color" type="string" nullable="true">
+            <options>
+                <option name="default">#2196f3</option>
+            </options>
+        </field>
+
+        <field name="statusConfirmedColor" column="status_confirmed_color" type="string" nullable="true">
+            <options>
+                <option name="default">#4caf50</option>
+            </options>
+        </field>
+
+        <field name="statusArrivedColor" column="status_arrived_color" type="string" nullable="true">
+             <options>
+                <option name="default">#ff9800</option>
+            </options>
+        </field>
+        
+        <field name="statusCancelledColor" column="status_cancelled_color" type="string" nullable="true">
+            <options>
+                <option name="default">#f44336</option>
+            </options>
+        </field>
+
+        <field name="statusCompletedColor" column="status_completed_color" type="string" nullable="true">
+            <options>
+                <option name="default">#9e9e9e</option>
+            </options>
+        </field>
 
     </entity>
 </doctrine-mapping>
