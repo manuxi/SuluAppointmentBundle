@@ -35,6 +35,9 @@ sulu_appointment:
         event_display: "Anzeigeart"
         event_display.auto: "Automatisch (Punkte)"
         event_display.block: "Block"
+        event_display.border: "Umrandung (Modern)"
+        calendar_slot_min_time: "Startzeit (Slots)"
+        calendar_slot_max_time: "Endzeit (Slots)"
         status_color:
             scheduled: "Farbe: Geplant"
             confirmed: "Farbe: Bestätigt"
@@ -45,3 +48,8 @@ sulu_appointment:
     weekday:
         sunday: "Sonntag"
         monday: "Montag"
+        tuesday: "Dienstag"
+        wednesday: "Mittwoch"
+        thursday: "Donnerstag"
+        friday: "Freitag"
+        saturday: "Samstag"

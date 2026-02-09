@@ -4,11 +4,13 @@ Ein Sulu-Bundle für Terminverwaltung mit **Kalender-Ansicht** statt der üblich
 
 ## Features
 
-- 📅 **Kalender-Übersicht** mit Monats- und Wochenansicht (FullCalendar)
+- 📅 **Kalender-Übersicht** mit Monats-, Wochen- und Tagesansicht (FullCalendar TimeGrid & DayGrid)
+- 🕒 **Geteilte Arbeitszeiten**: Vormittags/Nachmittags-Slots pro Wochentag konfigurierbar
 - 📋 **Tagesansicht** mit Terminliste bei Klick auf einen Tag
 - 🔒 **Kollisionsprüfung** für Ressourcen (Arzt/Raum/Gerät)
 - 🌍 **Mehrsprachigkeit** (Sulu DimensionContent)
 - ✅ **Termin-Status**: geplant, eingetroffen, abgesagt, abgeschlossen
+- 🎨 **Modernes UI**: Custom Tooltips und Styling
 
 ---
 
@@ -87,7 +89,7 @@ FullCalendar-Dependencies installieren und bauen:
 
 ```bash
 cd assets/admin
-npm install @fullcalendar/react @fullcalendar/core @fullcalendar/daygrid @fullcalendar/interaction
+npm install @fullcalendar/react @fullcalendar/core @fullcalendar/daygrid @fullcalendar/interaction @fullcalendar/timegrid
 npm install
 npm run build
 ```

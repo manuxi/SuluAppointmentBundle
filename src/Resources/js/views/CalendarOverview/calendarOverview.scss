@@ -1,24 +1,38 @@
-.calendarContainer {
+.calendarOverview {
     height: 100%;
-    padding: 20px;
-    background: #fff;
+    display: flex;
+    flex-direction: column;
 
-    :global {
-        .fc {
-            height: 100%;
-        }
+    .calendarContainer {
+        flex: 1;
+        padding: 20px;
+        background: #fff;
+        overflow-y: auto;
 
-        .fc-day:hover {
-            background-color: rgba(55, 136, 216, 0.1);
-            cursor: pointer;
-        }
+        :global {
+            .fc {
+                height: 100%;
+            }
 
-        .fc-daygrid-day-number {
-            font-weight: 600;
-        }
+            .fc-day:hover {
+                background-color: rgba(55, 136, 216, 0.1);
+                cursor: pointer;
+            }
 
-        .fc-event {
-            cursor: pointer;
+            .fc-daygrid-day-number {
+                font-weight: 600;
+            }
+
+            .fc-event {
+                cursor: pointer;
+                border: none; /* Reset default border for custom content */
+                background: transparent; /* Reset background for custom content */
+            }
+            
+            /* Hide the default time text in daygrid as we render it ourselves */
+            .fc-daygrid-event-dot, .fc-event-time {
+                display: none;
+            }
         }
     }
 }

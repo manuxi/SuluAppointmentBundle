@@ -33,8 +33,11 @@ sulu_appointment:
         week_time_end: "End Time"
         visual_settings: "Visual Settings"
         event_display: "Event Display"
-        event_display.auto: "Auto (Dots)"
+        event_display.auto: "Automatic (Dots)"
         event_display.block: "Block"
+        event_display.border: "Border (Modern)"
+        calendar_slot_min_time: "Slot Start Time"
+        calendar_slot_max_time: "Slot End Time"
         status_color:
             scheduled: "Color: Scheduled"
             confirmed: "Color: Confirmed"
@@ -45,3 +48,8 @@ sulu_appointment:
     weekday:
         sunday: "Sunday"
         monday: "Monday"
+        tuesday: "Tuesday"
+        wednesday: "Wednesday"
+        thursday: "Thursday"
+        friday: "Friday"
+        saturday: "Saturday"

@@ -115,6 +115,43 @@ class SettingsController extends AbstractRestController
             'limitToEventRange' => $entity->getLimitToEventRange(),
             'calendarWeekTimeStart' => $entity->getCalendarWeekTimeStart(),
             'calendarWeekTimeEnd' => $entity->getCalendarWeekTimeEnd(),
+            'calendarSlotMinTime' => $entity->getCalendarSlotMinTime(),
+            'calendarSlotMaxTime' => $entity->getCalendarSlotMaxTime(),
+            'mondayMorningStart' => $entity->getMondayMorningStart(),
+            'mondayMorningEnd' => $entity->getMondayMorningEnd(),
+            'mondayAfternoonStart' => $entity->getMondayAfternoonStart(),
+            'mondayAfternoonEnd' => $entity->getMondayAfternoonEnd(),
+
+            'tuesdayMorningStart' => $entity->getTuesdayMorningStart(),
+            'tuesdayMorningEnd' => $entity->getTuesdayMorningEnd(),
+            'tuesdayAfternoonStart' => $entity->getTuesdayAfternoonStart(),
+            'tuesdayAfternoonEnd' => $entity->getTuesdayAfternoonEnd(),
+
+            'wednesdayMorningStart' => $entity->getWednesdayMorningStart(),
+            'wednesdayMorningEnd' => $entity->getWednesdayMorningEnd(),
+            'wednesdayAfternoonStart' => $entity->getWednesdayAfternoonStart(),
+            'wednesdayAfternoonEnd' => $entity->getWednesdayAfternoonEnd(),
+
+            'thursdayMorningStart' => $entity->getThursdayMorningStart(),
+            'thursdayMorningEnd' => $entity->getThursdayMorningEnd(),
+            'thursdayAfternoonStart' => $entity->getThursdayAfternoonStart(),
+            'thursdayAfternoonEnd' => $entity->getThursdayAfternoonEnd(),
+
+            'fridayMorningStart' => $entity->getFridayMorningStart(),
+            'fridayMorningEnd' => $entity->getFridayMorningEnd(),
+            'fridayAfternoonStart' => $entity->getFridayAfternoonStart(),
+            'fridayAfternoonEnd' => $entity->getFridayAfternoonEnd(),
+
+            'saturdayMorningStart' => $entity->getSaturdayMorningStart(),
+            'saturdayMorningEnd' => $entity->getSaturdayMorningEnd(),
+            'saturdayAfternoonStart' => $entity->getSaturdayAfternoonStart(),
+            'saturdayAfternoonEnd' => $entity->getSaturdayAfternoonEnd(),
+
+            'sundayMorningStart' => $entity->getSundayMorningStart(),
+            'sundayMorningEnd' => $entity->getSundayMorningEnd(),
+            'sundayAfternoonStart' => $entity->getSundayAfternoonStart(),
+            'sundayAfternoonEnd' => $entity->getSundayAfternoonEnd(),
+
             // Visual
             'eventDisplay' => $entity->getEventDisplay(),
             'statusScheduledColor' => $entity->getStatusScheduledColor(),
@@ -138,8 +175,45 @@ class SettingsController extends AbstractRestController
         $entity->setShowCalendarEventType(isset($data['showCalendarEventType']) ? (bool) $data['showCalendarEventType'] : true);
         $entity->setLimitToEventRange(isset($data['limitToEventRange']) ? (bool) $data['limitToEventRange'] : true);
 
-        $entity->setCalendarWeekTimeStart(isset($data['calendarWeekTimeStart']) ? (string) $data['calendarWeekTimeStart'] : '00:00');
-        $entity->setCalendarWeekTimeEnd(isset($data['calendarWeekTimeEnd']) ? (string) $data['calendarWeekTimeEnd'] : '23:59');
+        $entity->setCalendarWeekTimeStart($data['calendarWeekTimeStart'] ?? null);
+        $entity->setCalendarWeekTimeEnd($data['calendarWeekTimeEnd'] ?? null);
+        $entity->setCalendarSlotMinTime($data['calendarSlotMinTime'] ?? null);
+        $entity->setCalendarSlotMaxTime($data['calendarSlotMaxTime'] ?? null);
+
+        $entity->setMondayMorningStart(isset($data['mondayMorningStart']) ? (string) $data['mondayMorningStart'] : null);
+        $entity->setMondayMorningEnd(isset($data['mondayMorningEnd']) ? (string) $data['mondayMorningEnd'] : null);
+        $entity->setMondayAfternoonStart(isset($data['mondayAfternoonStart']) ? (string) $data['mondayAfternoonStart'] : null);
+        $entity->setMondayAfternoonEnd(isset($data['mondayAfternoonEnd']) ? (string) $data['mondayAfternoonEnd'] : null);
+
+        $entity->setTuesdayMorningStart(isset($data['tuesdayMorningStart']) ? (string) $data['tuesdayMorningStart'] : null);
+        $entity->setTuesdayMorningEnd(isset($data['tuesdayMorningEnd']) ? (string) $data['tuesdayMorningEnd'] : null);
+        $entity->setTuesdayAfternoonStart(isset($data['tuesdayAfternoonStart']) ? (string) $data['tuesdayAfternoonStart'] : null);
+        $entity->setTuesdayAfternoonEnd(isset($data['tuesdayAfternoonEnd']) ? (string) $data['tuesdayAfternoonEnd'] : null);
+
+        $entity->setWednesdayMorningStart(isset($data['wednesdayMorningStart']) ? (string) $data['wednesdayMorningStart'] : null);
+        $entity->setWednesdayMorningEnd(isset($data['wednesdayMorningEnd']) ? (string) $data['wednesdayMorningEnd'] : null);
+        $entity->setWednesdayAfternoonStart(isset($data['wednesdayAfternoonStart']) ? (string) $data['wednesdayAfternoonStart'] : null);
+        $entity->setWednesdayAfternoonEnd(isset($data['wednesdayAfternoonEnd']) ? (string) $data['wednesdayAfternoonEnd'] : null);
+
+        $entity->setThursdayMorningStart(isset($data['thursdayMorningStart']) ? (string) $data['thursdayMorningStart'] : null);
+        $entity->setThursdayMorningEnd(isset($data['thursdayMorningEnd']) ? (string) $data['thursdayMorningEnd'] : null);
+        $entity->setThursdayAfternoonStart(isset($data['thursdayAfternoonStart']) ? (string) $data['thursdayAfternoonStart'] : null);
+        $entity->setThursdayAfternoonEnd(isset($data['thursdayAfternoonEnd']) ? (string) $data['thursdayAfternoonEnd'] : null);
+
+        $entity->setFridayMorningStart(isset($data['fridayMorningStart']) ? (string) $data['fridayMorningStart'] : null);
+        $entity->setFridayMorningEnd(isset($data['fridayMorningEnd']) ? (string) $data['fridayMorningEnd'] : null);
+        $entity->setFridayAfternoonStart(isset($data['fridayAfternoonStart']) ? (string) $data['fridayAfternoonStart'] : null);
+        $entity->setFridayAfternoonEnd(isset($data['fridayAfternoonEnd']) ? (string) $data['fridayAfternoonEnd'] : null);
+
+        $entity->setSaturdayMorningStart(isset($data['saturdayMorningStart']) ? (string) $data['saturdayMorningStart'] : null);
+        $entity->setSaturdayMorningEnd(isset($data['saturdayMorningEnd']) ? (string) $data['saturdayMorningEnd'] : null);
+        $entity->setSaturdayAfternoonStart(isset($data['saturdayAfternoonStart']) ? (string) $data['saturdayAfternoonStart'] : null);
+        $entity->setSaturdayAfternoonEnd(isset($data['saturdayAfternoonEnd']) ? (string) $data['saturdayAfternoonEnd'] : null);
+
+        $entity->setSundayMorningStart(isset($data['sundayMorningStart']) ? (string) $data['sundayMorningStart'] : null);
+        $entity->setSundayMorningEnd(isset($data['sundayMorningEnd']) ? (string) $data['sundayMorningEnd'] : null);
+        $entity->setSundayAfternoonStart(isset($data['sundayAfternoonStart']) ? (string) $data['sundayAfternoonStart'] : null);
+        $entity->setSundayAfternoonEnd(isset($data['sundayAfternoonEnd']) ? (string) $data['sundayAfternoonEnd'] : null);
 
         // Visual Settings
         $entity->setEventDisplay(isset($data['eventDisplay']) ? (string) $data['eventDisplay'] : 'auto');
