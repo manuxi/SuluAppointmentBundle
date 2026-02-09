@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
+
+use Doctrine\ORM\EntityManagerInterface;
+use FOS\RestBundle\View\ViewHandlerInterface;
+use Manuxi\SuluAppointmentBundle\Entity\AppointmentSettings;
+use Sulu\Component\Rest\AbstractRestController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Component\Security\Authorization\PermissionTypes;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+
+#[Route('/admin/api')]
+class SettingsController extends AbstractRestController
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private SecurityCheckerInterface $securityChecker,
+        ViewHandlerInterface $viewHandler,
+        ?TokenStorageInterface $tokenStorage = null,
+    ) {
+        parent::__construct($viewHandler, $tokenStorage);
+    }
+
+    #[Route(
+        path: '/appointment-settings/{id}.{_format}',
+        name: 'sulu_appointment.get_appointment-settings',
+        options: ['expose' => true],
+        defaults: ['id' => null, '_format' => 'json'],
+        requirements: ['_format' => 'json'],
+        methods: ['GET']
+    )]
+    #[Route(
+        path: '/appointment-settings.{_format}',
+        name: 'sulu_appointment.get_appointment-settings_no_id',
+        options: ['expose' => true],
+        defaults: ['_format' => 'json'],
+        requirements: ['_format' => 'json'],
+        methods: ['GET']
+    )]
+    public function getAction(?string $id = null): Response
+    {
+        // Permission Check: Allow if user has SETTINGS view OR APPOINTMENTS view
+        // This is a relaxed check to allow calendar viewers to see settings (read-only implicitly via UI)
+        if (
+            !$this->securityChecker->hasPermission(AppointmentSettings::SECURITY_CONTEXT, PermissionTypes::VIEW) &&
+            !$this->securityChecker->hasPermission('sulu.appointments.appointments', PermissionTypes::VIEW)
+        ) {
+            throw new AccessDeniedHttpException();
+        }
+
+        $entity = $this->entityManager->getRepository(AppointmentSettings::class)->findOneBy([]);
+
+        if (!$entity) {
+            $entity = new AppointmentSettings();
+            $this->entityManager->persist($entity);
+            $this->entityManager->flush();
+        }
+
+        return $this->handleView($this->view($this->getDataForEntity($entity)));
+    }
+
+    #[Route(
+        path: '/appointment-settings/{id}.{_format}',
+        name: 'sulu_appointment.put_appointment-settings',
+        options: ['expose' => true],
+        defaults: ['id' => null, '_format' => 'json'],
+        requirements: ['_format' => 'json'],
+        methods: ['PUT']
+    )]
+    #[Route(
+        path: '/appointment-settings.{_format}',
+        name: 'sulu_appointment.put_appointment-settings_no_id',
+        options: ['expose' => true],
+        defaults: ['_format' => 'json'],
+        requirements: ['_format' => 'json'],
+        methods: ['PUT']
+    )]
+    public function putAction(Request $request, ?string $id = null): Response
+    {
+        // Edit requires explicit SETTINGS EDIT permission
+        $this->securityChecker->checkPermission(AppointmentSettings::SECURITY_CONTEXT, PermissionTypes::EDIT);
+
+        $entity = $this->entityManager->getRepository(AppointmentSettings::class)->findOneBy([]);
+
+        if (!$entity) {
+            $entity = new AppointmentSettings();
+            $this->entityManager->persist($entity);
+        }
+
+        $data = $request->toArray();
+        $this->mapDataToEntity($data, $entity);
+
+        $this->entityManager->flush();
+
+        return $this->handleView($this->view($this->getDataForEntity($entity)));
+    }
+
+    protected function getDataForEntity(AppointmentSettings $entity): array
+    {
+        return [
+            'id' => $entity->getId(),
+            'calendarStartDay' => $entity->getCalendarStartDay(),
+            'showWeekNumbers' => $entity->getShowWeekNumbers(),
+            'showWeekends' => $entity->getShowWeekends(),
+            'eventLimitPerDay' => $entity->getEventLimitPerDay(),
+            'showCalendarEventTime' => $entity->getShowCalendarEventTime(),
+            'showCalendarEventType' => $entity->getShowCalendarEventType(),
+            'limitToEventRange' => $entity->getLimitToEventRange(),
+            'calendarWeekTimeStart' => $entity->getCalendarWeekTimeStart(),
+            'calendarWeekTimeEnd' => $entity->getCalendarWeekTimeEnd(),
+            // Visual
+            'eventDisplay' => $entity->getEventDisplay(),
+            'statusConfirmedColor' => $entity->getStatusConfirmedColor(),
+            'statusCancelledColor' => $entity->getStatusCancelledColor(),
+            'statusCompletedColor' => $entity->getStatusCompletedColor(),
+        ];
+    }
+
+    protected function mapDataToEntity(array $data, AppointmentSettings $entity): void
+    {
+        // Calendar Settings
+        $entity->setCalendarStartDay(isset($data['calendarStartDay']) ? (int) $data['calendarStartDay'] : 1);
+        $entity->setShowWeekNumbers(isset($data['showWeekNumbers']) ? (bool) $data['showWeekNumbers'] : false);
+        $entity->setShowWeekends(isset($data['showWeekends']) ? (bool) $data['showWeekends'] : true);
+        $entity->setEventLimitPerDay(isset($data['eventLimitPerDay']) ? (int) $data['eventLimitPerDay'] : 3);
+
+        // Time Settings
+        $entity->setShowCalendarEventTime(isset($data['showCalendarEventTime']) ? (bool) $data['showCalendarEventTime'] : true);
+        $entity->setShowCalendarEventType(isset($data['showCalendarEventType']) ? (bool) $data['showCalendarEventType'] : true);
+        $entity->setLimitToEventRange(isset($data['limitToEventRange']) ? (bool) $data['limitToEventRange'] : true);
+
+        $entity->setCalendarWeekTimeStart(isset($data['calendarWeekTimeStart']) ? (string) $data['calendarWeekTimeStart'] : '00:00');
+        $entity->setCalendarWeekTimeEnd(isset($data['calendarWeekTimeEnd']) ? (string) $data['calendarWeekTimeEnd'] : '23:59');
+
+        // Visual Settings
+        $entity->setEventDisplay(isset($data['eventDisplay']) ? (string) $data['eventDisplay'] : 'auto');
+        $entity->setStatusConfirmedColor(isset($data['statusConfirmedColor']) ? (string) $data['statusConfirmedColor'] : null);
+        $entity->setStatusCancelledColor(isset($data['statusCancelledColor']) ? (string) $data['statusCancelledColor'] : null);
+        $entity->setStatusCompletedColor(isset($data['statusCompletedColor']) ? (string) $data['statusCompletedColor'] : null);
+    }
+}

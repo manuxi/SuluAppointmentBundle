@@ -8,6 +8,7 @@ use Manuxi\SuluAppointmentBundle\Entity\Appointment;
 use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
+use Sulu\Bundle\AdminBundle\Admin\View\DropdownToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactoryInterface;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
@@ -89,8 +90,25 @@ class SuluAppointmentAdmin extends Admin
                 ->setTitleProperty('title')
         );
 
-        // Details Tab inside Edit Form
-        $formToolbarActions = [new ToolbarAction('sulu_admin.save')];
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
+            $editDropdownToolbarActions = [
+                new ToolbarAction('sulu_admin.save'),
+                new ToolbarAction('sulu_admin.publish'),
+                new ToolbarAction('sulu_admin.set_unpublished'),
+            ];
+
+            if (\count($locales) > 1) {
+                $editDropdownToolbarActions[] = new ToolbarAction('sulu_admin.copy_locale');
+            }
+
+            $formToolbarActions[] = new DropdownToolbarAction(
+                'sulu_admin.edit',
+                'su-cog',
+                $editDropdownToolbarActions
+            );
+        } elseif ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            $formToolbarActions[] = new ToolbarAction('sulu_admin.save');
+        }
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
             $formToolbarActions[] = new ToolbarAction('sulu_admin.delete');
@@ -129,6 +147,7 @@ class SuluAppointmentAdmin extends Admin
                         PermissionTypes::ADD,
                         PermissionTypes::EDIT,
                         PermissionTypes::DELETE,
+                        PermissionTypes::LIVE,
                     ],
                 ],
             ],

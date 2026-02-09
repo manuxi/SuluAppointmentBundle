@@ -21,8 +21,8 @@ services:
             - { name: doctrine.repository_service }
 
     # Controllers
-    Manuxi\SuluAppointmentBundle\Controller\AppointmentController:
-        class: Manuxi\SuluAppointmentBundle\Controller\AppointmentController
+    Manuxi\SuluAppointmentBundle\Controller\Admin\AppointmentController:
+        class: Manuxi\SuluAppointmentBundle\Controller\Admin\AppointmentController
         arguments:
             - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
             - '@sulu_security.security_checker'
@@ -31,8 +31,8 @@ services:
         tags:
             - { name: controller.service_arguments }
 
-    Manuxi\SuluAppointmentBundle\Controller\ResourceController:
-        class: Manuxi\SuluAppointmentBundle\Controller\ResourceController
+    Manuxi\SuluAppointmentBundle\Controller\Admin\ResourceController:
+        class: Manuxi\SuluAppointmentBundle\Controller\Admin\ResourceController
         arguments:
             - '@doctrine.orm.entity_manager'
             - '@sulu_security.security_checker'
@@ -49,3 +49,27 @@ services:
         tags:
             - { name: sulu.admin }
             - { name: sulu.context, context: admin }
+
+    # Settings Admin
+    sulu_appointment.settings_admin:
+        class: Manuxi\SuluAppointmentBundle\Admin\SettingsAdmin
+        arguments:
+            - '@sulu_admin.view_builder_factory'
+            - '@sulu_security.security_checker'
+            - '@sulu.core.localization_manager'
+        tags:
+            - { name: sulu.admin }
+            - { name: sulu.context, context: admin }
+
+    # Settings Controller
+    Manuxi\SuluAppointmentBundle\Controller\Admin\SettingsController:
+        class: Manuxi\SuluAppointmentBundle\Controller\Admin\SettingsController
+        arguments:
+            - '@doctrine.orm.entity_manager'
+            - '@sulu_security.security_checker'
+            - '@fos_rest.view_handler'
+            - '@security.token_storage'
+        public: true
+        tags:
+            - { name: controller.service_arguments }
+

@@ -1,7 +1,8 @@
 // @flow
 import React from 'react';
-import { action, observable } from 'mobx';
+import { action, observable, decorate } from 'mobx';
 import { observer } from 'mobx-react';
+import { userStore } from 'sulu-admin-bundle/stores';
 import { withToolbar } from 'sulu-admin-bundle/containers';
 import { Requester } from 'sulu-admin-bundle/services';
 import FullCalendar from '@fullcalendar/react';
@@ -9,61 +10,65 @@ import dayGridPlugin from '@fullcalendar/daygrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import calendarOverviewStyles from './calendarOverview.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
-import type { IObservableValue } from 'mobx/lib/mobx';
 
 const DAY_APPOINTMENTS_ROUTE = 'sulu_appointment.day_appointments';
 const ADD_FORM_ROUTE = 'sulu_appointment.appointment.add_form';
 
-@observer
 class CalendarOverview extends React.Component<ViewProps> {
-    locale: IObservableValue<string> = observable.box('de');
-    @observable events: Array<Object> = [];
-    @observable loading: boolean = false;
-    @observable currentMonth: Date = new Date();
-
-    static remountViewOnLogin = true;
+    locale = undefined;
+    resources = [];
+    events = [];
+    loading = false;
+    currentMonth = new Date();
+    settings = {};
 
     constructor(props: ViewProps) {
         super(props);
-        console.log('[CalendarOverview] Constructor called');
-        const { router } = this.props;
-        router.bind('locale', this.locale);
+        this.locale = observable.box(userStore.contentLocale);
     }
 
     componentDidMount() {
-        console.log('[CalendarOverview] componentDidMount called');
+        this.loadSettings();
+        this.loadResources();
         this.loadEvents();
     }
 
-    @action loadEvents = async () => {
-        console.log('[CalendarOverview] loadEvents called');
+    loadResources = () => {
+        Requester.get('/admin/api/appointment-resources')
+            .then(action((response) => {
+                this.resources = response._embedded?.appointment_resources || [];
+            }))
+            .catch((error) => console.error('Failed to load resources', error));
+    };
+
+    loadSettings = () => {
+        Requester.get('/admin/api/appointment-settings')
+            .then(action((settings) => {
+                this.settings = settings;
+            }))
+            .catch((error) => console.error('Failed to load settings', error));
+    };
+
+    loadEvents = () => {
         this.loading = true;
-        try {
-            const start = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth(), 1);
-            const end = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() + 1, 0);
+        const start = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth(), 1);
+        const end = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() + 1, 1);
 
-            console.log('[CalendarOverview] Fetching from', start, 'to', end);
-
-            const response = await Requester.get(
-                '/admin/api/appointments',
-                {
-                    start: start.toISOString(),
-                    end: end.toISOString(),
-                    locale: this.locale.get() || 'de',
-                }
-            );
-
-            console.log('[CalendarOverview] API Response:', response);
-            const appointments = response._embedded?.appointments || [];
-            console.log('[CalendarOverview] Appointments count:', appointments.length);
-
-            this.events = appointments;
-        } catch (error) {
-            console.error('[CalendarOverview] Failed to load:', error);
-            this.events = [];
-        } finally {
-            this.loading = false;
-        }
+        Requester.get('/admin/api/appointments', {
+            start: start.toISOString(),
+            end: end.toISOString(),
+            locale: this.locale.get(),
+            stage: 'live',
+        })
+            .then(action((response) => {
+                this.events = response._embedded?.appointments || [];
+                this.loading = false;
+            }))
+            .catch(action((error) => {
+                console.error('Failed to load events', error);
+                this.events = [];
+                this.loading = false;
+            }));
     };
 
     handleDateClick = (info: Object) => {
@@ -82,10 +87,12 @@ class CalendarOverview extends React.Component<ViewProps> {
         });
     };
 
-    @action handleDatesSet = (dateInfo: Object) => {
+    handleDatesSet = (dateInfo: Object) => {
         const newMonth = dateInfo.start;
-        if (newMonth.getMonth() !== this.currentMonth.getMonth() ||
-            newMonth.getFullYear() !== this.currentMonth.getFullYear()) {
+        const currentParams = this.currentMonth.getMonth() + '-' + this.currentMonth.getFullYear();
+        const newParams = newMonth.getMonth() + '-' + newMonth.getFullYear();
+
+        if (currentParams !== newParams) {
             this.currentMonth = newMonth;
             this.loadEvents();
         }
@@ -94,34 +101,56 @@ class CalendarOverview extends React.Component<ViewProps> {
     handleAdd = () => {
         const { router } = this.props;
         router.navigate(ADD_FORM_ROUTE, {
-            locale: this.locale.get() || 'de',
+            locale: this.locale.get(),
         });
     };
 
-    render() {
-        console.log('[CalendarOverview] render() - events:', this.events.length);
+    getResourceColor = (resourceId) => {
+        if (!resourceId || !this.resources) return null;
+        const resource = this.resources.find(r => r.id === resourceId);
+        return resource ? resource.color : null;
+    };
 
-        const calendarEvents = this.events
-            .filter(event => event.start)
-            .map(event => ({
+    render() {
+        const { settings } = this;
+
+        // Simplify Event Mapping - Revert to basic
+        const calendarEvents = this.events && this.events.slice ? this.events.slice().map(event => {
+            // Default color logic (Simple)
+            let color = '#3788d8';
+            let resourceId = event.resourceId;
+            if (!resourceId && event.resource) {
+                resourceId = typeof event.resource === 'object' ? event.resource.id : event.resource;
+            }
+            if (resourceId) {
+                const resColor = this.getResourceColor(resourceId);
+                if (resColor) color = resColor;
+            }
+
+            return {
                 id: event.id,
                 title: event.title || 'Termin',
                 start: event.start,
                 end: event.end,
-                backgroundColor: event.status === 'arrived' ? '#4caf50' :
-                    event.status === 'cancelled' ? '#f44336' :
-                        event.status === 'completed' ? '#9e9e9e' : '#3788d8',
-            }));
-
-        console.log('[CalendarOverview] calendarEvents:', calendarEvents);
+                backgroundColor: color,
+                borderColor: color,
+                extendedProps: {
+                    status: event.status,
+                    resourceId: resourceId,
+                    description: event.description,
+                },
+            };
+        }) : [];
 
         return (
             <div className={calendarOverviewStyles.calendarContainer}>
                 <FullCalendar
                     plugins={[dayGridPlugin, interactionPlugin]}
                     initialView="dayGridMonth"
-                    locale={this.locale.get() || 'de'}
-                    firstDay={1}
+                    locale={this.locale.get()}
+                    firstDay={settings.calendarStartDay !== undefined ? settings.calendarStartDay : 1}
+                    weekNumbers={settings.showWeekNumbers !== undefined ? settings.showWeekNumbers : false}
+                    weekends={settings.showWeekends !== undefined ? settings.showWeekends : true}
                     headerToolbar={{
                         left: 'prev,next today',
                         center: 'title',
@@ -132,15 +161,47 @@ class CalendarOverview extends React.Component<ViewProps> {
                     eventClick={this.handleEventClick}
                     datesSet={this.handleDatesSet}
                     height="100%"
-                    dayMaxEvents={3}
+                    dayMaxEvents={settings.eventLimitPerDay || 3}
                     moreLinkClick="day"
+                    eventDisplay="auto"
+                    eventTimeFormat={{
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        meridiem: false,
+                        hour12: false
+                    }}
+                    eventDidMount={(info) => {
+                        // Simple Tooltip
+                        const start = info.event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        const end = info.event.end ? ' - ' + info.event.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+                        info.el.title = `${info.event.title}\n${start}${end}\n${info.event.extendedProps.description || ''}`;
+
+                        if (info.el.querySelector('.fc-daygrid-event-dot')) {
+                            info.el.querySelector('.fc-daygrid-event-dot').style.borderColor = info.event.backgroundColor;
+                        }
+                    }}
                 />
             </div>
         );
     }
 }
 
-export default withToolbar(CalendarOverview, function () {
+decorate(CalendarOverview, {
+    locale: observable,
+    events: observable,
+    resources: observable,
+    loading: observable,
+    currentMonth: observable,
+    settings: observable,
+    loadSettings: action,
+    loadResources: action,
+    loadEvents: action,
+    handleDatesSet: action,
+});
+
+const ObservedCalendarOverview = observer(CalendarOverview);
+
+export default withToolbar(ObservedCalendarOverview, function () {
     const { router } = this.props;
     const { route: { options: { locales } } } = router;
 
@@ -160,7 +221,8 @@ export default withToolbar(CalendarOverview, function () {
             {
                 type: 'button',
                 icon: 'su-plus-circle',
-                value: 'Hinzufügen',
+                label: 'Hinzufügen',
+                showText: true,
                 onClick: this.handleAdd,
             },
         ],

@@ -1,3 +1,17 @@
 sulu_appointment_api:
-    resource: "../../Controller"
+    resource: Manuxi\SuluAppointmentBundle\Controller\Admin\AppointmentController
     type: attribute
+    options:
+        expose: true
+
+sulu_appointment_resource_api:
+    resource: Manuxi\SuluAppointmentBundle\Controller\Admin\ResourceController
+    type: attribute
+    options:
+        expose: true
+
+sulu_appointment_settings_api:
+    resource: Manuxi\SuluAppointmentBundle\Controller\Admin\SettingsController
+    type: attribute
+    options:
+        expose: true

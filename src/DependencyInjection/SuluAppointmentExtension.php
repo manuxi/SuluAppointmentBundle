@@ -66,6 +66,11 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
                                 'detail' => 'sulu_appointment.get_resource',
                             ],
                         ],
+                        'appointment_settings' => [
+                            'routes' => [
+                                'detail' => 'sulu_appointment.get_appointment-settings',
+                            ],
+                        ],
                     ],
                 ]
             );

@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Manuxi\SuluAppointmentBundle\Admin;
+
+use Manuxi\SuluAppointmentBundle\Entity\AppointmentSettings;
+use Sulu\Bundle\AdminBundle\Admin\Admin;
+use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
+use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
+use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
+use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactoryInterface;
+use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
+use Sulu\Component\Localization\Manager\LocalizationManagerInterface;
+use Sulu\Component\Security\Authorization\PermissionTypes;
+use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+
+class SettingsAdmin extends Admin
+{
+    public const SETTINGS_VIEW = 'sulu_appointment.settings';
+    public const SETTINGS_FORM_VIEW = 'sulu_appointment.settings.general';
+
+    public function __construct(
+        private ViewBuilderFactoryInterface $viewBuilderFactory,
+        private SecurityCheckerInterface $securityChecker,
+        private LocalizationManagerInterface $localizationManager,
+    ) {
+    }
+
+    public function configureNavigationItems(NavigationItemCollection $navigationItemCollection): void
+    {
+        if ($this->securityChecker->hasPermission(AppointmentSettings::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            // Add to existing Appointment Navigation Item
+            if ($navigationItemCollection->has(SuluAppointmentAdmin::NAV_ITEM)) {
+                $rootNavigationItem = $navigationItemCollection->get(SuluAppointmentAdmin::NAV_ITEM);
+
+                $settingsItem = new NavigationItem('sulu_admin.settings');
+                $settingsItem->setPosition(40);
+                $settingsItem->setView(static::SETTINGS_VIEW);
+
+                $rootNavigationItem->addChild($settingsItem);
+            }
+        }
+    }
+
+    public function configureViews(ViewCollection $viewCollection): void
+    {
+        $locales = $this->localizationManager->getLocales();
+        $formToolbarActions = [
+            new ToolbarAction('sulu_admin.save'),
+        ];
+
+        // 1. Parent Resource Tab View (Singleton with dummy ID)
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createResourceTabViewBuilder(static::SETTINGS_VIEW, '/appointment-settings/:id')
+                ->setResourceKey(AppointmentSettings::RESOURCE_KEY)
+                ->setAttributeDefault('id', '-')
+        );
+
+        // 2. Child Form View
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::SETTINGS_FORM_VIEW, '/general')
+                ->setResourceKey(AppointmentSettings::RESOURCE_KEY)
+                ->setFormKey(AppointmentSettings::FORM_KEY)
+                ->setTabTitle('sulu_admin.settings')
+                ->addToolbarActions($formToolbarActions)
+                ->setParent(static::SETTINGS_VIEW)
+        );
+    }
+
+    public function getSecurityContexts(): array
+    {
+        return [
+            self::SULU_ADMIN_SECURITY_SYSTEM => [
+                'Appointments' => [
+                    AppointmentSettings::SECURITY_CONTEXT => [
+                        PermissionTypes::VIEW,
+                        PermissionTypes::EDIT,
+                    ],
+                ],
+            ],
+        ];
+    }
+}

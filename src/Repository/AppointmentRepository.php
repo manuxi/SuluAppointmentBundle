@@ -28,10 +28,7 @@ class AppointmentRepository extends ServiceEntityRepository
 
         $qb->where('dc.locale = :locale')
             ->andWhere('dc.start >= :start')
-            ->andWhere('dc.end <= :end')
-            // We prioritize LIVE content for the calendar view
-            // If you want draft support, you'd check 'draft' stage 
-            // but Calendar is usually "what is actually scheduled"
+            ->andWhere('dc.start < :end')
             ->andWhere('dc.stage = :stage')
             ->setParameter('locale', $locale)
             ->setParameter('start', $start)
