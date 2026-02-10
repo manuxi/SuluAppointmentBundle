@@ -1,11 +1,13 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
 class Resource
 {
+    public const RESOURCE_KEY = 'appointment_resources';
+    public const LIST_KEY = 'resources';
+    public const FORM_KEY = 'resource_details';
+
     private ?int $id = null;
 
     private string $title = '';

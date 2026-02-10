@@ -24,5 +24,6 @@
                 <option name="default">1</option>
             </options>
         </field>
+
     </entity>
 </doctrine-mapping>

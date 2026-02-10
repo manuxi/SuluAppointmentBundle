@@ -1,206 +1,163 @@
-<?xml version="1.0" ?>
-<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xmlns="http://schemas.sulu.io/template/template"
-      xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd"
->
-    <key>appointment_settings</key>
+<?xml version="1.0" encoding="utf-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
 
-    <properties>
+    <entity name="Manuxi\SuluAppointmentBundle\Entity\AppointmentSettings"
+            table="app_appointment_settings">
 
-        <section name="calendar-basic">
-            <meta>
-                <title>sulu_appointment.settings.calendar_basic</title>
-            </meta>
-            <properties>
-                <property name="calendarStartDay" type="single_select" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.calendar_start_day</title>
-                        <info_text>sulu_appointment.settings.calendar_start_day_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="default_value" value="1"/>
-                        <param name="values" type="collection">
-                            <param name="0">
-                                <meta><title>sulu_appointment.weekday.sunday</title></meta>
-                            </param>
-                            <param name="1">
-                                <meta><title>sulu_appointment.weekday.monday</title></meta>
-                            </param>
-                        </param>
-                    </params>
-                </property>
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
 
-                <property name="showWeekNumbers" type="checkbox" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.show_week_numbers</title>
-                        <info_text>sulu_appointment.settings.show_week_numbers_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="type" value="toggler"/>
-                    </params>
-                </property>
+        <field name="created" type="datetime_immutable" nullable="false" column="created"/>
+        <field name="changed" type="datetime_immutable" nullable="false" column="changed"/>
 
-                <property name="showWeekends" type="checkbox" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.show_weekends</title>
-                        <info_text>sulu_appointment.settings.show_weekends_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="type" value="toggler"/>
-                        <param name="default_value" value="true"/>
-                    </params>
-                </property>
+        <many-to-one field="creator" target-entity="Sulu\Bundle\SecurityBundle\Entity\User">
+            <join-columns>
+                <join-column name="creator_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>
+            </join-columns>
+        </many-to-one>
 
-                <property name="calendarSlotMinTime" type="time" colspan="6">
-                    <meta>
-                        <title>sulu_appointment.settings.calendar_slot_min_time</title>
-                        <info_text>sulu_appointment.settings.calendar_slot_min_time_info</info_text>
-                    </meta>
-                </property>
+        <many-to-one field="changer" target-entity="Sulu\Bundle\SecurityBundle\Entity\User">
+            <join-columns>
+                <join-column name="changer_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>
+            </join-columns>
+        </many-to-one>
 
-                <property name="calendarSlotMaxTime" type="time" colspan="6">
-                    <meta>
-                        <title>sulu_appointment.settings.calendar_slot_max_time</title>
-                        <info_text>sulu_appointment.settings.calendar_slot_max_time_info</info_text>
-                    </meta>
-                </property>
-            </properties>
-        </section>
+        <field name="calendarStartDay" type="integer" nullable="true" column="calendar_start_day"/>
+        <field name="showWeekNumbers" type="boolean" nullable="true" column="show_week_numbers"/>
+        <field name="showWeekends" type="boolean" nullable="true" column="show_weekends"/>
+        <field name="eventLimitPerDay" type="integer" nullable="true" column="event_limit_per_day"/>
+        <field name="showCalendarEventTime" type="boolean" nullable="true" column="show_calendar_event_time"/>
+        <field name="showCalendarEventType" type="boolean" nullable="true" column="show_calendar_event_type"/>
+        <field name="limitToEventRange" type="boolean" nullable="true" column="limit_to_event_range"/>
 
-        <section name="calendar-events">
-            <meta>
-                <title>sulu_appointment.settings.calendar_events</title>
-            </meta>
-            <properties>
-                <property name="eventLimitPerDay" type="number" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.event_limit_per_day</title>
-                        <info_text>sulu_appointment.settings.event_limit_per_day_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="min" value="1"/>
-                        <param name="max" value="20"/>
-                    </params>
-                </property>
+        <field name="calendarSlotMinTime" type="string" nullable="true" column="calendar_slot_min_time">
+            <options>
+                <option name="default">06:00</option>
+            </options>
+        </field>
+        <field name="calendarSlotMaxTime" type="string" nullable="true" column="calendar_slot_max_time">
+            <options>
+                <option name="default">22:00</option>
+            </options>
+        </field>
 
-                <property name="showCalendarEventTime" type="checkbox" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.show_event_time</title>
-                        <info_text>sulu_appointment.settings.show_event_time_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="type" value="toggler"/>
-                        <param name="default_value" value="true"/>
-                    </params>
-                </property>
+        <field name="calendarWeekTimeStart" type="string" nullable="true" column="calendar_week_time_start"/>
+        <field name="calendarWeekTimeEnd" type="string" nullable="true" column="calendar_week_time_end">
+            <options>
+                <option name="default">23:59</option>
+            </options>
+        </field>
 
-                <property name="showCalendarEventType" type="checkbox" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.show_event_type</title>
-                        <info_text>sulu_appointment.settings.show_event_type_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="type" value="toggler"/>
-                    </params>
-                </property>
+        <field name="mondayMorningStart" type="string" nullable="true" column="monday_morning_start">
+            <options><option name="default">08:00</option></options>
+        </field>
+        <field name="mondayMorningEnd" type="string" nullable="true" column="monday_morning_end">
+            <options><option name="default">12:00</option></options>
+        </field>
+        <field name="mondayAfternoonStart" type="string" nullable="true" column="monday_afternoon_start">
+            <options><option name="default">13:00</option></options>
+        </field>
+        <field name="mondayAfternoonEnd" type="string" nullable="true" column="monday_afternoon_end">
+            <options><option name="default">17:00</option></options>
+        </field>
 
-                <property name="limitToEventRange" type="checkbox" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.limit_to_event_range</title>
-                        <info_text>sulu_appointment.settings.limit_to_event_range_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="type" value="toggler"/>
-                    </params>
-                </property>
-            </properties>
-        </section>
+        <field name="tuesdayMorningStart" type="string" nullable="true" column="tuesday_morning_start">
+            <options><option name="default">08:00</option></options>
+        </field>
+        <field name="tuesdayMorningEnd" type="string" nullable="true" column="tuesday_morning_end">
+            <options><option name="default">12:00</option></options>
+        </field>
+        <field name="tuesdayAfternoonStart" type="string" nullable="true" column="tuesday_afternoon_start">
+            <options><option name="default">13:00</option></options>
+        </field>
+        <field name="tuesdayAfternoonEnd" type="string" nullable="true" column="tuesday_afternoon_end">
+            <options><option name="default">17:00</option></options>
+        </field>
 
-        <section name="calendar-week">
-            <meta>
-                <title>sulu_appointment.settings.calendar_week</title>
-            </meta>
-            <properties>
-                <property name="mondayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.monday</title></meta></property>
-                <property name="mondayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="mondayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="mondayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <field name="wednesdayMorningStart" type="string" nullable="true" column="wednesday_morning_start">
+            <options><option name="default">08:00</option></options>
+        </field>
+        <field name="wednesdayMorningEnd" type="string" nullable="true" column="wednesday_morning_end">
+            <options><option name="default">12:00</option></options>
+        </field>
+        <field name="wednesdayAfternoonStart" type="string" nullable="true" column="wednesday_afternoon_start">
+            <options><option name="default">13:00</option></options>
+        </field>
+        <field name="wednesdayAfternoonEnd" type="string" nullable="true" column="wednesday_afternoon_end">
+            <options><option name="default">17:00</option></options>
+        </field>
 
-                <property name="tuesdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.tuesday</title></meta></property>
-                <property name="tuesdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="tuesdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="tuesdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <field name="thursdayMorningStart" type="string" nullable="true" column="thursday_morning_start">
+            <options><option name="default">08:00</option></options>
+        </field>
+        <field name="thursdayMorningEnd" type="string" nullable="true" column="thursday_morning_end">
+            <options><option name="default">12:00</option></options>
+        </field>
+        <field name="thursdayAfternoonStart" type="string" nullable="true" column="thursday_afternoon_start">
+            <options><option name="default">13:00</option></options>
+        </field>
+        <field name="thursdayAfternoonEnd" type="string" nullable="true" column="thursday_afternoon_end">
+            <options><option name="default">17:00</option></options>
+        </field>
 
-                <property name="wednesdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.wednesday</title></meta></property>
-                <property name="wednesdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="wednesdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="wednesdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <field name="fridayMorningStart" type="string" nullable="true" column="friday_morning_start">
+            <options><option name="default">08:00</option></options>
+        </field>
+        <field name="fridayMorningEnd" type="string" nullable="true" column="friday_morning_end">
+            <options><option name="default">12:00</option></options>
+        </field>
+        <field name="fridayAfternoonStart" type="string" nullable="true" column="friday_afternoon_start">
+            <options><option name="default">13:00</option></options>
+        </field>
+        <field name="fridayAfternoonEnd" type="string" nullable="true" column="friday_afternoon_end">
+            <options><option name="default">17:00</option></options>
+        </field>
 
-                <property name="thursdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.thursday</title></meta></property>
-                <property name="thursdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="thursdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="thursdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <field name="saturdayMorningStart" type="string" nullable="true" column="saturday_morning_start"/>
+        <field name="saturdayMorningEnd" type="string" nullable="true" column="saturday_morning_end"/>
+        <field name="saturdayAfternoonStart" type="string" nullable="true" column="saturday_afternoon_start"/>
+        <field name="saturdayAfternoonEnd" type="string" nullable="true" column="saturday_afternoon_end"/>
 
-                <property name="fridayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.friday</title></meta></property>
-                <property name="fridayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="fridayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="fridayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <field name="sundayMorningStart" type="string" nullable="true" column="sunday_morning_start"/>
+        <field name="sundayMorningEnd" type="string" nullable="true" column="sunday_morning_end"/>
+        <field name="sundayAfternoonStart" type="string" nullable="true" column="sunday_afternoon_start"/>
+        <field name="sundayAfternoonEnd" type="string" nullable="true" column="sunday_afternoon_end"/>
 
-                <property name="saturdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.saturday</title></meta></property>
-                <property name="saturdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="saturdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="saturdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <field name="eventDisplay" type="string" nullable="true" column="event_display">
+            <options>
+                <option name="default">auto</option>
+            </options>
+        </field>
 
-                <property name="sundayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.sunday</title></meta></property>
-                <property name="sundayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="sundayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="sundayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-            </properties>
-        </section>
+        <field name="statusScheduledColor" type="string" nullable="true" column="status_scheduled_color">
+            <options>
+                <option name="default">#2196f3</option>
+            </options>
+        </field>
+        <field name="statusConfirmedColor" type="string" nullable="true" column="status_confirmed_color">
+            <options>
+                <option name="default">#4caf50</option>
+            </options>
+        </field>
+        <field name="statusArrivedColor" type="string" nullable="true" column="status_arrived_color">
+            <options>
+                <option name="default">#ff9800</option>
+            </options>
+        </field>
+        <field name="statusCancelledColor" type="string" nullable="true" column="status_cancelled_color">
+            <options>
+                <option name="default">#f44336</option>
+            </options>
+        </field>
+        <field name="statusCompletedColor" type="string" nullable="true" column="status_completed_color">
+            <options>
+                <option name="default">#9e9e9e</option>
+            </options>
+        </field>
 
-        <section name="visual-settings">
-            <meta>
-                <title>sulu_appointment.settings.visual_settings</title>
-            </meta>
-            <properties>
-                <property name="eventDisplay" type="single_select" colspan="12">
-                    <meta>
-                        <title>sulu_appointment.settings.event_display</title>
-                        <info_text>sulu_appointment.settings.event_display_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="default_value" value="auto"/>
-                        <param name="values" type="collection">
-                            <param name="auto">
-                                <meta><title>sulu_appointment.settings.event_display_options.auto</title></meta>
-                            </param>
-                            <param name="block">
-                                <meta><title>sulu_appointment.settings.event_display_options.block</title></meta>
-                            </param>
-                            <param name="border">
-                                <meta><title>sulu_appointment.settings.event_display_options.border</title></meta>
-                            </param>
-                        </param>
-                    </params>
-                </property>
-
-                <property name="statusScheduledColor" type="color" colspan="4">
-                    <meta><title>sulu_appointment.settings.status_color.scheduled</title></meta>
-                </property>
-                <property name="statusConfirmedColor" type="color" colspan="4">
-                    <meta><title>sulu_appointment.settings.status_color.confirmed</title></meta>
-                </property>
-                <property name="statusArrivedColor" type="color" colspan="4">
-                    <meta><title>sulu_appointment.settings.status_color.arrived</title></meta>
-                </property>
-                <property name="statusCancelledColor" type="color" colspan="4">
-                    <meta><title>sulu_appointment.settings.status_color.cancelled</title></meta>
-                </property>
-                <property name="statusCompletedColor" type="color" colspan="4">
-                    <meta><title>sulu_appointment.settings.status_color.completed</title></meta>
-                </property>
-            </properties>
-        </section>
-
-    </properties>
-</form>
+    </entity>
+</doctrine-mapping>

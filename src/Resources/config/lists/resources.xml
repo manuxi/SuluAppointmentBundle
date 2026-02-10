@@ -13,7 +13,7 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
 
-        <property name="type" visibility="yes" searchability="yes" translation="sulu_appointment.resource_type">
+        <property name="type" visibility="yes" searchability="yes" translation="sulu_appointment.resource_type.label">
             <field-name>type</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>

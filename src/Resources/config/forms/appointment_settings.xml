@@ -44,32 +44,6 @@
                     </params>
                 </property>
 
-                <property name="eventDisplay" type="single_select" colspan="12">
-                    <meta>
-                        <title>sulu_appointment.settings.event_display</title>
-                    </meta>
-                    <params>
-                        <param name="default_value" value="auto"/>
-                        <param name="values" type="collection">
-                            <param name="auto">
-                                <meta>
-                                    <title>sulu_appointment.settings.event_display.auto</title>
-                                </meta>
-                            </param>
-                            <param name="block">
-                                <meta>
-                                    <title>sulu_appointment.settings.event_display.block</title>
-                                </meta>
-                            </param>
-                             <param name="border">
-                                <meta>
-                                    <title>sulu_appointment.settings.event_display.border</title>
-                                </meta>
-                            </param>
-                        </param>
-                    </params>
-                </property>
-
                 <property name="showWeekNumbers" type="checkbox" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.show_week_numbers</title>
@@ -134,6 +108,70 @@
             </properties>
         </section>
 
+        <section name="visual-settings">
+            <meta>
+                <title>sulu_appointment.settings.visual_settings</title>
+            </meta>
+            <properties>
+
+                <property name="eventDisplay" type="single_select" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.settings.event_display</title>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="auto"/>
+                        <param name="values" type="collection">
+                            <param name="auto">
+                                <meta>
+                                    <title>sulu_appointment.settings.event_display_options.auto</title>
+                                </meta>
+                            </param>
+                            <param name="block">
+                                <meta>
+                                    <title>sulu_appointment.settings.event_display_options.block</title>
+                                </meta>
+                            </param>
+                            <param name="border">
+                                <meta>
+                                    <title>sulu_appointment.settings.event_display_options.border</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
+
+                <property name="statusScheduledColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.scheduled</title>
+                    </meta>
+                </property>
+
+                <property name="statusConfirmedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.confirmed</title>
+                    </meta>
+                </property>
+
+                <property name="statusArrivedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.arrived</title>
+                    </meta>
+                </property>
+
+                <property name="statusCancelledColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.cancelled</title>
+                    </meta>
+                </property>
+
+                <property name="statusCompletedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.completed</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+
         <section name="calendar-week">
             <meta>
                 <title>sulu_appointment.settings.calendar_week</title>
@@ -173,64 +211,8 @@
                 <property name="sundayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
                 <property name="sundayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
                 <property name="sundayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <section name="visual-settings">
-            <meta>
-                <title>sulu_appointment.settings.visual_settings</title>
-            </meta>
-            <properties>
-                <property name="eventDisplay" type="single_select" colspan="12">
-                    <meta>
-                        <title>sulu_appointment.settings.event_display</title>
-                    </meta>
-                    <params>
-                        <param name="values" type="collection">
-                            <param name="auto">
-                                <meta>
-                                    <title>sulu_appointment.settings.event_display.auto</title>
-                                </meta>
-                            </param>
-                            <param name="block">
-                                <meta>
-                                    <title>sulu_appointment.settings.event_display.block</title>
-                                </meta>
-                            </param>
-                        </param>
-                        <param name="default_value" value="auto"/>
-                    </params>
-                </property>
-
-                <property name="statusScheduledColor" type="color" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.status_color.scheduled</title>
-                    </meta>
-                </property>
-
-                <property name="statusConfirmedColor" type="color" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.status_color.confirmed</title>
-                    </meta>
-                </property>
-
-                <property name="statusArrivedColor" type="color" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.status_color.arrived</title>
-                    </meta>
-                </property>
-
-                <property name="statusCancelledColor" type="color" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.status_color.cancelled</title>
-                    </meta>
-                </property>
-
-                <property name="statusCompletedColor" type="color" colspan="4">
-                    <meta>
-                        <title>sulu_appointment.settings.status_color.completed</title>
-                    </meta>
-                </property>
             </properties>
         </section>
-    </properties>
-        </section>
+
     </properties>
 </form>
