@@ -1,24 +1,28 @@
 # SuluAppointmentBundle
 
-Ein Sulu-Bundle für Terminverwaltung mit **Kalender-Ansicht** statt der üblichen Listen-Ansicht.
+A Sulu CMS bundle for appointment management with an integrated **calendar view** (FullCalendar) instead of the traditional list view.
 
 ## Features
 
-- 📅 **Kalender-Übersicht** mit Monats-, Wochen- und Tagesansicht (FullCalendar TimeGrid & DayGrid)
-- 🕒 **Geteilte Arbeitszeiten**: Vormittags/Nachmittags-Slots pro Wochentag konfigurierbar
-- 📋 **Tagesansicht** mit Terminliste bei Klick auf einen Tag
-- 🔒 **Kollisionsprüfung** für Ressourcen (Arzt/Raum/Gerät)
-- 🌍 **Mehrsprachigkeit** (Sulu DimensionContent)
-- ✅ **Termin-Status**: geplant, eingetroffen, abgesagt, abgeschlossen
-- 🎨 **Modernes UI**: Custom Tooltips und Styling
+- 📅 **Calendar Overview** with month, week and day views (FullCalendar TimeGrid & DayGrid)
+- 🕒 **Split Business Hours**: Configurable morning/afternoon slots per weekday
+- 📋 **Day View** with appointment list on day click
+- 🔒 **Collision Detection** for resources (doctor/room/device)
+- 🌍 **Multilingual** (Sulu DimensionContent)
+- ✅ **Appointment Status**: scheduled, confirmed, arrived, cancelled, completed
+- 🎨 **Configurable Status Colors** per status
+- 📝 **Status Audit Log**: Every status change is tracked with timestamp and user
+- 🏥 **Flexible Resources**: Doctor, room, device with JSON metadata
+- 💡 **View Persistence**: Calendar remembers last view and date (localStorage)
+- 🖱️ **Rich Tooltips**: Detailed appointment info on hover
 
 ---
 
 ## Installation
 
-### 1. Bundle als lokalen Pfad einbinden
+### 1. Add Bundle as Local Path
 
-In deiner `sulu3-test/composer.json`:
+In your project `composer.json`:
 
 ```json
 {
@@ -34,13 +38,13 @@ In deiner `sulu3-test/composer.json`:
 }
 ```
 
-Dann:
+Then:
 
 ```bash
 composer update manuxi/sulu-appointment-bundle
 ```
 
-### 2. Bundle registrieren
+### 2. Register Bundle
 
 In `config/bundles.php`:
 
@@ -51,31 +55,31 @@ return [
 ];
 ```
 
-### 3. Routen importieren
+### 3. Import Routes
 
-In `config/routes/sulu_appointment.yaml`:
+Create `config/routes/sulu_appointment.yaml`:
 
 ```yaml
 sulu_appointment:
     resource: "@SuluAppointmentBundle/Resources/config/routes.yaml"
 ```
 
-### 4. Datenbank-Schema erstellen
+### 4. Create Database Schema
 
 ```bash
 php bin/console doctrine:schema:update --force
 ```
 
-Oder via Migration:
+Or with migrations:
 
 ```bash
 php bin/console doctrine:migrations:diff
 php bin/console doctrine:migrations:migrate
 ```
 
-### 5. Admin-Assets einbinden
+### 5. Admin Assets
 
-Füge das Bundle zu `assets/admin/package.json` hinzu:
+Add the bundle to `assets/admin/package.json`:
 
 ```json
 {
@@ -85,7 +89,13 @@ Füge das Bundle zu `assets/admin/package.json` hinzu:
 }
 ```
 
-FullCalendar-Dependencies installieren und bauen:
+**Important**: Add the import to `assets/admin/app.js`:
+
+```javascript
+import 'sulu-appointment-bundle';
+```
+
+Install FullCalendar dependencies and build:
 
 ```bash
 cd assets/admin
@@ -94,7 +104,7 @@ npm install
 npm run build
 ```
 
-### 6. Cache leeren
+### 6. Clear Cache
 
 ```bash
 php bin/console cache:clear
@@ -104,72 +114,91 @@ php bin/console cache:clear
 
 ## Security Context
 
-Für Berechtigungen im Admin:
+For permissions in the admin area:
 
 ```
 sulu.appointments.appointments
 ```
 
-Vergib die Rechte unter **Einstellungen → Rollen**.
+Assign permissions under **Settings → Roles**.
 
 ---
 
-## Tabellen
+## Database Tables
 
-Das Bundle erstellt folgende Tabellen:
+The bundle creates the following tables:
 
-| Tabelle | Beschreibung |
-|---------|--------------|
-| `app_appointments` | Haupt-Entity (UUID) |
-| `app_appointment_dimension_contents` | Mehrsprachige Inhalte (Titel, Start/Ende, Status) |
-| `app_appointment_resources` | Ressourcen (Arzt, Raum, Gerät mit Farbe) |
-
----
-
-## Verwendung
-
-Nach der Installation erscheint im Admin-Menü ein neuer Eintrag **"Termine"** (Kalender-Icon).
-
-- **Monatsansicht**: Übersicht aller Termine
-- **Wochenansicht**: Detailliertere Ansicht
-- **Klick auf Tag**: Öffnet Tagesliste mit allen Terminen
-- **Termin erstellen**: In der Tagesansicht über "+" Button
+| Table | Description |
+|-------|-------------|
+| `app_appointments` | Main entity (UUID) |
+| `app_appointment_dimension_contents` | Multilingual content (title, start/end, status) |
+| `app_appointment_resources` | Resources (doctor, room, device with color + metadata) |
+| `app_appointment_settings` | Calendar and display settings |
+| `app_appointment_status_log` | Status change audit trail |
 
 ---
 
-## Bekannte Einschränkungen
+## Usage
 
-- Tagesansicht ist aktuell eine Liste, keine stündliche Zeitachse
-- View-Persistenz (letzter View merken) noch nicht implementiert
-- Client/Patienten-Entity noch nicht vorhanden
+After installation, a new **"Appointments"** entry (calendar icon) appears in the admin menu.
+
+- **Month View**: Overview of all appointments with configurable display (dots, blocks, borders)
+- **Week View**: Detailed view with time slots and business hours
+- **Day Click**: Opens day view with list of all appointments
+- **Create Appointment**: Via "+" button in the toolbar
+
+### Appointment Status Flow
+
+```
+scheduled → confirmed → arrived → completed
+                ↘ cancelled
+```
+
+Each status change is automatically logged with timestamp and user for full traceability.
 
 ---
 
-## Nächste Schritte
+## Configuration
 
-Nach erfolgreichem Test:
-1. Client/Patient Entity hinzufügen
-2. View-Persistenz implementieren
-3. Echte Tagesansicht mit Zeitachse
+### Calendar Settings
+
+Access via **Admin → Appointments → Settings**
+
+See [Settings Documentation](docs/settings.en.md) for detailed configuration options.
+
+### Resources
+
+Resources represent entities that appointments are assigned to (doctors, rooms, devices). Each resource has a type, color, and optional JSON metadata for type-specific information.
+
+See [Resources Documentation](docs/resources.en.md) for details.
 
 ---
 
 ## Troubleshooting
 
-### Kalender wird nicht angezeigt
+### Calendar Not Showing
 
-1. Prüfe ob FullCalendar-Dependencies installiert sind
-2. Prüfe Browser-Konsole auf JS-Fehler
-3. Neu bauen: `npm run build` im `assets/admin` Ordner
+1. Check that FullCalendar dependencies are installed
+2. Check browser console for JS errors
+3. Verify the import exists in `assets/admin/app.js`
+4. Rebuild: `npm run build` in `assets/admin` folder
 
-### API-Fehler 404
+### API Error 404
 
-Prüfe ob Routen korrekt geladen:
+Check that routes are loaded correctly:
 
 ```bash
 php bin/console debug:router | grep appointment
 ```
 
-### Keine Termine sichtbar
+### No Appointments Visible
 
-Termine müssen im LIVE-Stage sein. Der Kalender zeigt nur veröffentlichte Termine.
+Appointments must be in LIVE stage. The calendar only shows published appointments.
+
+---
+
+## Documentation
+
+- [Calendar Feature](docs/calendar.en.md)
+- [Settings](docs/settings.en.md)
+- [Resources](docs/resources.en.md)

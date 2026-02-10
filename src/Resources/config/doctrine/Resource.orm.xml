@@ -18,5 +18,11 @@
                 <option name="default">#3788d8</option>
             </options>
         </field>
+        <field name="metadata" type="json" nullable="true" column="metadata"/>
+        <field name="active" type="boolean" nullable="false" column="active">
+            <options>
+                <option name="default">1</option>
+            </options>
+        </field>
     </entity>
 </doctrine-mapping>

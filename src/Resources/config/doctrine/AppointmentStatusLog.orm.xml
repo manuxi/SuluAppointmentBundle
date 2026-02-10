@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping
+                  http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+
+    <entity name="Manuxi\SuluAppointmentBundle\Entity\AppointmentStatusLog"
+            table="app_appointment_status_log">
+
+        <id name="id" type="integer" column="id">
+            <generator strategy="AUTO"/>
+        </id>
+
+        <many-to-one field="appointment" target-entity="Manuxi\SuluAppointmentBundle\Entity\Appointment">
+            <join-columns>
+                <join-column name="appointment_uuid" referenced-column-name="uuid" nullable="false" on-delete="CASCADE"/>
+            </join-columns>
+        </many-to-one>
+
+        <field name="previousStatus" type="string" length="20" nullable="false" column="previous_status"/>
+        <field name="newStatus" type="string" length="20" nullable="false" column="new_status"/>
+        <field name="changedAt" type="datetime_immutable" nullable="false" column="changed_at"/>
+        <field name="changedById" type="integer" nullable="true" column="changed_by_id"/>
+        <field name="changedByName" type="string" length="255" nullable="true" column="changed_by_name"/>
+
+    </entity>
+</doctrine-mapping>
