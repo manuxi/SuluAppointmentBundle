@@ -2,6 +2,8 @@
 
 A Sulu CMS bundle for appointment management with an integrated **calendar view** (FullCalendar) instead of the traditional list view.
 
+![Overview](docs/img/overview.png)
+
 ## Features
 
 - 📅 **Calendar Overview** with month, week and day views (FullCalendar TimeGrid & DayGrid)

@@ -23,7 +23,7 @@
 
                 <property name="type" type="single_select" mandatory="true" colspan="4">
                     <meta>
-                        <title>sulu_appointment.resource_type</title>
+                        <title>sulu_appointment.resource_type.label</title>
                     </meta>
                     <params>
                         <param name="default_value" value="doctor"/>
@@ -77,7 +77,7 @@
                 <property name="description" type="text_area" colspan="12">
                     <meta>
                         <title>sulu_appointment.description</title>
-                        <info_text>sulu_appointment.resource_description_info</info_text>
+                        <info_text>sulu_appointment.description_info</info_text>
                     </meta>
                 </property>
             </properties>

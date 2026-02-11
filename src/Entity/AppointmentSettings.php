@@ -80,6 +80,9 @@ class AppointmentSettings implements AuditableInterface
     private ?string $statusCancelledColor = '#f44336'; // Red
     private ?string $statusCompletedColor = '#9e9e9e'; // Grey
 
+    // Day List Settings
+    private ?int $dayListRefreshInterval = 30; // seconds
+
     public function getId(): ?int
     {
         return $this->id;
@@ -483,5 +486,15 @@ class AppointmentSettings implements AuditableInterface
     public function setStatusCompletedColor(?string $color): void
     {
         $this->statusCompletedColor = $color;
+    }
+
+    public function getDayListRefreshInterval(): ?int
+    {
+        return $this->dayListRefreshInterval;
+    }
+
+    public function setDayListRefreshInterval(?int $interval): void
+    {
+        $this->dayListRefreshInterval = $interval;
     }
 }

@@ -16,6 +16,11 @@
         <property name="type" visibility="yes" searchability="yes" translation="sulu_appointment.resource_type.label">
             <field-name>type</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+            <transformer type="translation">
+                <params>
+                    <param name="prefix" value="sulu_appointment.resource_type."/>
+                </params>
+            </transformer>
         </property>
 
         <property name="color" visibility="yes" translation="sulu_appointment.color">

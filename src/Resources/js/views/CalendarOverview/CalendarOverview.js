@@ -5,6 +5,7 @@ import { observer } from 'mobx-react';
 import { userStore } from 'sulu-admin-bundle/stores';
 import { withToolbar } from 'sulu-admin-bundle/containers';
 import { Requester } from 'sulu-admin-bundle/services';
+import { translate } from 'sulu-admin-bundle/utils';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -18,13 +19,7 @@ const STORAGE_KEY_DATE = 'sulu_appointment_calendar_date';
 const DAY_APPOINTMENTS_ROUTE = 'sulu_appointment.day_appointments';
 const ADD_FORM_ROUTE = 'sulu_appointment.appointment.add_form';
 
-const STATUS_LABELS = {
-    scheduled: 'Geplant',
-    confirmed: 'Bestätigt',
-    arrived: 'Eingetroffen',
-    cancelled: 'Abgesagt',
-    completed: 'Abgeschlossen',
-};
+const STATUS_KEYS = ['scheduled', 'confirmed', 'arrived', 'cancelled', 'completed'];
 
 const hexToRgba = (hex, alpha) => {
     if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) {
@@ -44,22 +39,31 @@ const isLightColor = (hex) => {
     return (r * 299 + g * 587 + b * 114) / 1000 > 160;
 };
 
-const AppointmentTooltip = ({ event, anchor, resources, settings }) => {
+const AppointmentTooltip = ({ event, anchor, resources, settings, containerRef }) => {
     if (!event || !anchor) return null;
 
-    const vw = window.innerWidth || document.documentElement.clientWidth;
-    const vh = window.innerHeight || document.documentElement.clientHeight;
+    // Get container bounds to compute position relative to container
+    let offsetX = 0;
+    let offsetY = 0;
+    if (containerRef && containerRef.current) {
+        const containerRect = containerRef.current.getBoundingClientRect();
+        offsetX = containerRect.left;
+        offsetY = containerRect.top;
+    }
+
+    const containerWidth = containerRef && containerRef.current ? containerRef.current.offsetWidth : window.innerWidth;
+    const containerHeight = containerRef && containerRef.current ? containerRef.current.offsetHeight : window.innerHeight;
     const ttWidth = 320;
     const ttHeight = 200;
 
-    let left = anchor.left;
-    let top = anchor.bottom + 8;
+    let left = (anchor.x - offsetX) + 16;
+    let top = (anchor.y - offsetY) + 16;
 
-    if (left + ttWidth > vw - 10) {
-        left = vw - ttWidth - 10;
+    if (left + ttWidth > containerWidth - 10) {
+        left = (anchor.x - offsetX) - ttWidth - 16;
     }
-    if (top + ttHeight > vh - 10) {
-        top = anchor.top - ttHeight - 8;
+    if (top + ttHeight > containerHeight - 10) {
+        top = (anchor.y - offsetY) - ttHeight - 16;
     }
     if (left < 10) left = 10;
     if (top < 10) top = 10;
@@ -93,7 +97,7 @@ const AppointmentTooltip = ({ event, anchor, resources, settings }) => {
                 <div className={calendarOverviewStyles.tooltipTitle}>{event.title}</div>
                 <div className={calendarOverviewStyles.tooltipStatus}>
                     <span className={calendarOverviewStyles.statusDot} style={{ backgroundColor: statusColor }} />
-                    {STATUS_LABELS[status] || status}
+                    {translate('sulu_appointment.status.' + status)}
                 </div>
             </div>
             <div className={calendarOverviewStyles.tooltipBody}>
@@ -137,11 +141,13 @@ class CalendarOverview extends React.Component<ViewProps> {
     settings = {};
     tooltipData = null;
     calendarRef = null;
+    containerRef = null;
 
     constructor(props: ViewProps) {
         super(props);
         this.locale = observable.box(userStore.contentLocale);
         this.calendarRef = React.createRef();
+        this.containerRef = React.createRef();
     }
 
     componentDidMount() {
@@ -274,10 +280,10 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleEventMouseEnter = (info) => {
-        const rect = info.el.getBoundingClientRect();
+        const { jsEvent } = info;
         this.tooltipData = {
             event: info.event,
-            anchor: { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom },
+            anchor: { x: jsEvent.clientX, y: jsEvent.clientY },
         };
     };
 
@@ -352,7 +358,7 @@ class CalendarOverview extends React.Component<ViewProps> {
 
                 return {
                     id: event.id,
-                    title: event.title || 'Termin',
+                    title: event.title || translate('sulu_appointment.appointment'),
                     start: event.start,
                     end: event.end,
                     backgroundColor: color,
@@ -368,7 +374,7 @@ class CalendarOverview extends React.Component<ViewProps> {
 
         return (
             <div className={calendarOverviewStyles.calendarOverview}>
-                <div className={calendarOverviewStyles.calendarContainer}>
+                <div className={calendarOverviewStyles.calendarContainer} ref={this.containerRef}>
                     <FullCalendar
                         ref={this.calendarRef}
                         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -451,6 +457,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                             anchor={this.tooltipData.anchor}
                             resources={this.resources}
                             settings={this.settings}
+                            containerRef={this.containerRef}
                         />
                     )}
                 </div>
@@ -498,8 +505,22 @@ export default withToolbar(ObservedCalendarOverview, function () {
         items: [
             {
                 type: 'button',
+                icon: 'su-calendar',
+                label: translate('sulu_appointment.today_list'),
+                showText: true,
+                onClick: () => {
+                    const today = new Date().toISOString().split('T')[0];
+                    const locale = this.locale.get() || router.attributes.locale || 'de';
+                    router.navigate(DAY_APPOINTMENTS_ROUTE, {
+                        date: today,
+                        locale: locale,
+                    });
+                },
+            },
+            {
+                type: 'button',
                 icon: 'su-plus-circle',
-                label: 'Hinzufügen',
+                label: translate('sulu_admin.add'),
                 showText: true,
                 onClick: this.handleAdd,
             },

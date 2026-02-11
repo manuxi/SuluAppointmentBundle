@@ -25,6 +25,8 @@ class AppointmentDimensionContent implements DimensionContentInterface
 
     protected ?\DateTimeInterface $end = null;
 
+    protected ?\DateTimeInterface $arrivedAt = null;
+
     protected ?string $status = 'scheduled';
 
     protected ?Resource $resource = null;
@@ -96,6 +98,17 @@ class AppointmentDimensionContent implements DimensionContentInterface
     public function setEnd(?\DateTimeInterface $end): self
     {
         $this->end = $end;
+        return $this;
+    }
+
+    public function getArrivedAt(): ?\DateTimeInterface
+    {
+        return $this->arrivedAt;
+    }
+
+    public function setArrivedAt(?\DateTimeInterface $arrivedAt): self
+    {
+        $this->arrivedAt = $arrivedAt;
         return $this;
     }
 

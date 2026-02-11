@@ -91,11 +91,10 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
                                         'list_key' => Resource::LIST_KEY,
                                         'display_properties' => [
                                             'title',
-                                            'type',
                                         ],
                                         'icon' => 'su-user',
-                                        'empty_text' => 'sulu_appointment.no_resource_selected',
-                                        'overlay_title' => 'sulu_appointment.select_resource',
+                                        'empty_text' => 'sulu_appointment.resource_type.none_selected',
+                                        'overlay_title' => 'sulu_appointment.resource_type.select',
                                     ],
                                     'auto_complete' => [
                                         'display_property' => 'title',

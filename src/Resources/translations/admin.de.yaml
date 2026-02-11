@@ -1,13 +1,25 @@
 sulu_appointment:
     appointments: "Termine"
+    appointment: "Termin"
     resources: "Ressourcen"
     title: "Titel"
     start: "Beginn"
     end: "Ende"
     description: "Beschreibung"
+    description_info: "Allgemeine Beschreibung"
     color: "Farbe"
     add: "Hinzufügen"
     appointments_for: "Termine für"
+    today_list: "Heute anzeigen"
+    mark_arrived: "Als eingetroffen markieren"
+    start_time: "Uhrzeit (Beginn)"
+    end_time: "Uhrzeit (Ende)"
+    arrived_at: "Ankunftszeit"
+    arrived_at_time: "Ankunft"
+    waiting_time: "Wartezeit"
+    notes: "Notizen"
+    notes_info: "Allgemeine Notizen"
+    active: "Aktiv"
 
     status:
         label: "Status"
@@ -22,6 +34,8 @@ sulu_appointment:
         doctor: "Arzt"
         room: "Raum"
         device: "Gerät"
+        select: "Ressource auswählen"
+        none_selected: "Keine Ressource zugewiesen"
 
     settings:
         title: "Einstellungen"
@@ -70,6 +84,10 @@ sulu_appointment:
             arrived: "Farbe: Eingetroffen"
             cancelled: "Farbe: Abgesagt"
             completed: "Farbe: Erledigt"
+
+        day_list: "Tagesliste"
+        day_list_refresh_interval: "Auto-Refresh Intervall (Sekunden)"
+        day_list_refresh_interval_info: "Intervall in Sekunden, in dem die Tagesliste automatisch aktualisiert wird. 0 = deaktiviert."
 
     weekday:
         sunday: "Sonntag"

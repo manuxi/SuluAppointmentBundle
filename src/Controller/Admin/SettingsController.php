@@ -159,6 +159,9 @@ class SettingsController extends AbstractRestController
             'statusArrivedColor' => $entity->getStatusArrivedColor(),
             'statusCancelledColor' => $entity->getStatusCancelledColor(),
             'statusCompletedColor' => $entity->getStatusCompletedColor(),
+
+            // Day List
+            'dayListRefreshInterval' => $entity->getDayListRefreshInterval(),
         ];
     }
 
@@ -222,5 +225,8 @@ class SettingsController extends AbstractRestController
         $entity->setStatusArrivedColor(isset($data['statusArrivedColor']) ? (string) $data['statusArrivedColor'] : null);
         $entity->setStatusCancelledColor(isset($data['statusCancelledColor']) ? (string) $data['statusCancelledColor'] : null);
         $entity->setStatusCompletedColor(isset($data['statusCompletedColor']) ? (string) $data['statusCompletedColor'] : null);
+
+        // Day List Settings
+        $entity->setDayListRefreshInterval(isset($data['dayListRefreshInterval']) ? (int) $data['dayListRefreshInterval'] : 30);
     }
 }

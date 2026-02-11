@@ -13,19 +13,44 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
-        <property name="start" visibility="always" type="datetime" translation="sulu_appointment.start">
+        <property name="start" visibility="no" type="datetime" translation="sulu_appointment.start">
             <field-name>start</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
-        <property name="end" visibility="always" type="datetime" translation="sulu_appointment.end">
+        <property name="end" visibility="no" type="datetime" translation="sulu_appointment.end">
             <field-name>end</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
-        <property name="status" visibility="always" translation="sulu_appointment.status">
+        <property name="startTime" visibility="always" translation="sulu_appointment.start_time">
+            <field-name>startTime</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="endTime" visibility="always" translation="sulu_appointment.end_time">
+            <field-name>endTime</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="arrivedAtTime" visibility="always" translation="sulu_appointment.arrived_at_time">
+            <field-name>arrivedAtTime</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="waitingTime" visibility="always" translation="sulu_appointment.waiting_time">
+            <field-name>waitingTime</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="status" visibility="always" translation="sulu_appointment.status.label">
             <field-name>status</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <transformer type="translation">
+                <params>
+                    <param name="prefix" value="sulu_appointment.status."/>
+                </params>
+            </transformer>
         </property>
     </properties>
 </list>

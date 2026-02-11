@@ -95,7 +95,7 @@
 }
 
 :local(.tooltip) {
-    position: fixed;
+    position: absolute;
     background-color: #fff;
     border: 1px solid #e0e0e0;
     border-radius: 8px;
@@ -114,6 +114,7 @@
         opacity: 0;
         transform: translateY(4px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);

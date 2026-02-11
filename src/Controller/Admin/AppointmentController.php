@@ -57,6 +57,44 @@ class AppointmentController
         ]);
     }
 
+    #[Route('/admin/api/appointments/bulk-arrived', name: 'sulu_appointment.bulk_arrived', methods: ['POST'])]
+    public function bulkArrived(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'edit');
+
+        $data = json_decode($request->getContent(), true);
+        $ids = $data['ids'] ?? [];
+        $locale = $request->query->get('locale', 'de');
+        $now = new \DateTime();
+        $updated = [];
+
+        foreach ($ids as $id) {
+            $appointment = $this->repository->findOneByUuid((string) $id);
+            if (!$appointment) {
+                continue;
+            }
+
+            $content = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
+            if (!$content) {
+                continue;
+            }
+
+            $content->setStatus('arrived');
+            if ($content->getArrivedAt() === null) {
+                $content->setArrivedAt($now);
+            }
+
+            $updated[] = $this->serializeContent($appointment, $content);
+        }
+
+        $this->em->flush();
+
+        return new JsonResponse([
+            '_embedded' => ['appointments' => $updated],
+            'total' => count($updated),
+        ]);
+    }
+
     #[Route('/admin/api/appointments/{id}', name: 'sulu_appointment.get_appointment', methods: ['GET'])]
     public function getAppointment(string $id, Request $request): JsonResponse
     {
@@ -217,13 +255,30 @@ class AppointmentController
             $content->setDescription($data['description']);
         if (array_key_exists('notes', $data))
             $content->setNotes($data['notes']);
-        if (array_key_exists('status', $data))
+        if (array_key_exists('status', $data)) {
+            $oldStatus = $content->getStatus();
             $content->setStatus($data['status']);
+
+            // Auto-set arrivedAt when status changes to 'arrived'
+            if ($data['status'] === 'arrived' && $oldStatus !== 'arrived' && $content->getArrivedAt() === null) {
+                $content->setArrivedAt(new \DateTime());
+            }
+        }
 
         if (isset($data['start']))
             $content->setStart(new \DateTime($data['start']));
         if (isset($data['end']))
             $content->setEnd(new \DateTime($data['end']));
+
+        // Auto-set end to start + 15 min if start is provided but end is not
+        if (isset($data['start']) && !isset($data['end']) && $content->getEnd() === null) {
+            $autoEnd = new \DateTime($data['start']);
+            $autoEnd->modify('+15 minutes');
+            $content->setEnd($autoEnd);
+        }
+
+        if (isset($data['arrivedAt']))
+            $content->setArrivedAt($data['arrivedAt'] ? new \DateTime($data['arrivedAt']) : null);
 
         if (array_key_exists('resource', $data)) {
             $resId = $data['resource'];
@@ -259,11 +314,46 @@ class AppointmentController
             'notes' => $content->getNotes(),
             'start' => $content->getStart() ? $content->getStart()->format(DATE_ATOM) : null,
             'end' => $content->getEnd() ? $content->getEnd()->format(DATE_ATOM) : null,
+            'arrivedAt' => $content->getArrivedAt() ? $content->getArrivedAt()->format(DATE_ATOM) : null,
+            'startTime' => $content->getStart() ? $content->getStart()->format('H:i') : null,
+            'endTime' => $content->getEnd() ? $content->getEnd()->format('H:i') : null,
+            'arrivedAtTime' => $content->getArrivedAt() ? $content->getArrivedAt()->format('H:i') : null,
+            'waitingTime' => $this->computeWaitingTime($content),
             'status' => $content->getStatus(),
             'resource' => $content->getResourceId(),
             'resourceId' => $content->getResourceId(),
             'publishedState' => $isPublished,
             'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
         ];
+    }
+
+    private function computeWaitingTime(AppointmentDimensionContent $content): ?string
+    {
+        $arrivedAt = $content->getArrivedAt();
+        if (!$arrivedAt) {
+            return null;
+        }
+
+        $start = $content->getStart();
+        $now = new \DateTime();
+
+        // If appointment hasn't started yet, show how long the client is waiting since arrival
+        if ($start && $arrivedAt < $start && $now < $start) {
+            $diff = $arrivedAt->diff($now);
+        } elseif ($start && $arrivedAt < $start) {
+            // Appointment has started, show how long client waited before start
+            $diff = $arrivedAt->diff($start);
+        } else {
+            // Arrived at or after start time, show diff to now
+            $diff = $arrivedAt->diff($now);
+        }
+
+        $totalMinutes = ($diff->days * 24 * 60) + ($diff->h * 60) + $diff->i;
+
+        if ($totalMinutes < 60) {
+            return $totalMinutes . ' min';
+        }
+
+        return $diff->h . ' h ' . $diff->i . ' min';
     }
 }

@@ -35,7 +35,7 @@
 
                 <property name="status" type="single_select" colspan="6">
                     <meta>
-                        <title>sulu_appointment.status</title>
+                        <title>sulu_appointment.status.label</title>
                     </meta>
                     <params>
                         <param name="default_value" value="scheduled"/>
@@ -71,7 +71,13 @@
 
                 <property name="resource" type="single_resource_selection" colspan="6">
                     <meta>
-                        <title>sulu_appointment.resource</title>
+                        <title>sulu_appointment.resource_type.label</title>
+                    </meta>
+                </property>
+
+                <property name="arrivedAt" type="datetime" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.arrived_at</title>
                     </meta>
                 </property>
             </properties>

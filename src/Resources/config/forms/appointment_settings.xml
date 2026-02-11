@@ -213,6 +213,19 @@
                 <property name="sundayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
             </properties>
         </section>
+        <section name="day-list-settings">
+            <meta>
+                <title>sulu_appointment.settings.day_list</title>
+            </meta>
+            <properties>
+                <property name="dayListRefreshInterval" type="number" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.settings.day_list_refresh_interval</title>
+                        <info_text>sulu_appointment.settings.day_list_refresh_interval_info</info_text>
+                    </meta>
+                </property>
+            </properties>
+        </section>
 
     </properties>
 </form>

@@ -159,5 +159,11 @@
             </options>
         </field>
 
+        <field name="dayListRefreshInterval" type="integer" nullable="true" column="day_list_refresh_interval">
+            <options>
+                <option name="default">30</option>
+            </options>
+        </field>
+
     </entity>
 </doctrine-mapping>

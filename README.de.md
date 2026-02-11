@@ -2,6 +2,8 @@
 
 Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** (FullCalendar) statt der üblichen Listen-Ansicht.
 
+![Overview](docs/img/overview.png)
+
 ## Features
 
 - 📅 **Kalender-Übersicht** mit Monats-, Wochen- und Tagesansicht (FullCalendar TimeGrid & DayGrid)

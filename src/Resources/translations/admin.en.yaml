@@ -1,13 +1,25 @@
 sulu_appointment:
     appointments: "Appointments"
+    appointment: "Appointment"
     resources: "Resources"
     title: "Title"
     start: "Start"
     end: "End"
     description: "Description"
+    description_info: "Common Description"
     color: "Color"
     add: "Add"
     appointments_for: "Appointments for"
+    today_list: "Show today"
+    mark_arrived: "Mark as Arrived"
+    start_time: "Time (Start)"
+    end_time: "Time (End)"
+    arrived_at: "Arrival Time"
+    arrived_at_time: "Arrival"
+    waiting_time: "Waiting Time"
+    notes: "Notes"
+    notes_info: "Common Notes"
+    active: "active"
 
     status:
         label: "Status"
@@ -22,6 +34,8 @@ sulu_appointment:
         doctor: "Doctor"
         room: "Room"
         device: "Device"
+        select: "Select resource"
+        none_selected: "No resource assigned"
 
     settings:
         title: "Settings"
@@ -70,6 +84,10 @@ sulu_appointment:
             arrived: "Color: Arrived"
             cancelled: "Color: Cancelled"
             completed: "Color: Completed"
+
+        day_list: "Day List"
+        day_list_refresh_interval: "Auto-Refresh Interval (Seconds)"
+        day_list_refresh_interval_info: "Interval in seconds for automatically refreshing the day list. 0 = disabled."
 
     weekday:
         sunday: "Sunday"

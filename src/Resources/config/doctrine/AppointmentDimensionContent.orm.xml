@@ -25,6 +25,7 @@
         <field name="notes" type="text" nullable="true" column="notes"/>
         <field name="start" type="datetime" nullable="true" column="start_time"/>
         <field name="end" type="datetime" nullable="true" column="end_time"/>
+        <field name="arrivedAt" type="datetime" nullable="true" column="arrived_at"/>
         <field name="status" type="string" length="20" nullable="true" column="status"/>
 
         <many-to-one field="resource" target-entity="Manuxi\SuluAppointmentBundle\Entity\Resource">

@@ -3,6 +3,7 @@ import React from 'react';
 import { action, observable } from 'mobx';
 import { observer } from 'mobx-react';
 import { List, ListStore, withToolbar } from 'sulu-admin-bundle/containers';
+import ResourceRequester from 'sulu-admin-bundle/services/ResourceRequester';
 import { translate } from 'sulu-admin-bundle/utils';
 import dayAppointmentsStyles from './dayAppointments.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
@@ -20,6 +21,7 @@ class DayAppointments extends React.Component<ViewProps> {
     page: IObservableValue<number> = observable.box(1);
     date: IObservableValue<string> = observable.box();
     @observable listStore: ListStore;
+    refreshInterval: ?IntervalID = null;
 
     static remountViewOnLogin = true;
 
@@ -38,6 +40,22 @@ class DayAppointments extends React.Component<ViewProps> {
         router.bind('page', this.page, 1);
 
         this.createListStore();
+        this.setupAutoRefresh();
+    }
+
+    setupAutoRefresh() {
+        ResourceRequester.get('appointment_settings')
+            .then(action((settings) => {
+                const interval = settings.dayListRefreshInterval;
+                if (interval && interval > 0) {
+                    this.refreshInterval = setInterval(() => {
+                        this.listStore.reload();
+                    }, interval * 1000);
+                }
+            }))
+            .catch(() => {
+                // Settings not available, skip auto-refresh
+            });
     }
 
     createListStore() {
@@ -61,6 +79,10 @@ class DayAppointments extends React.Component<ViewProps> {
     }
 
     componentWillUnmount() {
+        if (this.refreshInterval) {
+            clearInterval(this.refreshInterval);
+            this.refreshInterval = null;
+        }
         this.listStore.destroy();
     }
 
@@ -75,26 +97,77 @@ class DayAppointments extends React.Component<ViewProps> {
         );
     };
 
-    render() {
-        const selectedDate = this.date.get();
-        const formattedDate = selectedDate
-            ? new Date(selectedDate).toLocaleDateString(this.locale.get() || 'de', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'long',
-                day: 'numeric',
-            })
-            : '';
+    formatDate = (dateStr) => {
+        if (!dateStr) return '';
+        const d = new Date(dateStr);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleDateString(this.locale.get() || 'de', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+        });
+    };
 
+    getHeaderText = () => {
+        const selectedDate = this.date.get();
+
+        // Only access data when listStore is fully initialized (structureStrategy exists)
+        if (this.listStore.initialized && !this.listStore.loading) {
+            const data = this.listStore.data;
+            if (data && data.length > 0) {
+                const starts = data
+                    .map(item => item.start)
+                    .filter(Boolean)
+                    .sort();
+
+                if (starts.length > 0) {
+                    const first = this.formatDate(starts[0]);
+                    const last = this.formatDate(starts[starts.length - 1]);
+                    if (first === last) {
+                        return translate('sulu_appointment.appointments_for') + ': ' + first;
+                    }
+                    return translate('sulu_appointment.appointments_for') + ': ' + first + ' – ' + last;
+                }
+            }
+        }
+
+        // Fallback to router date parameter
+        if (selectedDate) {
+            return translate('sulu_appointment.appointments_for') + ': ' + this.formatDate(selectedDate);
+        }
+
+        return translate('sulu_appointment.appointments');
+    };
+
+    handleBulkArrived = () => {
+        const selectedIds = this.listStore.selectionIds;
+        if (selectedIds.length === 0) {
+            return;
+        }
+
+        fetch('/admin/api/appointments/bulk-arrived?locale=' + (this.locale.get() || 'de'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: selectedIds }),
+        })
+            .then(() => {
+                this.listStore.clearSelection();
+                this.listStore.reload();
+            });
+    };
+
+    render() {
         return (
             <div className={dayAppointmentsStyles.container}>
                 <h2 className={dayAppointmentsStyles.dateHeader}>
-                    {translate('sulu_appointment.appointments_for')}: {formattedDate}
+                    {this.getHeaderText()}
                 </h2>
                 <List
                     adapters={['table']}
                     onItemClick={this.handleItemClick}
                     searchable={false}
+                    selectable={true}
                     store={this.listStore}
                 />
             </div>
@@ -127,6 +200,15 @@ export default withToolbar(DayAppointments, function () {
         : undefined;
 
     const items = [];
+
+    // Bulk "Mark as Arrived" button
+    items.push({
+        icon: 'su-check',
+        label: translate('sulu_appointment.mark_arrived'),
+        onClick: this.handleBulkArrived,
+        disabled: this.listStore.selectionIds.length === 0,
+        type: 'button',
+    });
 
     // Add button for creating new appointment on this day
     if (addRoute) {
