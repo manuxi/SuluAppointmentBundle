@@ -3,11 +3,13 @@ import React from 'react';
 import { action, observable } from 'mobx';
 import { observer } from 'mobx-react';
 import { List, ListStore, withToolbar } from 'sulu-admin-bundle/containers';
+import Icon from 'sulu-admin-bundle/components/Icon';
 import ResourceRequester from 'sulu-admin-bundle/services/ResourceRequester';
 import { translate } from 'sulu-admin-bundle/utils';
 import dayAppointmentsStyles from './dayAppointments.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
 import type { IObservableValue } from 'mobx/lib/mobx';
+import DropdownOverlay from '../../components/DropdownOverlay';
 
 const CALENDAR_ROUTE = 'sulu_appointment.calendar_overview';
 const EDIT_ROUTE = 'sulu_appointment.appointment.edit_form';
@@ -20,6 +22,7 @@ class DayAppointments extends React.Component<ViewProps> {
     locale: IObservableValue<string> = observable.box();
     page: IObservableValue<number> = observable.box(1);
     date: IObservableValue<string> = observable.box();
+    showCompleted: IObservableValue<boolean> = observable.box(false);
     @observable listStore: ListStore;
     refreshInterval: ?IntervalID = null;
 
@@ -38,6 +41,7 @@ class DayAppointments extends React.Component<ViewProps> {
         router.bind('locale', this.locale);
         router.bind('date', this.date);
         router.bind('page', this.page, 1);
+        router.bind('showCompleted', this.showCompleted, false);
 
         this.createListStore();
         this.setupAutoRefresh();
@@ -71,12 +75,14 @@ class DayAppointments extends React.Component<ViewProps> {
                 locale: this.locale,
             },
             {
-                date: this.date.get(), // Pass date as API filter
+                date: this.date, // Pass date as observable API filter
+                showCompleted: this.showCompleted, // Pass showCompleted as observable API filter
             }
         );
 
         router.bind('limit', this.listStore.limit, 10);
     }
+
 
     componentWillUnmount() {
         if (this.refreshInterval) {
@@ -140,30 +146,33 @@ class DayAppointments extends React.Component<ViewProps> {
         return translate('sulu_appointment.appointments');
     };
 
-    handleBulkArrived = () => {
-        const selectedIds = this.listStore.selectionIds;
-        if (selectedIds.length === 0) {
-            return;
-        }
 
-        fetch('/admin/api/appointments/bulk-arrived?locale=' + (this.locale.get() || 'de'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ids: selectedIds }),
-        })
-            .then(() => {
-                this.listStore.clearSelection();
-                this.listStore.reload();
-            });
+
+    @observable isDropdownOpen = false;
+
+    @action
+    toggleDropdown = () => {
+        this.isDropdownOpen = !this.isDropdownOpen;
     };
 
-    handleBulkCompleted = () => {
+    @action
+    closeDropdown = () => {
+        this.isDropdownOpen = false;
+    };
+
+    handleBulkStatus = (status) => {
         const selectedIds = this.listStore.selectionIds;
         if (selectedIds.length === 0) {
             return;
         }
 
-        fetch('/admin/api/appointments/bulk-completed?locale=' + (this.locale.get() || 'de'), {
+        // Use specific endpoints if available, or a generic one if you implement it
+        // For now, mapping 'arrived' and 'completed' to existing endpoints
+        let url = '/admin/api/appointments/bulk-' + status;
+
+        // If we had a generic endpoint: '/admin/api/appointments/bulk-status?status=' + status
+
+        fetch(url + '?locale=' + (this.locale.get() || 'de'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ids: selectedIds }),
@@ -175,6 +184,22 @@ class DayAppointments extends React.Component<ViewProps> {
     };
 
     render() {
+        const actions = [
+            {
+                label: translate('sulu_appointment.mark_arrived'),
+                onClick: () => this.handleBulkStatus('arrived'),
+                disabled: this.listStore.selectionIds.length === 0,
+                icon: 'su-user',
+            },
+            {
+                label: translate('sulu_appointment.mark_completed'),
+                onClick: () => this.handleBulkStatus('completed'),
+                disabled: this.listStore.selectionIds.length === 0,
+                icon: 'su-check',
+            },
+            // Add more statuses here as needed
+        ];
+
         return (
             <div className={dayAppointmentsStyles.container}>
                 <h2 className={dayAppointmentsStyles.dateHeader}>
@@ -187,6 +212,12 @@ class DayAppointments extends React.Component<ViewProps> {
                     selectable={true}
                     store={this.listStore}
                 />
+                {this.isDropdownOpen && (
+                    <DropdownOverlay
+                        items={actions}
+                        onClose={this.closeDropdown}
+                    />
+                )}
             </div>
         );
     }
@@ -233,22 +264,32 @@ export default withToolbar(DayAppointments, function () {
         });
     }
 
-    // Bulk "Mark as Arrived" button
+    // Toggle "Show Completed"
     items.push({
-        icon: 'su-user',
-        label: translate('sulu_appointment.mark_arrived'),
-        onClick: this.handleBulkArrived,
-        disabled: this.listStore.selectionIds.length === 0,
+        icon: this.showCompleted.get() ? 'su-eye' : 'su-eye-slash',
+        label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine', // Or "Abgeschlossene verbergen" / "Abgeschlossene anzeigen"
+        onClick: action(() => {
+            this.showCompleted.set(!this.showCompleted.get());
+        }),
         type: 'button',
+        active: this.showCompleted.get(),
     });
 
-    // Bulk "Mark as Completed" button
+    // Bulk Actions Dropdown Trigger
     items.push({
-        icon: 'su-check',
-        label: translate('sulu_appointment.mark_completed'),
-        onClick: this.handleBulkCompleted,
+        icon: 'su-cog',
+        label: (
+            <React.Fragment>
+                {'Aktionen'}
+                &nbsp;
+                <Icon name="su-angle-down" />
+            </React.Fragment>
+        ),
+        onClick: this.toggleDropdown,
         disabled: this.listStore.selectionIds.length === 0,
         type: 'button',
+        className: (this.isDropdownOpen ? 'active' : '') + ' bulk-actions-dropdown-trigger',
+        class: (this.isDropdownOpen ? 'active' : '') + ' bulk-actions-dropdown-trigger', // Keep both for compatibility
     });
 
     return {

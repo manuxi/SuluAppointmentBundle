@@ -19,7 +19,8 @@ class AppointmentRepository extends ServiceEntityRepository
         string $locale,
         \DateTimeInterface $start,
         \DateTimeInterface $end,
-        ?string $stage = null
+        ?string $stage = null,
+        array $excludeStatus = []
     ): array {
         $qb = $this->createQueryBuilder('a');
         $qb->leftJoin('a.dimensionContents', 'dc')
@@ -37,6 +38,11 @@ class AppointmentRepository extends ServiceEntityRepository
         if ($stage !== null) {
             $qb->andWhere('dc.stage = :stage')
                 ->setParameter('stage', $stage);
+        }
+
+        if (!empty($excludeStatus)) {
+            $qb->andWhere('dc.status NOT IN (:excludeStatus) OR dc.status IS NULL')
+                ->setParameter('excludeStatus', $excludeStatus);
         }
 
         $qb->orderBy('dc.start', 'ASC');

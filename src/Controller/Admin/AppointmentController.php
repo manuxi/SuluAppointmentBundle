@@ -40,7 +40,10 @@ class AppointmentController
             $end = $request->query->has('end') ? new \DateTime($request->query->get('end')) : new \DateTime('last day of this month');
         }
 
-        $appointments = $this->repository->findForCalendar($locale, $start, $end);
+        $showCompleted = $request->query->getBoolean('showCompleted', false);
+        $excludeStatus = $showCompleted ? [] : ['completed'];
+
+        $appointments = $this->repository->findForCalendar($locale, $start, $end, null, $excludeStatus);
 
         $data = [];
         foreach ($appointments as $appointment) {

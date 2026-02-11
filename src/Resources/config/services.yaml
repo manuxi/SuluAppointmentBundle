@@ -11,7 +11,6 @@ services:
             - { name: sulu.admin }
             - { name: sulu.context, context: admin }
 
-    # Services
     Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect:
         class: Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect
         arguments:

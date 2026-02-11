@@ -1,0 +1,39 @@
+.container {
+    position: fixed;
+    min-width: 200px;
+    background: #ffffff;
+    border: none;
+    border-radius: 0;
+    box-shadow: 2px 6px 12px 0 hsla(0, 0%, 80%, .5);
+    z-index: 99999;
+    overflow: hidden;
+}
+
+.item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+    padding: 11px 16px;
+    background: #fafafa;
+    border: none;
+    text-align: left;
+    cursor: pointer;
+    color: #000;
+    font-size: 12px;
+    transition: background-color 0.1s, color 0.1s;
+
+    &:disabled {
+        cursor: not-allowed;
+        color: #ccc;
+    }
+
+    &:hover:not(:disabled) {
+        /* background: #ffffff; */
+        color: #52b6ca;
+    }
+
+    span {
+        white-space: nowrap;
+    }
+}

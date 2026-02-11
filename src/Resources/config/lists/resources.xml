@@ -26,6 +26,7 @@
         <property name="color" visibility="yes" translation="sulu_appointment.color">
             <field-name>color</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+            <transformer type="color_dot"/>
         </property>
 
         <property name="description" visibility="no" searchability="yes" translation="sulu_appointment.description">
