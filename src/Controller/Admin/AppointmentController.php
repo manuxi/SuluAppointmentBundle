@@ -30,10 +30,6 @@ class AppointmentController
         $locale = $request->query->get('locale', 'de');
         $date = $request->query->get('date');
 
-        // Calendar View defaults to LIVE content unless specified otherwise
-        // Use 'draft' if you want to see drafts in calendar (e.g. for preview)
-        $stage = $request->query->get('stage', DimensionContentInterface::STAGE_LIVE);
-
         if ($date) {
             $start = new \DateTime($date);
             $end = (clone $start)->modify('+1 day');
@@ -46,10 +42,8 @@ class AppointmentController
 
         $data = [];
         foreach ($appointments as $appointment) {
-            $content = $this->findContent($appointment, $locale, $stage);
+            $content = $this->findBestContent($appointment, $locale);
 
-            // Fallback: If requesting LIVE but none exists, do not show (strict live mode)
-            // Or if strict filtering is desired. For now, strict.
             if (!$content) {
                 continue;
             }
@@ -75,16 +69,9 @@ class AppointmentController
             return new JsonResponse(['error' => 'Appointment not found'], 404);
         }
 
-        // Edit Form: Always try to get DRAFT first, then fall back to LIVE
-        $content = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
-        if (!$content) {
-            $content = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
-        }
+        $content = $this->findBestContent($appointment, $locale);
 
         if (!$content) {
-            // Should not happen if appointment exists, but returning 404 implies "not found in this locale"
-            // However, for creating a new translation, frontend usually sends a request.
-            // If we just return 404, Sulu might think it needs to create it.
             return new JsonResponse(['error' => 'Content not found for locale'], 404);
         }
 
@@ -103,10 +90,8 @@ class AppointmentController
         $appointment = new Appointment();
         $this->em->persist($appointment);
 
-        // 1. Create DRAFT
         $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
-        // 2. If 'publish', also create LIVE
         if ($action === 'publish') {
             $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
         }
@@ -130,18 +115,15 @@ class AppointmentController
         $action = $request->query->get('action');
         $data = json_decode($request->getContent(), true);
 
-        // 1. Update DRAFT
         $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
-        // 2. Handle Publish Action
         if ($action === 'publish') {
-            // Copy data from DRAFT (which includes $data merged with existing) to LIVE
-            // We can just pass $data if it's complete, BUT $draftContent might have merely patched fields.
-            // Safer: Serialize draftContent and pass it?
-            // Or simpler: Just re-run createOrUpdateContent with the same $data, assuming $data contains the *changes* from form.
-            // Problem: If form only sends partial data (patch), and LIVE didn't exist...
-            // Standard edit form sends FULL data.
             $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+        } else {
+            $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+            if ($liveContent) {
+                $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+            }
         }
 
         $this->em->flush();
@@ -152,9 +134,7 @@ class AppointmentController
     #[Route('/admin/api/appointments/{id}', methods: ['POST'])]
     public function postTriggerAction(string $id, Request $request): JsonResponse
     {
-        // Permission check inside specific actions or general 'edit'?
-        // 'publish' needs LIVE permission usually.
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit'); // Minimum
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
 
         $appointment = $this->repository->findOneByUuid($id);
         if (!$appointment) {
@@ -166,16 +146,18 @@ class AppointmentController
 
         switch ($action) {
             case 'publish':
-                // Copy DRAFT -> LIVE
                 $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
                 if (!$draft) {
-                    return new JsonResponse(['error' => 'Draft not found'], 404);
+                    $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+                }
+                if (!$draft) {
+                    return new JsonResponse(['error' => 'No content found'], 404);
                 }
 
-                // Get data from draft
                 $data = [
                     'title' => $draft->getTitle(),
                     'description' => $draft->getDescription(),
+                    'notes' => $draft->getNotes(),
                     'start' => $draft->getStart() ? $draft->getStart()->format(DATE_ATOM) : null,
                     'end' => $draft->getEnd() ? $draft->getEnd()->format(DATE_ATOM) : null,
                     'status' => $draft->getStatus(),
@@ -187,13 +169,11 @@ class AppointmentController
                 return new JsonResponse($this->serializeContent($appointment, $draft));
 
             case 'unpublish':
-                // Remove LIVE
                 $live = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
                 if ($live) {
                     $this->em->remove($live);
                     $this->em->flush();
                 }
-                // Return Draft
                 $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
                 return new JsonResponse($this->serializeContent($appointment, $draft));
 
@@ -202,13 +182,21 @@ class AppointmentController
         }
     }
 
-    // --- Helpers ---
-
     private function findContent(Appointment $appointment, string $locale, string $stage): ?AppointmentDimensionContent
     {
         return $appointment->getDimensionContents()->filter(function (AppointmentDimensionContent $c) use ($locale, $stage) {
             return $c->getLocale() === $locale && $c->getStage() === $stage;
         })->first() ?: null;
+    }
+
+    private function findBestContent(Appointment $appointment, string $locale): ?AppointmentDimensionContent
+    {
+        $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
+        if ($draft) {
+            return $draft;
+        }
+
+        return $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
     }
 
     private function createOrUpdateContent(Appointment $appointment, string $locale, string $stage, array $data): AppointmentDimensionContent
@@ -227,6 +215,8 @@ class AppointmentController
             $content->setTitle($data['title']);
         if (array_key_exists('description', $data))
             $content->setDescription($data['description']);
+        if (array_key_exists('notes', $data))
+            $content->setNotes($data['notes']);
         if (array_key_exists('status', $data))
             $content->setStatus($data['status']);
 
@@ -253,28 +243,25 @@ class AppointmentController
         if (!$content)
             return ['id' => $appointment->getId()];
 
-        // Check if LIVE content exists to determine "published" state
         $isPublished = false;
         $publishedDate = null;
 
-        // This query for "isPublished" might be n+1 if not careful, but for single GET it's fine.
-        // For LIST, we optimized to only fetch what we need, but typically LIST shows status of the item being listed.
-        // Ideally we check if a LIVE sibling exists.
         $live = $this->findContent($appointment, $content->getLocale(), DimensionContentInterface::STAGE_LIVE);
         if ($live) {
             $isPublished = true;
-            $publishedDate = new \DateTime(); // We don't track actual publish date in this entity yet
+            $publishedDate = new \DateTime();
         }
 
         return [
             'id' => $appointment->getId(),
             'title' => $content->getTitle(),
             'description' => $content->getDescription(),
+            'notes' => $content->getNotes(),
             'start' => $content->getStart() ? $content->getStart()->format(DATE_ATOM) : null,
             'end' => $content->getEnd() ? $content->getEnd()->format(DATE_ATOM) : null,
             'status' => $content->getStatus(),
             'resource' => $content->getResourceId(),
-            'resourceId' => $content->getResourceId(), // Dual for compatibility
+            'resourceId' => $content->getResourceId(),
             'publishedState' => $isPublished,
             'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
         ];

@@ -6,48 +6,81 @@
     <key>resource_details</key>
 
     <properties>
-        <property name="title" type="text_line" mandatory="true">
+        <section name="resource_main">
             <meta>
-                <title>sulu_admin.title</title>
+                <title lang="de">Ressource</title>
+                <title lang="en">Resource</title>
             </meta>
-            <params>
-                <param name="headline" value="true"/>
-            </params>
-        </property>
+            <properties>
+                <property name="title" type="text_line" mandatory="true" colspan="12">
+                    <meta>
+                        <title>sulu_admin.title</title>
+                    </meta>
+                    <params>
+                        <param name="headline" value="true"/>
+                    </params>
+                </property>
 
-        <property name="type" type="single_select" mandatory="true">
-            <meta>
-                <title>sulu_appointment.resource_type</title>
-            </meta>
-            <params>
-                <param name="default_value" value="doctor"/>
-                <param name="values" type="collection">
-                    <param name="doctor">
-                        <meta>
-                            <title>sulu_appointment.resource_type.doctor</title>
-                        </meta>
-                    </param>
-                    <param name="room">
-                        <meta>
-                            <title>sulu_appointment.resource_type.room</title>
-                        </meta>
-                    </param>
-                    <param name="device">
-                        <meta>
-                            <title>sulu_appointment.resource_type.device</title>
-                        </meta>
-                    </param>
-                </param>
-            </params>
-        </property>
+                <property name="type" type="single_select" mandatory="true" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.resource_type</title>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="doctor"/>
+                        <param name="values" type="collection">
+                            <param name="doctor">
+                                <meta>
+                                    <title>sulu_appointment.resource_type.doctor</title>
+                                </meta>
+                            </param>
+                            <param name="room">
+                                <meta>
+                                    <title>sulu_appointment.resource_type.room</title>
+                                </meta>
+                            </param>
+                            <param name="device">
+                                <meta>
+                                    <title>sulu_appointment.resource_type.device</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
 
-        <property name="color" type="color" mandatory="true">
+                <property name="color" type="color" mandatory="true" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.color</title>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="#3788d8"/>
+                    </params>
+                </property>
+
+                <property name="active" type="checkbox" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.active</title>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                        <param name="default_value" value="true"/>
+                    </params>
+                </property>
+            </properties>
+        </section>
+
+        <section name="resource_description">
             <meta>
-                <title>sulu_appointment.color</title>
+                <title lang="de">Beschreibung</title>
+                <title lang="en">Description</title>
             </meta>
-            <params>
-                <param name="default_value" value="#3788d8"/>
-            </params>
-        </property>
+            <properties>
+                <property name="description" type="text_area" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.description</title>
+                        <info_text>sulu_appointment.resource_description_info</info_text>
+                    </meta>
+                </property>
+            </properties>
+        </section>
     </properties>
 </form>

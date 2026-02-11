@@ -18,7 +18,8 @@ class AppointmentRepository extends ServiceEntityRepository
     public function findForCalendar(
         string $locale,
         \DateTimeInterface $start,
-        \DateTimeInterface $end
+        \DateTimeInterface $end,
+        ?string $stage = null
     ): array {
         $qb = $this->createQueryBuilder('a');
         $qb->leftJoin('a.dimensionContents', 'dc')
@@ -29,11 +30,16 @@ class AppointmentRepository extends ServiceEntityRepository
         $qb->where('dc.locale = :locale')
             ->andWhere('dc.start >= :start')
             ->andWhere('dc.start < :end')
-            ->andWhere('dc.stage = :stage')
             ->setParameter('locale', $locale)
             ->setParameter('start', $start)
-            ->setParameter('end', $end)
-            ->setParameter('stage', DimensionContentInterface::STAGE_LIVE);
+            ->setParameter('end', $end);
+
+        if ($stage !== null) {
+            $qb->andWhere('dc.stage = :stage')
+                ->setParameter('stage', $stage);
+        }
+
+        $qb->orderBy('dc.start', 'ASC');
 
         return $qb->getQuery()->getResult();
     }
@@ -41,6 +47,10 @@ class AppointmentRepository extends ServiceEntityRepository
     public function findOneByUuid(string $uuid): ?Appointment
     {
         return $this->createQueryBuilder('a')
+            ->leftJoin('a.dimensionContents', 'dc')
+            ->addSelect('dc')
+            ->leftJoin('dc.resource', 'r')
+            ->addSelect('r')
             ->where('a.uuid = :uuid')
             ->setParameter('uuid', $uuid)
             ->getQuery()
@@ -53,10 +63,6 @@ class AppointmentRepository extends ServiceEntityRepository
         \DateTimeInterface $end,
         ?string $excludeUuid = null
     ): bool {
-        // Collision check scans ALL dimension contents (safety first)
-        // If a resource is booked in any language/state, it's blocked.
-        // Or strictly strictly: usually physical constraints are global.
-
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('count(dc.id)')
             ->from(AppointmentDimensionContent::class, 'dc')

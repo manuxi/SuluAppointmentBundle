@@ -16,7 +16,7 @@ class Resource
 
     private string $color = '#3788d8';
 
-    private ?array $metadata = null;
+    private ?string $description = null;
 
     private bool $active = true;
 
@@ -58,14 +58,14 @@ class Resource
         return $this;
     }
 
-    public function getMetadata(): ?array
+    public function getDescription(): ?string
     {
-        return $this->metadata;
+        return $this->description;
     }
 
-    public function setMetadata(?array $metadata): self
+    public function setDescription(?string $description): self
     {
-        $this->metadata = $metadata;
+        $this->description = $description;
         return $this;
     }
 

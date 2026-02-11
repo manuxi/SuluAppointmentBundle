@@ -1,16 +1,16 @@
 // @flow
 import React from 'react';
-import {action, observable, decorate} from 'mobx';
-import {observer} from 'mobx-react';
-import {userStore} from 'sulu-admin-bundle/stores';
-import {withToolbar} from 'sulu-admin-bundle/containers';
-import {Requester} from 'sulu-admin-bundle/services';
+import { action, observable, decorate } from 'mobx';
+import { observer } from 'mobx-react';
+import { userStore } from 'sulu-admin-bundle/stores';
+import { withToolbar } from 'sulu-admin-bundle/containers';
+import { Requester } from 'sulu-admin-bundle/services';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import calendarOverviewStyles from './calendarOverview.scss';
-import type {ViewProps} from 'sulu-admin-bundle/containers';
+import type { ViewProps } from 'sulu-admin-bundle/containers';
 
 const STORAGE_KEY_VIEW = 'sulu_appointment_calendar_view';
 const STORAGE_KEY_DATE = 'sulu_appointment_calendar_date';
@@ -44,7 +44,7 @@ const isLightColor = (hex) => {
     return (r * 299 + g * 587 + b * 114) / 1000 > 160;
 };
 
-const AppointmentTooltip = ({event, anchor, resources, settings}) => {
+const AppointmentTooltip = ({ event, anchor, resources, settings }) => {
     if (!event || !anchor) return null;
 
     const vw = window.innerWidth || document.documentElement.clientWidth;
@@ -52,14 +52,14 @@ const AppointmentTooltip = ({event, anchor, resources, settings}) => {
     const ttWidth = 320;
     const ttHeight = 200;
 
-    let left = anchor.right + 12;
-    let top = anchor.top;
+    let left = anchor.left;
+    let top = anchor.bottom + 8;
 
-    if (left + ttWidth > vw) {
-        left = anchor.left - ttWidth - 12;
+    if (left + ttWidth > vw - 10) {
+        left = vw - ttWidth - 10;
     }
-    if (top + ttHeight > vh) {
-        top = vh - ttHeight - 10;
+    if (top + ttHeight > vh - 10) {
+        top = anchor.top - ttHeight - 8;
     }
     if (left < 10) left = 10;
     if (top < 10) top = 10;
@@ -67,13 +67,13 @@ const AppointmentTooltip = ({event, anchor, resources, settings}) => {
     const status = event.extendedProps.status || 'scheduled';
     const statusColor = event.backgroundColor || '#3788d8';
     const startTime = event.start
-        ? event.start.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
+        ? event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : '';
     const endTime = event.end
-        ? event.end.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
+        ? event.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : '';
     const startDate = event.start
-        ? event.start.toLocaleDateString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'})
+        ? event.start.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
         : '';
 
     let resourceName = null;
@@ -88,11 +88,11 @@ const AppointmentTooltip = ({event, anchor, resources, settings}) => {
     }
 
     return (
-        <div className={calendarOverviewStyles.tooltip} style={{top, left}}>
-            <div className={calendarOverviewStyles.tooltipHeader} style={{borderLeftColor: statusColor}}>
+        <div className={calendarOverviewStyles.tooltip} style={{ top, left }}>
+            <div className={calendarOverviewStyles.tooltipHeader} style={{ borderLeftColor: statusColor }}>
                 <div className={calendarOverviewStyles.tooltipTitle}>{event.title}</div>
                 <div className={calendarOverviewStyles.tooltipStatus}>
-                    <span className={calendarOverviewStyles.statusDot} style={{backgroundColor: statusColor}} />
+                    <span className={calendarOverviewStyles.statusDot} style={{ backgroundColor: statusColor }} />
                     {STATUS_LABELS[status] || status}
                 </div>
             </div>
@@ -206,7 +206,6 @@ class CalendarOverview extends React.Component<ViewProps> {
             start: start.toISOString(),
             end: end.toISOString(),
             locale: this.locale.get(),
-            stage: 'live',
         })
             .then(action((response) => {
                 this.events = response._embedded?.appointments || [];
@@ -220,7 +219,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleDateClick = (info: Object) => {
-        const {router} = this.props;
+        const { router } = this.props;
         router.navigate(DAY_APPOINTMENTS_ROUTE, {
             date: info.dateStr,
             locale: this.locale.get(),
@@ -228,7 +227,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleEventClick = (info: Object) => {
-        const {router} = this.props;
+        const { router } = this.props;
         router.navigate('sulu_appointment.appointment.edit_form', {
             id: info.event.id,
             locale: this.locale.get(),
@@ -250,7 +249,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleAdd = () => {
-        const {router} = this.props;
+        const { router } = this.props;
         router.navigate(ADD_FORM_ROUTE, {
             locale: this.locale.get(),
         });
@@ -263,11 +262,11 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     getStatusColor = (status) => {
-        const {settings} = this;
+        const { settings } = this;
         switch (status) {
             case 'scheduled': return settings.statusScheduledColor || '#2196f3';
             case 'confirmed': return settings.statusConfirmedColor || '#4caf50';
-            case 'arrived':   return settings.statusArrivedColor || '#ff9800';
+            case 'arrived': return settings.statusArrivedColor || '#ff9800';
             case 'cancelled': return settings.statusCancelledColor || '#f44336';
             case 'completed': return settings.statusCompletedColor || '#9e9e9e';
             default: return '#3788d8';
@@ -278,7 +277,7 @@ class CalendarOverview extends React.Component<ViewProps> {
         const rect = info.el.getBoundingClientRect();
         this.tooltipData = {
             event: info.event,
-            anchor: {top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom},
+            anchor: { top: rect.top, left: rect.left, right: rect.right, bottom: rect.bottom },
         };
     };
 
@@ -287,7 +286,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     renderEventContent = (eventInfo) => {
-        const {settings} = this;
+        const { settings } = this;
         const eventDisplay = settings.eventDisplay || 'auto';
         const isMonthView = eventInfo.view.type === 'dayGridMonth';
         const showTime = settings.showCalendarEventTime !== false;
@@ -325,7 +324,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     render() {
-        const {settings} = this;
+        const { settings } = this;
 
         if (!settings || Object.keys(settings).length === 0) {
             return null;
@@ -430,20 +429,20 @@ class CalendarOverview extends React.Component<ViewProps> {
                             hour12: false,
                         }}
                         businessHours={[
-                            settings.mondayMorningStart ? {daysOfWeek: [1], startTime: settings.mondayMorningStart, endTime: settings.mondayMorningEnd} : null,
-                            settings.mondayAfternoonStart ? {daysOfWeek: [1], startTime: settings.mondayAfternoonStart, endTime: settings.mondayAfternoonEnd} : null,
-                            settings.tuesdayMorningStart ? {daysOfWeek: [2], startTime: settings.tuesdayMorningStart, endTime: settings.tuesdayMorningEnd} : null,
-                            settings.tuesdayAfternoonStart ? {daysOfWeek: [2], startTime: settings.tuesdayAfternoonStart, endTime: settings.tuesdayAfternoonEnd} : null,
-                            settings.wednesdayMorningStart ? {daysOfWeek: [3], startTime: settings.wednesdayMorningStart, endTime: settings.wednesdayMorningEnd} : null,
-                            settings.wednesdayAfternoonStart ? {daysOfWeek: [3], startTime: settings.wednesdayAfternoonStart, endTime: settings.wednesdayAfternoonEnd} : null,
-                            settings.thursdayMorningStart ? {daysOfWeek: [4], startTime: settings.thursdayMorningStart, endTime: settings.thursdayMorningEnd} : null,
-                            settings.thursdayAfternoonStart ? {daysOfWeek: [4], startTime: settings.thursdayAfternoonStart, endTime: settings.thursdayAfternoonEnd} : null,
-                            settings.fridayMorningStart ? {daysOfWeek: [5], startTime: settings.fridayMorningStart, endTime: settings.fridayMorningEnd} : null,
-                            settings.fridayAfternoonStart ? {daysOfWeek: [5], startTime: settings.fridayAfternoonStart, endTime: settings.fridayAfternoonEnd} : null,
-                            settings.saturdayMorningStart ? {daysOfWeek: [6], startTime: settings.saturdayMorningStart, endTime: settings.saturdayMorningEnd} : null,
-                            settings.saturdayAfternoonStart ? {daysOfWeek: [6], startTime: settings.saturdayAfternoonStart, endTime: settings.saturdayAfternoonEnd} : null,
-                            settings.sundayMorningStart ? {daysOfWeek: [0], startTime: settings.sundayMorningStart, endTime: settings.sundayMorningEnd} : null,
-                            settings.sundayAfternoonStart ? {daysOfWeek: [0], startTime: settings.sundayAfternoonStart, endTime: settings.sundayAfternoonEnd} : null,
+                            settings.mondayMorningStart ? { daysOfWeek: [1], startTime: settings.mondayMorningStart, endTime: settings.mondayMorningEnd } : null,
+                            settings.mondayAfternoonStart ? { daysOfWeek: [1], startTime: settings.mondayAfternoonStart, endTime: settings.mondayAfternoonEnd } : null,
+                            settings.tuesdayMorningStart ? { daysOfWeek: [2], startTime: settings.tuesdayMorningStart, endTime: settings.tuesdayMorningEnd } : null,
+                            settings.tuesdayAfternoonStart ? { daysOfWeek: [2], startTime: settings.tuesdayAfternoonStart, endTime: settings.tuesdayAfternoonEnd } : null,
+                            settings.wednesdayMorningStart ? { daysOfWeek: [3], startTime: settings.wednesdayMorningStart, endTime: settings.wednesdayMorningEnd } : null,
+                            settings.wednesdayAfternoonStart ? { daysOfWeek: [3], startTime: settings.wednesdayAfternoonStart, endTime: settings.wednesdayAfternoonEnd } : null,
+                            settings.thursdayMorningStart ? { daysOfWeek: [4], startTime: settings.thursdayMorningStart, endTime: settings.thursdayMorningEnd } : null,
+                            settings.thursdayAfternoonStart ? { daysOfWeek: [4], startTime: settings.thursdayAfternoonStart, endTime: settings.thursdayAfternoonEnd } : null,
+                            settings.fridayMorningStart ? { daysOfWeek: [5], startTime: settings.fridayMorningStart, endTime: settings.fridayMorningEnd } : null,
+                            settings.fridayAfternoonStart ? { daysOfWeek: [5], startTime: settings.fridayAfternoonStart, endTime: settings.fridayAfternoonEnd } : null,
+                            settings.saturdayMorningStart ? { daysOfWeek: [6], startTime: settings.saturdayMorningStart, endTime: settings.saturdayMorningEnd } : null,
+                            settings.saturdayAfternoonStart ? { daysOfWeek: [6], startTime: settings.saturdayAfternoonStart, endTime: settings.saturdayAfternoonEnd } : null,
+                            settings.sundayMorningStart ? { daysOfWeek: [0], startTime: settings.sundayMorningStart, endTime: settings.sundayMorningEnd } : null,
+                            settings.sundayAfternoonStart ? { daysOfWeek: [0], startTime: settings.sundayAfternoonStart, endTime: settings.sundayAfternoonEnd } : null,
                         ].filter(Boolean)}
                     />
                     {this.tooltipData && (
@@ -478,9 +477,9 @@ decorate(CalendarOverview, {
 
 const ObservedCalendarOverview = observer(CalendarOverview);
 
-export default withToolbar(ObservedCalendarOverview, function() {
-    const {router} = this.props;
-    const {route: {options: {locales}}} = router;
+export default withToolbar(ObservedCalendarOverview, function () {
+    const { router } = this.props;
+    const { route: { options: { locales } } } = router;
 
     return {
         locale: locales

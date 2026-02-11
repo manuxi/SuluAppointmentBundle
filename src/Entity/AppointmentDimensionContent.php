@@ -7,9 +7,6 @@ namespace Manuxi\SuluAppointmentBundle\Entity;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\DimensionContentTrait;
 
-/**
- * @implements DimensionContentInterface<Appointment>
- */
 class AppointmentDimensionContent implements DimensionContentInterface
 {
     use DimensionContentTrait;
@@ -21,6 +18,8 @@ class AppointmentDimensionContent implements DimensionContentInterface
     protected ?string $title = null;
 
     protected ?string $description = null;
+
+    protected ?string $notes = null;
 
     protected ?\DateTimeInterface $start = null;
 
@@ -64,6 +63,17 @@ class AppointmentDimensionContent implements DimensionContentInterface
     public function setDescription(?string $description): self
     {
         $this->description = $description;
+        return $this;
+    }
+
+    public function getNotes(): ?string
+    {
+        return $this->notes;
+    }
+
+    public function setNotes(?string $notes): self
+    {
+        $this->notes = $notes;
         return $this;
     }
 

@@ -11,25 +11,22 @@
             <generator strategy="AUTO"/>
         </id>
 
-        <!-- DIMENSION CONTENT TRAIT FIELDS -->
         <field name="stage" type="string" length="16" nullable="false" column="stage"/>
         <field name="locale" type="string" length="5" nullable="true" column="locale"/>
 
-        <!-- RELATION TO APPOINTMENT - UUID-basiert -->
         <many-to-one field="appointment" target-entity="Manuxi\SuluAppointmentBundle\Entity\Appointment" inversed-by="dimensionContents">
             <join-columns>
                 <join-column name="appointment_uuid" referenced-column-name="uuid" nullable="false" on-delete="CASCADE"/>
             </join-columns>
         </many-to-one>
 
-        <!-- APPOINTMENT FIELDS -->
         <field name="title" type="string" length="255" nullable="true" column="title"/>
         <field name="description" type="text" nullable="true" column="description"/>
+        <field name="notes" type="text" nullable="true" column="notes"/>
         <field name="start" type="datetime" nullable="true" column="start_time"/>
         <field name="end" type="datetime" nullable="true" column="end_time"/>
         <field name="status" type="string" length="20" nullable="true" column="status"/>
 
-        <!-- RELATION TO RESOURCE -->
         <many-to-one field="resource" target-entity="Manuxi\SuluAppointmentBundle\Entity\Resource">
             <join-columns>
                 <join-column name="resource_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>

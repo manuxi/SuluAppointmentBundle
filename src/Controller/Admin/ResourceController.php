@@ -7,9 +7,8 @@ use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 
 class ResourceController
 {
@@ -20,23 +19,15 @@ class ResourceController
     }
 
     #[Route('/admin/api/appointment-resources', name: 'sulu_appointment.get_resources', methods: ['GET'])]
-    public function list(): JsonResponse
+    public function list(Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission(
-            'sulu.appointments.appointments',
-            'view'
-        );
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
 
-        $resources = $this->em
-            ->getRepository(Resource::class)
-            ->findAll();
+        $resources = $this->em->getRepository(Resource::class)->findAll();
 
         return new JsonResponse([
             '_embedded' => [
-                'appointment_resources' => array_map(
-                    fn($r) => $this->serializeResource($r),
-                    $resources
-                ),
+                'appointment_resources' => array_map([$this, 'serializeResource'], $resources),
             ],
             'total' => count($resources),
         ]);
@@ -45,10 +36,7 @@ class ResourceController
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.get_resource', methods: ['GET'])]
     public function get(int $id): JsonResponse
     {
-        $this->securityChecker->checkPermission(
-            'sulu.appointments.appointments',
-            'view'
-        );
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
 
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
@@ -62,29 +50,23 @@ class ResourceController
     #[Route('/admin/api/appointment-resources', name: 'sulu_appointment.post_resource', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission(
-            'sulu.appointments.appointments',
-            'add'
-        );
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
 
         $data = json_decode($request->getContent(), true);
 
         $resource = new Resource();
-        $this->mapDataToResource($data, $resource);
+        $this->mapDataToResource($resource, $data);
 
         $this->em->persist($resource);
         $this->em->flush();
 
-        return new JsonResponse($this->serializeResource($resource), Response::HTTP_CREATED);
+        return new JsonResponse($this->serializeResource($resource), 201);
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.put_resource', methods: ['PUT'])]
     public function update(int $id, Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission(
-            'sulu.appointments.appointments',
-            'edit'
-        );
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
 
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
@@ -93,7 +75,7 @@ class ResourceController
         }
 
         $data = json_decode($request->getContent(), true);
-        $this->mapDataToResource($data, $resource);
+        $this->mapDataToResource($resource, $data);
 
         $this->em->flush();
 
@@ -101,12 +83,9 @@ class ResourceController
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.delete_resource', methods: ['DELETE'])]
-    public function delete(int $id): Response
+    public function delete(int $id): JsonResponse
     {
-        $this->securityChecker->checkPermission(
-            'sulu.appointments.appointments',
-            'delete'
-        );
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'delete');
 
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
@@ -117,7 +96,7 @@ class ResourceController
         $this->em->remove($resource);
         $this->em->flush();
 
-        return new Response(null, Response::HTTP_NO_CONTENT);
+        return new JsonResponse(null, 204);
     }
 
     private function serializeResource(Resource $resource): array
@@ -127,27 +106,22 @@ class ResourceController
             'title' => $resource->getTitle(),
             'type' => $resource->getType(),
             'color' => $resource->getColor(),
-            'metadata' => $resource->getMetadata(),
+            'description' => $resource->getDescription(),
             'active' => $resource->isActive(),
         ];
     }
 
-    private function mapDataToResource(array $data, Resource $resource): void
+    private function mapDataToResource(Resource $resource, array $data): void
     {
-        if (isset($data['title'])) {
+        if (array_key_exists('title', $data))
             $resource->setTitle($data['title']);
-        }
-        if (isset($data['type'])) {
+        if (array_key_exists('type', $data))
             $resource->setType($data['type']);
-        }
-        if (isset($data['color'])) {
+        if (array_key_exists('color', $data))
             $resource->setColor($data['color']);
-        }
-        if (array_key_exists('metadata', $data)) {
-            $resource->setMetadata($data['metadata']);
-        }
-        if (isset($data['active'])) {
-            $resource->setActive((bool) $data['active']);
-        }
+        if (array_key_exists('description', $data))
+            $resource->setDescription($data['description']);
+        if (array_key_exists('active', $data))
+            $resource->setActive((bool)$data['active']);
     }
 }

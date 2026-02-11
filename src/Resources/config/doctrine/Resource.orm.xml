@@ -11,19 +11,22 @@
             <generator strategy="AUTO"/>
         </id>
 
-        <field name="title" type="string" length="100" nullable="false" column="title"/>
-        <field name="type" type="string" length="50" nullable="false" column="type"/>
-        <field name="color" type="string" length="20" nullable="false" column="color">
+        <field name="title" type="string" length="255" nullable="false" column="title"/>
+        <field name="type" type="string" length="50" nullable="false" column="type">
+            <options>
+                <option name="default">doctor</option>
+            </options>
+        </field>
+        <field name="color" type="string" length="7" nullable="false" column="color">
             <options>
                 <option name="default">#3788d8</option>
             </options>
         </field>
-        <field name="metadata" type="json" nullable="true" column="metadata"/>
+        <field name="description" type="text" nullable="true" column="description"/>
         <field name="active" type="boolean" nullable="false" column="active">
             <options>
                 <option name="default">1</option>
             </options>
         </field>
-
     </entity>
 </doctrine-mapping>

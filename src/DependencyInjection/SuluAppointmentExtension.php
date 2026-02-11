@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAppointmentBundle\DependencyInjection;
 
+use Manuxi\SuluAppointmentBundle\Admin\ResourceAdmin;
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
+use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
@@ -72,6 +74,39 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
                             ],
                         ],
                     ],
+                    'field_type_options' => [
+                        'single_selection' => [
+                            'single_resource_selection' => [
+                                'default_type' => 'list_overlay',
+                                'resource_key' => Resource::RESOURCE_KEY,
+                                'view' => [
+                                    'name' => ResourceAdmin::EDIT_FORM_VIEW,
+                                    'result_to_view' => [
+                                        'id' => 'id',
+                                    ],
+                                ],
+                                'types' => [
+                                    'list_overlay' => [
+                                        'adapter' => 'table',
+                                        'list_key' => Resource::LIST_KEY,
+                                        'display_properties' => [
+                                            'title',
+                                            'type',
+                                        ],
+                                        'icon' => 'su-user',
+                                        'empty_text' => 'sulu_appointment.no_resource_selected',
+                                        'overlay_title' => 'sulu_appointment.select_resource',
+                                    ],
+                                    'auto_complete' => [
+                                        'display_property' => 'title',
+                                        'search_properties' => [
+                                            'title',
+                                        ],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
                 ]
             );
         }
@@ -81,4 +116,3 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
         ]);
     }
 }
-

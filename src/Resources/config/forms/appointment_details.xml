@@ -6,54 +6,96 @@
     <key>appointment_details</key>
 
     <properties>
-        <property name="title" type="text_line" mandatory="true">
+        <section name="appointment_main">
             <meta>
-                <title>sulu_appointment.title</title>
+                <title lang="de">Termin</title>
+                <title lang="en">Appointment</title>
             </meta>
-        </property>
+            <properties>
+                <property name="title" type="text_line" mandatory="true" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.title</title>
+                    </meta>
+                    <params>
+                        <param name="headline" value="true"/>
+                    </params>
+                </property>
 
-        <property name="start" type="datetime" mandatory="true" colspan="6">
-            <meta>
-                <title>sulu_appointment.start</title>
-            </meta>
-        </property>
+                <property name="start" type="datetime" mandatory="true" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.start</title>
+                    </meta>
+                </property>
 
-        <property name="end" type="datetime" mandatory="true" colspan="6">
-            <meta>
-                <title>sulu_appointment.end</title>
-            </meta>
-        </property>
+                <property name="end" type="datetime" mandatory="true" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.end</title>
+                    </meta>
+                </property>
 
-        <property name="description" type="text_area">
-            <meta>
-                <title>sulu_appointment.description</title>
-            </meta>
-        </property>
+                <property name="status" type="single_select" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.status</title>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="scheduled"/>
+                        <param name="values" type="collection">
+                            <param name="scheduled">
+                                <meta>
+                                    <title>sulu_appointment.status.scheduled</title>
+                                </meta>
+                            </param>
+                            <param name="confirmed">
+                                <meta>
+                                    <title>sulu_appointment.status.confirmed</title>
+                                </meta>
+                            </param>
+                            <param name="arrived">
+                                <meta>
+                                    <title>sulu_appointment.status.arrived</title>
+                                </meta>
+                            </param>
+                            <param name="cancelled">
+                                <meta>
+                                    <title>sulu_appointment.status.cancelled</title>
+                                </meta>
+                            </param>
+                            <param name="completed">
+                                <meta>
+                                    <title>sulu_appointment.status.completed</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
 
-        <property name="status" type="single_select">
+                <property name="resource" type="single_resource_selection" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.resource</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+
+        <section name="appointment_content">
             <meta>
-                <title>sulu_appointment.status.label</title>
+                <title lang="de">Beschreibung &amp; Notizen</title>
+                <title lang="en">Description &amp; Notes</title>
             </meta>
-            <params>
-                <param name="default_value" value="scheduled"/>
-                <param name="values" type="collection">
-                    <param name="scheduled">
-                        <meta><title>sulu_appointment.status.scheduled</title></meta>
-                    </param>
-                    <param name="confirmed">
-                        <meta><title>sulu_appointment.status.confirmed</title></meta>
-                    </param>
-                    <param name="arrived">
-                        <meta><title>sulu_appointment.status.arrived</title></meta>
-                    </param>
-                    <param name="cancelled">
-                        <meta><title>sulu_appointment.status.cancelled</title></meta>
-                    </param>
-                    <param name="completed">
-                        <meta><title>sulu_appointment.status.completed</title></meta>
-                    </param>
-                </param>
-            </params>
-        </property>
+            <properties>
+                <property name="description" type="text_area" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.description</title>
+                    </meta>
+                </property>
+
+                <property name="notes" type="text_area" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.notes</title>
+                        <info_text>sulu_appointment.notes_info</info_text>
+                    </meta>
+                </property>
+            </properties>
+        </section>
     </properties>
 </form>
