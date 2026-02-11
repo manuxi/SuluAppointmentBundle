@@ -7,6 +7,7 @@ use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -18,7 +19,8 @@ class AppointmentController
     public function __construct(
         private AppointmentRepository $repository,
         private SecurityCheckerInterface $securityChecker,
-        private EntityManagerInterface $em
+        private EntityManagerInterface $em,
+        private AppointmentStatusSelect $statusSelect,
     ) {
     }
 
@@ -48,7 +50,7 @@ class AppointmentController
                 continue;
             }
 
-            $data[] = $this->serializeContent($appointment, $content);
+            $data[] = $this->serializeContent($appointment, $content, false);
         }
 
         return new JsonResponse([
@@ -95,6 +97,39 @@ class AppointmentController
         ]);
     }
 
+    #[Route('/admin/api/appointments/bulk-completed', name: 'sulu_appointment.bulk_completed', methods: ['POST'])]
+    public function bulkCompleted(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'edit');
+
+        $data = json_decode($request->getContent(), true);
+        $ids = $data['ids'] ?? [];
+        $locale = $request->query->get('locale', 'de');
+        $updated = [];
+
+        foreach ($ids as $id) {
+            $appointment = $this->repository->findOneByUuid((string) $id);
+            if (!$appointment) {
+                continue;
+            }
+
+            $content = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
+            if (!$content) {
+                continue;
+            }
+
+            $content->setStatus('completed');
+            $updated[] = $this->serializeContent($appointment, $content);
+        }
+
+        $this->em->flush();
+
+        return new JsonResponse([
+            '_embedded' => ['appointments' => $updated],
+            'total' => count($updated),
+        ]);
+    }
+
     #[Route('/admin/api/appointments/{id}', name: 'sulu_appointment.get_appointment', methods: ['GET'])]
     public function getAppointment(string $id, Request $request): JsonResponse
     {
@@ -113,7 +148,7 @@ class AppointmentController
             return new JsonResponse(['error' => 'Content not found for locale'], 404);
         }
 
-        return new JsonResponse($this->serializeContent($appointment, $content));
+        return new JsonResponse($this->serializeContent($appointment, $content, true));
     }
 
     #[Route('/admin/api/appointments', methods: ['POST'])]
@@ -136,7 +171,7 @@ class AppointmentController
 
         $this->em->flush();
 
-        return new JsonResponse($this->serializeContent($appointment, $draftContent), 201);
+        return new JsonResponse($this->serializeContent($appointment, $draftContent, true), 201);
     }
 
     #[Route('/admin/api/appointments/{id}', methods: ['PUT'])]
@@ -166,7 +201,7 @@ class AppointmentController
 
         $this->em->flush();
 
-        return new JsonResponse($this->serializeContent($appointment, $draftContent));
+        return new JsonResponse($this->serializeContent($appointment, $draftContent, true));
     }
 
     #[Route('/admin/api/appointments/{id}', methods: ['POST'])]
@@ -204,7 +239,7 @@ class AppointmentController
 
                 $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
                 $this->em->flush();
-                return new JsonResponse($this->serializeContent($appointment, $draft));
+                return new JsonResponse($this->serializeContent($appointment, $draft, true));
 
             case 'unpublish':
                 $live = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
@@ -213,7 +248,7 @@ class AppointmentController
                     $this->em->flush();
                 }
                 $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
-                return new JsonResponse($this->serializeContent($appointment, $draft));
+                return new JsonResponse($this->serializeContent($appointment, $draft, true));
 
             default:
                 return new JsonResponse(['error' => 'Invalid action'], 400);
@@ -257,8 +292,10 @@ class AppointmentController
             $content->setNotes($data['notes']);
         if (array_key_exists('status', $data)) {
             $oldStatus = $content->getStatus();
-            $content->setStatus($data['status']);
-
+            /*$content->setStatus($data['status']);*/
+            $content->setStatus(
+                AppointmentStatusSelect::fromFormValue($data['status'])
+            );
             // Auto-set arrivedAt when status changes to 'arrived'
             if ($data['status'] === 'arrived' && $oldStatus !== 'arrived' && $content->getArrivedAt() === null) {
                 $content->setArrivedAt(new \DateTime());
@@ -293,10 +330,16 @@ class AppointmentController
         return $content;
     }
 
-    private function serializeContent(Appointment $appointment, ?AppointmentDimensionContent $content): array
-    {
-        if (!$content)
+    private function serializeContent(
+        Appointment $appointment,
+        ?AppointmentDimensionContent $content,
+        bool $forForm = false
+    ): array {
+        if (!$content) {
             return ['id' => $appointment->getId()];
+        }
+
+        $rawStatus = $content->getStatus() ?? $this->statusSelect->getDefaultValue();
 
         $isPublished = false;
         $publishedDate = null;
@@ -319,7 +362,12 @@ class AppointmentController
             'endTime' => $content->getEnd() ? $content->getEnd()->format('H:i') : null,
             'arrivedAtTime' => $content->getArrivedAt() ? $content->getArrivedAt()->format('H:i') : null,
             'waitingTime' => $this->computeWaitingTime($content),
-            'status' => $content->getStatus(),
+            'status' => $rawStatus,
+
+            // Enrichment für type_color Transformer (Liste)
+            'typeColor' => $this->statusSelect->getColor($rawStatus),
+            'typeName' => $this->statusSelect->getStatusName($rawStatus),
+            'typeRaw' => $rawStatus,
             'resource' => $content->getResourceId(),
             'resourceId' => $content->getResourceId(),
             'publishedState' => $isPublished,
@@ -334,19 +382,8 @@ class AppointmentController
             return null;
         }
 
-        $start = $content->getStart();
         $now = new \DateTime();
-
-        // If appointment hasn't started yet, show how long the client is waiting since arrival
-        if ($start && $arrivedAt < $start && $now < $start) {
-            $diff = $arrivedAt->diff($now);
-        } elseif ($start && $arrivedAt < $start) {
-            // Appointment has started, show how long client waited before start
-            $diff = $arrivedAt->diff($start);
-        } else {
-            // Arrived at or after start time, show diff to now
-            $diff = $arrivedAt->diff($now);
-        }
+        $diff = $arrivedAt->diff($now);
 
         $totalMinutes = ($diff->days * 24 * 60) + ($diff->h * 60) + $diff->i;
 

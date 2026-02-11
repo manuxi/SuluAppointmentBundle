@@ -90,6 +90,8 @@ class SuluAppointmentAdmin extends Admin
                 ->setTitleProperty('title')
         );
 
+        $formToolbarActions = [];
+
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
             $editDropdownToolbarActions = [
                 new ToolbarAction('sulu_admin.save'),
@@ -167,3 +169,4 @@ class SuluAppointmentAdmin extends Admin
         ];
     }
 }
+

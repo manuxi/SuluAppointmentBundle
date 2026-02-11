@@ -11,13 +11,13 @@
                 <title>sulu_appointment.settings.calendar_basic</title>
             </meta>
             <properties>
-                <property name="calendarSlotMinTime" type="time" colspan="6">
+                <property name="calendarSlotMinTime" type="time" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.calendar_slot_min_time</title>
                     </meta>
                 </property>
 
-                <property name="calendarSlotMaxTime" type="time" colspan="6">
+                <property name="calendarSlotMaxTime" type="time" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.calendar_slot_max_time</title>
                     </meta>
@@ -86,15 +86,15 @@
                     </params>
                 </property>
 
-                <property name="limitToEventRange" type="checkbox" colspan="4">
+                <!--<property name="limitToEventRange" type="checkbox" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.limit_to_event_range</title>
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
-                        <param name="default_value" value="true"/>
+                        <param name="default_value" value="false"/>
                     </params>
-                </property>
+                </property>-->
 
                 <property name="showCalendarEventType" type="checkbox" colspan="4">
                     <meta>
@@ -114,12 +114,12 @@
             </meta>
             <properties>
 
-                <property name="eventDisplay" type="single_select" colspan="12">
+                <property name="eventDisplay" type="single_select" colspan="4" spaceAfter="8">
                     <meta>
                         <title>sulu_appointment.settings.event_display</title>
                     </meta>
                     <params>
-                        <param name="default_value" value="auto"/>
+                        <param name="default_value" value="border"/>
                         <param name="values" type="collection">
                             <param name="auto">
                                 <meta>

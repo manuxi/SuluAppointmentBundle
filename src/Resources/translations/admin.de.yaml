@@ -12,6 +12,7 @@ sulu_appointment:
     appointments_for: "Termine für"
     today_list: "Heute anzeigen"
     mark_arrived: "Als eingetroffen markieren"
+    mark_completed: "Als abgeschlossen markieren"
     start_time: "Uhrzeit (Beginn)"
     end_time: "Uhrzeit (Ende)"
     arrived_at: "Ankunftszeit"

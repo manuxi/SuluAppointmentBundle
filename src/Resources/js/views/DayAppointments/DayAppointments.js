@@ -157,6 +157,23 @@ class DayAppointments extends React.Component<ViewProps> {
             });
     };
 
+    handleBulkCompleted = () => {
+        const selectedIds = this.listStore.selectionIds;
+        if (selectedIds.length === 0) {
+            return;
+        }
+
+        fetch('/admin/api/appointments/bulk-completed?locale=' + (this.locale.get() || 'de'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: selectedIds }),
+        })
+            .then(() => {
+                this.listStore.clearSelection();
+                this.listStore.reload();
+            });
+    };
+
     render() {
         return (
             <div className={dayAppointmentsStyles.container}>
@@ -201,15 +218,6 @@ export default withToolbar(DayAppointments, function () {
 
     const items = [];
 
-    // Bulk "Mark as Arrived" button
-    items.push({
-        icon: 'su-check',
-        label: translate('sulu_appointment.mark_arrived'),
-        onClick: this.handleBulkArrived,
-        disabled: this.listStore.selectionIds.length === 0,
-        type: 'button',
-    });
-
     // Add button for creating new appointment on this day
     if (addRoute) {
         items.push({
@@ -224,6 +232,24 @@ export default withToolbar(DayAppointments, function () {
             type: 'button',
         });
     }
+
+    // Bulk "Mark as Arrived" button
+    items.push({
+        icon: 'su-user',
+        label: translate('sulu_appointment.mark_arrived'),
+        onClick: this.handleBulkArrived,
+        disabled: this.listStore.selectionIds.length === 0,
+        type: 'button',
+    });
+
+    // Bulk "Mark as Completed" button
+    items.push({
+        icon: 'su-check',
+        label: translate('sulu_appointment.mark_completed'),
+        onClick: this.handleBulkCompleted,
+        disabled: this.listStore.selectionIds.length === 0,
+        type: 'button',
+    });
 
     return {
         locale,

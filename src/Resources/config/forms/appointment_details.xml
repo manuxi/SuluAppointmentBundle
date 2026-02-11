@@ -21,51 +21,39 @@
                     </params>
                 </property>
 
-                <property name="start" type="datetime" mandatory="true" colspan="6">
+                <property name="start" type="datetime_with_default" mandatory="true" colspan="6">
                     <meta>
                         <title>sulu_appointment.start</title>
                     </meta>
+                    <params>
+                        <param name="default_value"
+                               type="expression"
+                               value="service('sulu_appointment.defaults').getDefaultStart()"/>
+                    </params>
                 </property>
 
-                <property name="end" type="datetime" mandatory="true" colspan="6">
+                <property name="end" type="datetime_with_default" mandatory="true" colspan="6">
                     <meta>
                         <title>sulu_appointment.end</title>
                     </meta>
+                    <params>
+                        <param name="default_value"
+                               type="expression"
+                               value="service('sulu_appointment.defaults').getDefaultEnd()"/>
+                    </params>
                 </property>
 
-                <property name="status" type="single_select" colspan="6">
+                <property name="status" type="color_select" colspan="6" mandatory="true">
                     <meta>
                         <title>sulu_appointment.status.label</title>
                     </meta>
                     <params>
-                        <param name="default_value" value="scheduled"/>
-                        <param name="values" type="collection">
-                            <param name="scheduled">
-                                <meta>
-                                    <title>sulu_appointment.status.scheduled</title>
-                                </meta>
-                            </param>
-                            <param name="confirmed">
-                                <meta>
-                                    <title>sulu_appointment.status.confirmed</title>
-                                </meta>
-                            </param>
-                            <param name="arrived">
-                                <meta>
-                                    <title>sulu_appointment.status.arrived</title>
-                                </meta>
-                            </param>
-                            <param name="cancelled">
-                                <meta>
-                                    <title>sulu_appointment.status.cancelled</title>
-                                </meta>
-                            </param>
-                            <param name="completed">
-                                <meta>
-                                    <title>sulu_appointment.status.completed</title>
-                                </meta>
-                            </param>
-                        </param>
+                        <param name="default_value"
+                               type="expression"
+                               value="service('sulu_appointment.status_select').getDefaultValue()"/>
+                        <param name="values"
+                               type="expression"
+                               value="service('sulu_appointment.status_select').getValues(locale)"/>
                     </params>
                 </property>
 

@@ -11,6 +11,26 @@ services:
             - { name: sulu.admin }
             - { name: sulu.context, context: admin }
 
+    # Services
+    Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect:
+        class: Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect
+        arguments:
+            - '@doctrine.orm.entity_manager'
+            - '@translator.default'
+        public: true
+
+    sulu_appointment.status_select:
+        alias: Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect
+        public: true
+
+    Manuxi\SuluAppointmentBundle\Service\AppointmentDefaults:
+        class: Manuxi\SuluAppointmentBundle\Service\AppointmentDefaults
+        public: true
+
+    sulu_appointment.defaults:
+        alias: Manuxi\SuluAppointmentBundle\Service\AppointmentDefaults
+        public: true
+
     # Repository
     Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository:
         class: Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository
@@ -27,6 +47,7 @@ services:
             - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
             - '@sulu_security.security_checker'
             - '@doctrine.orm.entity_manager'
+            - '@sulu_appointment.status_select'
         public: true
         tags:
             - { name: controller.service_arguments }

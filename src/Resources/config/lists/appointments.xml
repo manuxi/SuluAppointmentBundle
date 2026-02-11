@@ -46,9 +46,9 @@
         <property name="status" visibility="always" translation="sulu_appointment.status.label">
             <field-name>status</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
-            <transformer type="translation">
+            <transformer type="type_color">
                 <params>
-                    <param name="prefix" value="sulu_appointment.status."/>
+                    <param name="show_name" value="true"/>
                 </params>
             </transformer>
         </property>
