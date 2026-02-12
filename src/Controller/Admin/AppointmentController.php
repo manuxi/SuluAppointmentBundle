@@ -215,10 +215,23 @@ class AppointmentController
         $appointment = new Appointment();
         $this->em->persist($appointment);
 
-        $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
+        try {
+            $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
-        if ($action === 'publish') {
-            $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+            if ($action === 'publish') {
+                $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+            }
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse([
+                'code' => 400,
+                'message' => 'Validation error',
+                'errors' => [
+                    [
+                        'property' => 'start',
+                        'message' => $e->getMessage(),
+                    ],
+                ],
+            ], 400);
         }
 
         $this->domainEventCollector->collect(new AppointmentCreatedEvent($appointment));
@@ -250,15 +263,28 @@ class AppointmentController
             ], 409);
         }
 
-        $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
+        try {
+            $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
-        if ($action === 'publish') {
-            $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
-        } else {
-            $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
-            if ($liveContent) {
+            if ($action === 'publish') {
                 $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+            } else {
+                $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+                if ($liveContent) {
+                    $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+                }
             }
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse([
+                'code' => 400,
+                'message' => 'Validation error',
+                'errors' => [
+                    [
+                        'property' => 'start',
+                        'message' => $e->getMessage(),
+                    ],
+                ],
+            ], 400);
         }
 
         $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
@@ -392,6 +418,10 @@ class AppointmentController
             } else {
                 $content->setAppointmentResource(null);
             }
+        }
+
+        if ($content->getStart() && $content->getEnd() && $content->getStart() > $content->getEnd()) {
+            throw new \InvalidArgumentException('Start time cannot be after end time.');
         }
 
         return $content;
