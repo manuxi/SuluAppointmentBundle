@@ -41,12 +41,16 @@ class AppointmentController
         $locale = $request->query->get('locale', 'de');
         $date = $request->query->get('date');
 
-        if ($date) {
-            $start = new \DateTime($date);
+        if ($date && $startDate = $this->hydrateDateTime($date)) {
+            $start = $startDate;
             $end = (clone $start)->modify('+1 day');
         } else {
-            $start = $request->query->has('start') ? new \DateTime($request->query->get('start')) : new \DateTime('first day of this month');
-            $end = $request->query->has('end') ? new \DateTime($request->query->get('end')) : new \DateTime('last day of this month');
+            $start = ($request->query->has('start') && $s = $this->hydrateDateTime($request->query->get('start')))
+                ? $s
+                : new \DateTime('first day of this month');
+            $end = ($request->query->has('end') && $e = $this->hydrateDateTime($request->query->get('end')))
+                ? $e
+                : new \DateTime('last day of this month');
         }
 
         $showCompleted = $request->query->getBoolean('showCompleted', false);
@@ -361,20 +365,24 @@ class AppointmentController
             }
         }
 
-        if (isset($data['start']))
-            $content->setStart(new \DateTime($data['start']));
-        if (isset($data['end']))
-            $content->setEnd(new \DateTime($data['end']));
+        if (isset($data['start'])) {
+            $content->setStart($this->hydrateDateTime($data['start']));
+        }
+        if (isset($data['end'])) {
+            $content->setEnd($this->hydrateDateTime($data['end']));
+        }
 
         // Auto-set end to start + 15 min if start is provided but end is not
         if (isset($data['start']) && !isset($data['end']) && $content->getEnd() === null) {
-            $autoEnd = new \DateTime($data['start']);
-            $autoEnd->modify('+15 minutes');
-            $content->setEnd($autoEnd);
+            $autoEnd = $this->hydrateDateTime($data['start']);
+            if ($autoEnd) {
+                $autoEnd->modify('+15 minutes');
+                $content->setEnd($autoEnd);
+            }
         }
 
         if (isset($data['arrivedAt']))
-            $content->setArrivedAt($data['arrivedAt'] ? new \DateTime($data['arrivedAt']) : null);
+            $content->setArrivedAt($this->hydrateDateTime($data['arrivedAt']));
 
         if (array_key_exists('resource', $data)) {
             $resId = $data['resource'];
@@ -464,14 +472,47 @@ class AppointmentController
         }
 
         $resourceId = (int) $data['resource'];
-        $start = new \DateTime($data['start']);
+        $start = $this->hydrateDateTime($data['start']);
+
+        if (!$start) {
+            return false;
+        }
 
         if (!empty($data['end'])) {
-            $end = new \DateTime($data['end']);
+            $end = $this->hydrateDateTime($data['end']);
         } else {
             $end = (clone $start)->modify('+15 minutes');
         }
 
+        if (!$end) {
+             return false;
+        }
+
         return $this->repository->hasCollision($resourceId, $start, $end, $excludeUuid);
+    }
+
+    private function hydrateDateTime($value): ?\DateTime
+    {
+        if (empty($value) || $value === 'undefined' || $value === 'null') {
+            return null;
+        }
+
+        if (is_array($value)) {
+            if (isset($value['date'])) {
+                $dateStr = $value['date'];
+                if (isset($value['time'])) {
+                    $dateStr = explode('T', $dateStr)[0] . ' ' . $value['time'];
+                }
+                $value = $dateStr;
+            } else {
+                return null;
+            }
+        }
+
+        try {
+            return new \DateTime($value);
+        } catch (\Exception $e) {
+            return null;
+        }
     }
 }
