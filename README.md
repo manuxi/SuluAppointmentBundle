@@ -101,7 +101,7 @@ Install FullCalendar dependencies and build:
 
 ```bash
 cd assets/admin
-npm install @fullcalendar/react @fullcalendar/core @fullcalendar/daygrid @fullcalendar/interaction @fullcalendar/timegrid
+npm install @fullcalendar/react @fullcalendar/core @fullcalendar/daygrid @fullcalendar/interaction @fullcalendar/timegrid @fullcalendar/multimonth
 npm install
 npm run build
 ```

@@ -83,6 +83,11 @@ class AppointmentSettings implements AuditableInterface
     // Day List Settings
     private ?int $dayListRefreshInterval = 30; // seconds
 
+    // View Configuration
+    private ?bool $allowViewChange = true;
+    private ?array $allowedViews = ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'multiMonthThreeMonth'];
+    private ?int $multiMonthDuration = 3;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -496,5 +501,35 @@ class AppointmentSettings implements AuditableInterface
     public function setDayListRefreshInterval(?int $interval): void
     {
         $this->dayListRefreshInterval = $interval;
+    }
+
+    public function getAllowViewChange(): ?bool
+    {
+        return $this->allowViewChange;
+    }
+
+    public function setAllowViewChange(?bool $allowViewChange): void
+    {
+        $this->allowViewChange = $allowViewChange;
+    }
+
+    public function getAllowedViews(): ?array
+    {
+        return $this->allowedViews;
+    }
+
+    public function setAllowedViews(?array $allowedViews): void
+    {
+        $this->allowedViews = $allowedViews;
+    }
+
+    public function getMultiMonthDuration(): ?int
+    {
+        return $this->multiMonthDuration;
+    }
+
+    public function setMultiMonthDuration(?int $multiMonthDuration): void
+    {
+        $this->multiMonthDuration = $multiMonthDuration;
     }
 }

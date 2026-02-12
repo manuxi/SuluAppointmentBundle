@@ -10,6 +10,7 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import multiMonthPlugin from '@fullcalendar/multimonth';
 import deLocale from '@fullcalendar/core/locales/de';
 import calendarOverviewStyles from './calendarOverview.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
@@ -212,7 +213,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     loadEvents = () => {
         this.loading = true;
         const start = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() - 1, 1);
-        const end = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() + 2, 1);
+        const end = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() + 4, 1);
 
         const showCompletedVal = this.showCompleted.get();
         // Convert to strictly 'true' or 'false' string to avoid ambiguity
@@ -385,12 +386,35 @@ class CalendarOverview extends React.Component<ViewProps> {
             })
             : [];
 
+        const allowedViews = settings.allowedViews || ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'multiMonthThreeMonth'];
+        const viewMap = {
+            'dayGridMonth': 'dayGridMonth',
+            'multiMonthThreeMonth': 'multiMonthThreeMonth',
+            'timeGridWeek': 'timeGridWeek',
+            'timeGridDay': 'timeGridDay',
+        };
+
+        let rightToolbar = 'multiMonthThreeMonth,dayGridMonth,timeGridWeek,timeGridDay';
+
+        if (settings.allowedViews && settings.allowedViews.length > 0) {
+            // Sort to maintain preferred order
+            const preferredOrder = ['multiMonthThreeMonth', 'dayGridMonth', 'timeGridWeek', 'timeGridDay'];
+            const filteredViews = preferredOrder.filter(view => allowedViews.includes(view));
+            rightToolbar = filteredViews.join(',');
+        }
+
+        if (settings.allowViewChange === false) {
+            rightToolbar = ''; // Hide view switcher
+        }
+
+        const multiMonthDuration = settings.multiMonthDuration ? parseInt(settings.multiMonthDuration) : 3;
+
         return (
             <div className={calendarOverviewStyles.calendarOverview}>
                 <div className={calendarOverviewStyles.calendarContainer} ref={this.containerRef}>
                     <FullCalendar
                         ref={this.calendarRef}
-                        plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                        plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, multiMonthPlugin]}
                         locales={[deLocale]}
                         initialView={initialView}
                         initialDate={initialDate}
@@ -401,13 +425,22 @@ class CalendarOverview extends React.Component<ViewProps> {
                         headerToolbar={{
                             left: 'prev,next today',
                             center: 'title',
-                            right: 'dayGridMonth,timeGridWeek,timeGridDay',
+                            right: rightToolbar,
                         }}
                         views={{
                             dayGridMonth: {
                                 eventDisplay: eventDisplay === 'auto' ? 'list-item' : undefined,
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
                                 expandRows: true, // Force rows to fill height equally
+                            },
+                            multiMonthThreeMonth: {
+                                type: 'multiMonthYear',
+                                duration: { months: multiMonthDuration },
+                                buttonText: multiMonthDuration + ' Monate',
+                                multiMonthMaxColumns: 3, // Force side-by-side
+                                eventDisplay: eventDisplay === 'auto' ? 'list-item' : undefined,
+                                eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
+                                dayMaxEvents: settings.eventLimitPerDay || 3, // Enforce limit in multi-month view
                             },
                             timeGridWeek: {
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
@@ -425,7 +458,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                             if (eventDisplay !== 'auto') {
                                 info.el.style.cssText += '; background-color: transparent !important; border: none !important; box-shadow: none !important;';
                                 info.el.style.overflow = 'hidden';
-                            } else if (info.view.type === 'dayGridMonth') {
+                            } else if (info.view.type === 'dayGridMonth' || info.view.type === 'multiMonthThreeMonth') {
                                 const dot = info.el.querySelector('.fc-daygrid-event-dot');
                                 if (dot) {
                                     const color = info.event.backgroundColor || '#3788d8';
@@ -437,7 +470,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                         dateClick={this.handleDateClick}
                         eventClick={this.handleEventClick}
                         datesSet={this.handleDatesSet}
-                        height="100%"
+                        height="auto"
                         dayMaxEvents={settings.eventLimitPerDay || true} // Default to true (limit by height) if no setting
                         moreLinkClick="day"
                         eventMouseEnter={this.handleEventMouseEnter}

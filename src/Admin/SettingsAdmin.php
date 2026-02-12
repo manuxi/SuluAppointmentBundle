@@ -18,7 +18,12 @@ use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 class SettingsAdmin extends Admin
 {
     public const SETTINGS_VIEW = 'sulu_appointment.settings';
-    public const SETTINGS_FORM_VIEW = 'sulu_appointment.settings.general';
+    public const SETTINGS_FORM_VIEW_BASIC = 'sulu_appointment.settings.basic';
+    public const SETTINGS_FORM_KEY_BASIC = 'appointment_settings_basic';
+    public const SETTINGS_FORM_VIEW_VISUAL = 'sulu_appointment.settings.visual';
+    public const SETTINGS_FORM_KEY_VISUAL = 'appointment_settings_visual';
+    public const SETTINGS_FORM_VIEW_WORK_WEEK = 'sulu_appointment.settings.work_week';
+    public const SETTINGS_FORM_KEY_WORK_WEEK = 'appointment_settings_work_week';
 
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
@@ -58,13 +63,33 @@ class SettingsAdmin extends Admin
                 ->setAttributeDefault('id', '-')
         );
 
-        // 2. Child Form View
+        // 2. Child Form Views
         $viewCollection->add(
             $this->viewBuilderFactory
-                ->createFormViewBuilder(static::SETTINGS_FORM_VIEW, '/general')
+                ->createFormViewBuilder(static::SETTINGS_FORM_VIEW_BASIC, '/basic')
                 ->setResourceKey(AppointmentSettings::RESOURCE_KEY)
-                ->setFormKey(AppointmentSettings::FORM_KEY)
-                ->setTabTitle('sulu_admin.settings')
+                ->setFormKey(static::SETTINGS_FORM_KEY_BASIC)
+                ->setTabTitle('sulu_appointment.settings.tab_basic')
+                ->addToolbarActions($formToolbarActions)
+                ->setParent(static::SETTINGS_VIEW)
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::SETTINGS_FORM_VIEW_VISUAL, '/visual')
+                ->setResourceKey(AppointmentSettings::RESOURCE_KEY)
+                ->setFormKey(static::SETTINGS_FORM_KEY_VISUAL)
+                ->setTabTitle('sulu_appointment.settings.tab_visual')
+                ->addToolbarActions($formToolbarActions)
+                ->setParent(static::SETTINGS_VIEW)
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::SETTINGS_FORM_VIEW_WORK_WEEK, '/work-week')
+                ->setResourceKey(AppointmentSettings::RESOURCE_KEY)
+                ->setFormKey(static::SETTINGS_FORM_KEY_WORK_WEEK)
+                ->setTabTitle('sulu_appointment.settings.tab_work_week')
                 ->addToolbarActions($formToolbarActions)
                 ->setParent(static::SETTINGS_VIEW)
         );

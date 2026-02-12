@@ -40,6 +40,19 @@ sulu_appointment:
 
     settings:
         title: "Einstellungen"
+        tab_basic: "Basis-Einstellungen"
+        tab_visual: "Visuelle Einstellungen"
+        tab_work_week: "Arbeitszeiten"
+
+        view_options: "Anzeigeoptionen"
+        allow_view_change: "Wechsel der Ansicht erlauben"
+        allow_view_change_info: "Besucher darf zwischen Monat/Woche/Tag wechseln"
+        allowed_views: "Verfügbare Ansichten"
+        allowed_views_info: "Welche Ansichten sollen wählbar sein?"
+        
+        year_view_options: "Jahresansicht (Multi-Monat)"
+        multi_month_duration: "Anzahl Monate"
+        multi_month_duration_info: "Wie viele Monate sollen in der Übersicht angezeigt werden?"
 
         calendar_basic: "Kalender Grundlagen"
         calendar_start_day: "Wochenstart"
@@ -98,3 +111,9 @@ sulu_appointment:
         thursday: "Donnerstag"
         friday: "Freitag"
         saturday: "Samstag"
+
+    views:
+        month: "Monat"
+        multi_month: "Mehrere Monate"
+        week: "Woche"
+        day: "Tag"

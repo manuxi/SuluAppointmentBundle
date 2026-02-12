@@ -68,6 +68,18 @@
         .fc .fc-non-business {
             background-color: rgba(0, 0, 0, 0.03);
         }
+
+        .fc-dayGridMonth-view .fc-daygrid-day-frame {
+            min-height: 210px;
+        }
+
+        .fc-multiMonthYear-view .fc-daygrid-day-frame {
+            min-height: 120px;
+        }
+
+        .fc-timegrid-slot {
+            height: 2.5em !important;
+        }
     }
 }
 

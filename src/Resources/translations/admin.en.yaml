@@ -39,6 +39,19 @@ sulu_appointment:
 
     settings:
         title: "Settings"
+        tab_basic: "Basic Settings"
+        tab_visual: "Visual Settings"
+        tab_work_week: "Work Hours"
+
+        view_options: "View Options"
+        allow_view_change: "Allow View Change"
+        allow_view_change_info: "Allow visitor to switch between Month/Week/Day views"
+        allowed_views: "Allowed Views"
+        allowed_views_info: "Select which views are available to the user"
+        
+        year_view_options: "Year View Options"
+        multi_month_duration: "Months to display"
+        multi_month_duration_info: "Number of months to display in multi-month view"
 
         calendar_basic: "Calendar Basics"
         calendar_start_day: "Week Start"
@@ -97,3 +110,9 @@ sulu_appointment:
         thursday: "Thursday"
         friday: "Friday"
         saturday: "Saturday"
+
+    views:
+        month: "Month"
+        multi_month: "Multi-Month"
+        week: "Week"
+        day: "Day"

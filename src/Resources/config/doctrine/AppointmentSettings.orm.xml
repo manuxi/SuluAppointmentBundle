@@ -34,6 +34,10 @@
         <field name="showCalendarEventType" type="boolean" nullable="true" column="show_calendar_event_type"/>
         <field name="limitToEventRange" type="boolean" nullable="true" column="limit_to_event_range"/>
 
+        <field name="allowViewChange" type="boolean" nullable="true" column="allow_view_change"/>
+        <field name="allowedViews" type="json" nullable="true" column="allowed_views"/>
+        <field name="multiMonthDuration" type="integer" nullable="true" column="multi_month_duration"/>
+
         <field name="calendarSlotMinTime" type="string" nullable="true" column="calendar_slot_min_time">
             <options>
                 <option name="default">06:00</option>

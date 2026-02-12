@@ -1,0 +1,189 @@
+<?xml version="1.0" ?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns="http://schemas.sulu.io/template/template"
+      xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd"
+>
+    <key>appointment_settings_basic</key>
+
+    <properties>
+        <section name="calendar-settings">
+            <meta>
+                <title>sulu_appointment.settings.calendar_basic</title>
+            </meta>
+            <properties>
+                <property name="calendarSlotMinTime" type="time" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.calendar_slot_min_time</title>
+                    </meta>
+                </property>
+
+                <property name="calendarSlotMaxTime" type="time" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.calendar_slot_max_time</title>
+                    </meta>
+                </property>
+
+                <property name="calendarStartDay" type="single_select" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.calendar_start_day</title>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="1"/>
+                        <param name="values" type="collection">
+                            <param name="0">
+                                <meta>
+                                    <title>sulu_appointment.weekday.sunday</title>
+                                </meta>
+                            </param>
+                            <param name="1">
+                                <meta>
+                                    <title>sulu_appointment.weekday.monday</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
+
+                <property name="showWeekNumbers" type="checkbox" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.show_week_numbers</title>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                    </params>
+                </property>
+
+                <property name="showWeekends" type="checkbox" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.show_weekends</title>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                        <param name="default_value" value="true"/>
+                    </params>
+                </property>
+            </properties>
+        </section>
+
+        <section name="calendar-events">
+            <meta>
+                <title>sulu_appointment.settings.calendar_events</title>
+            </meta>
+            <properties>
+                <property name="eventLimitPerDay" type="number" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.event_limit_per_day</title>
+                    </meta>
+                </property>
+
+                <property name="showCalendarEventTime" type="checkbox" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.show_event_time</title>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                        <param name="default_value" value="true"/>
+                    </params>
+                </property>
+
+                <property name="showCalendarEventType" type="checkbox" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.show_event_type</title>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                        <param name="default_value" value="true"/>
+                    </params>
+                </property>
+            </properties>
+        </section>
+
+        <section name="view-settings">
+            <meta>
+                <title>sulu_appointment.settings.view_options</title>
+            </meta>
+            <properties>
+                <property name="allowViewChange" type="checkbox" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.allow_view_change</title>
+                        <info_text>sulu_appointment.settings.allow_view_change_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                        <param name="default_value" value="true"/>
+                    </params>
+                </property>
+
+                <property name="allowedViews" type="select" colspan="8">
+                    <meta>
+                        <title>sulu_appointment.settings.allowed_views</title>
+                        <info_text>sulu_appointment.settings.allowed_views_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="multiple" value="true"/>
+                        <param name="default_value" type="collection">
+                            <param name="0" value="dayGridMonth"/>
+                            <param name="1" value="timeGridWeek"/>
+                            <param name="2" value="timeGridDay"/>
+                        </param>
+                        <param name="values" type="collection">
+                            <param name="dayGridMonth">
+                                <meta>
+                                    <title>sulu_appointment.views.month</title>
+                                </meta>
+                            </param>
+                            <param name="multiMonthThreeMonth">
+                                <meta>
+                                    <title>sulu_appointment.views.multi_month</title>
+                                </meta>
+                            </param>
+                            <param name="timeGridWeek">
+                                <meta>
+                                    <title>sulu_appointment.views.week</title>
+                                </meta>
+                            </param>
+                            <param name="timeGridDay">
+                                <meta>
+                                    <title>sulu_appointment.views.day</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
+            </properties>
+        </section>
+
+        <section name="year-view-settings">
+            <meta>
+                <title>sulu_appointment.settings.year_view_options</title>
+            </meta>
+            <properties>
+                <property name="multiMonthDuration" type="number" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.multi_month_duration</title>
+                        <info_text>sulu_appointment.settings.multi_month_duration_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="min" value="1"/>
+                        <param name="max" value="12"/>
+                    </params>
+                </property>
+            </properties>
+        </section>
+
+        <section name="day-list-settings">
+            <meta>
+                <title>sulu_appointment.settings.day_list</title>
+            </meta>
+            <properties>
+                <property name="dayListRefreshInterval" type="number" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.settings.day_list_refresh_interval</title>
+                        <info_text>sulu_appointment.settings.day_list_refresh_interval_info</info_text>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+
+    </properties>
+</form>

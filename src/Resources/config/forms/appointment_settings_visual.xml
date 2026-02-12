@@ -1,0 +1,73 @@
+<?xml version="1.0" ?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns="http://schemas.sulu.io/template/template"
+      xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd"
+>
+    <key>appointment_settings_visual</key>
+
+    <properties>
+        <section name="visual-settings">
+            <meta>
+                <title>sulu_appointment.settings.visual_settings</title>
+            </meta>
+            <properties>
+
+                <property name="eventDisplay" type="single_select" colspan="4" spaceAfter="8">
+                    <meta>
+                        <title>sulu_appointment.settings.event_display</title>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="border"/>
+                        <param name="values" type="collection">
+                            <param name="auto">
+                                <meta>
+                                    <title>sulu_appointment.settings.event_display_options.auto</title>
+                                </meta>
+                            </param>
+                            <param name="block">
+                                <meta>
+                                    <title>sulu_appointment.settings.event_display_options.block</title>
+                                </meta>
+                            </param>
+                            <param name="border">
+                                <meta>
+                                    <title>sulu_appointment.settings.event_display_options.border</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
+
+                <property name="statusScheduledColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.scheduled</title>
+                    </meta>
+                </property>
+
+                <property name="statusConfirmedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.confirmed</title>
+                    </meta>
+                </property>
+
+                <property name="statusArrivedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.arrived</title>
+                    </meta>
+                </property>
+
+                <property name="statusCancelledColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.cancelled</title>
+                    </meta>
+                </property>
+
+                <property name="statusCompletedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.completed</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+    </properties>
+</form>
