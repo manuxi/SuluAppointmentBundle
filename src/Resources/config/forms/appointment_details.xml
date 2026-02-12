@@ -21,7 +21,7 @@
                     </params>
                 </property>
 
-                <property name="start" type="datetime_with_default" mandatory="true" colspan="6">
+                <property name="start" type="datetime_start" mandatory="true" colspan="6">
                     <meta>
                         <title>sulu_appointment.start</title>
                     </meta>
@@ -29,17 +29,24 @@
                         <param name="default_value"
                                type="expression"
                                value="service('sulu_appointment.defaults').getDefaultStart()"/>
+                        <param name="step" value="15"/>
+                        <param name="settings_resource_key" value="appointment_settings"/>
+                        <param name="default_duration" value="15"/>
+                        <param name="auto_update" value="always"/>
+                        <param name="end_date_field" value="end"/>
                     </params>
                 </property>
 
-                <property name="end" type="datetime_with_default" mandatory="true" colspan="6">
+                <property name="end" type="datetime_end" mandatory="true" colspan="6">
                     <meta>
                         <title>sulu_appointment.end</title>
                     </meta>
                     <params>
-                        <param name="default_value"
+                        <!--<param name="default_value"
                                type="expression"
-                               value="service('sulu_appointment.defaults').getDefaultEnd()"/>
+                               value="service('sulu_appointment.defaults').getDefaultEnd()"/>-->
+                        <param name="step" value="15"/>
+                        <param name="start_date_field" value="start"/>
                     </params>
                 </property>
 

@@ -102,6 +102,9 @@ sulu_appointment:
         day_list_refresh_interval: "Auto-Refresh Interval (Seconds)"
         day_list_refresh_interval_info: "Interval in seconds for automatically refreshing the day list. 0 = disabled."
 
+    errors:
+        start_after_end: "The end date must not be before the start date."
+
     weekday:
         sunday: "Sunday"
         monday: "Monday"

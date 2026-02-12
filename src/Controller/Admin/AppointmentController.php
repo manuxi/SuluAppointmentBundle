@@ -224,11 +224,11 @@ class AppointmentController
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse([
                 'code' => 400,
-                'message' => 'Validation error',
+                'message' => 'sulu_appointment.errors.start_after_end',
                 'errors' => [
                     [
-                        'property' => 'start',
-                        'message' => $e->getMessage(),
+                        'property' => 'end',
+                        'message' => 'sulu_appointment.errors.start_after_end',
                     ],
                 ],
             ], 400);
@@ -277,11 +277,11 @@ class AppointmentController
         } catch (\InvalidArgumentException $e) {
             return new JsonResponse([
                 'code' => 400,
-                'message' => 'Validation error',
+                'message' => 'sulu_appointment.errors.start_after_end',
                 'errors' => [
                     [
-                        'property' => 'start',
-                        'message' => $e->getMessage(),
+                        'property' => 'end',
+                        'message' => 'sulu_appointment.errors.start_after_end',
                     ],
                 ],
             ], 400);
@@ -515,7 +515,7 @@ class AppointmentController
         }
 
         if (!$end) {
-             return false;
+            return false;
         }
 
         return $this->repository->hasCollision($resourceId, $start, $end, $excludeUuid);

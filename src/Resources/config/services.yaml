@@ -49,7 +49,6 @@ services:
             - '@sulu_appointment.status_select'
             - '@sulu_activity.domain_event_collector'
             - '@sulu_trash.trash_manager'
-
         public: true
         tags:
             - { name: controller.service_arguments }
