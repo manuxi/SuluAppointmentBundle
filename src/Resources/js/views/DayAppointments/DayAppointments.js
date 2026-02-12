@@ -266,7 +266,7 @@ export default withToolbar(DayAppointments, function () {
 
     // Toggle "Show Completed"
     items.push({
-        icon: this.showCompleted.get() ? 'su-eye' : 'su-eye-slash',
+        icon: this.showCompleted.get() ? 'su-eye' : 'su-hide',
         label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine', // Or "Abgeschlossene verbergen" / "Abgeschlossene anzeigen"
         onClick: action(() => {
             this.showCompleted.set(!this.showCompleted.get());

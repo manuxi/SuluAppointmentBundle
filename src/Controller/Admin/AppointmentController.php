@@ -13,18 +13,27 @@ use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
+use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentCreatedEvent;
+use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentModifiedEvent;
+use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentRemovedEvent;
+use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
+use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 
+#[Route('/admin/api')]
 class AppointmentController
 {
+
     public function __construct(
         private AppointmentRepository $repository,
         private SecurityCheckerInterface $securityChecker,
         private EntityManagerInterface $em,
         private AppointmentStatusSelect $statusSelect,
+        private DomainEventCollectorInterface $domainEventCollector,
+        private TrashManagerInterface $trashManager,
     ) {
     }
 
-    #[Route('/admin/api/appointments', name: 'sulu_appointment.get_appointments', methods: ['GET'])]
+    #[Route('/appointments', name: 'sulu_appointment.get_appointments', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
@@ -41,15 +50,21 @@ class AppointmentController
         }
 
         $showCompleted = $request->query->getBoolean('showCompleted', false);
-        $excludeStatus = $showCompleted ? [] : ['completed'];
 
-        $appointments = $this->repository->findForCalendar($locale, $start, $end, null, $excludeStatus);
+        // Fetch all appointments (no DB filtering for status) to avoid "ghost" appointments (Draft filtered out, Live showing up)
+        $appointments = $this->repository->findForCalendar($locale, $start, $end, null, []);
 
         $data = [];
         foreach ($appointments as $appointment) {
             $content = $this->findBestContent($appointment, $locale);
 
             if (!$content) {
+                continue;
+            }
+
+            // Filter out completed appointments if not requested
+            // We do this here instead of DB to ensure we check the *current best* status (e.g. Draft might be Completed while Live is Scheduled)
+            if (!$showCompleted && $content->getStatus() === 'completed') {
                 continue;
             }
 
@@ -62,7 +77,26 @@ class AppointmentController
         ]);
     }
 
-    #[Route('/admin/api/appointments/bulk-arrived', name: 'sulu_appointment.bulk_arrived', methods: ['POST'])]
+    #[Route('/appointments/{id}', name: 'sulu_appointment.delete', methods: ['DELETE'])]
+    public function delete(string $id): JsonResponse
+    {
+        $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'delete');
+
+        $appointment = $this->repository->findOneByUuid($id);
+        if (!$appointment) {
+            return new JsonResponse(['error' => 'Appointment not found'], 404);
+        }
+
+        $this->trashManager->store(Appointment::RESOURCE_KEY, $appointment);
+        $this->em->remove($appointment);
+
+        $this->domainEventCollector->collect(new AppointmentRemovedEvent($appointment));
+        $this->em->flush();
+
+        return new JsonResponse(null, 204);
+    }
+
+    #[Route('/appointments/bulk-arrived', name: 'sulu_appointment.bulk_arrived', methods: ['POST'])]
     public function bulkArrived(Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'edit');
@@ -89,6 +123,7 @@ class AppointmentController
                 $content->setArrivedAt($now);
             }
 
+            $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
             $updated[] = $this->serializeContent($appointment, $content);
         }
 
@@ -100,7 +135,7 @@ class AppointmentController
         ]);
     }
 
-    #[Route('/admin/api/appointments/bulk-completed', name: 'sulu_appointment.bulk_completed', methods: ['POST'])]
+    #[Route('/appointments/bulk-completed', name: 'sulu_appointment.bulk_completed', methods: ['POST'])]
     public function bulkCompleted(Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'edit');
@@ -122,6 +157,7 @@ class AppointmentController
             }
 
             $content->setStatus('completed');
+            $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
             $updated[] = $this->serializeContent($appointment, $content);
         }
 
@@ -133,7 +169,7 @@ class AppointmentController
         ]);
     }
 
-    #[Route('/admin/api/appointments/{id}', name: 'sulu_appointment.get_appointment', methods: ['GET'])]
+    #[Route('/appointments/{id}', name: 'sulu_appointment.get_appointment', methods: ['GET'])]
     public function getAppointment(string $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
@@ -154,7 +190,7 @@ class AppointmentController
         return new JsonResponse($this->serializeContent($appointment, $content, true));
     }
 
-    #[Route('/admin/api/appointments', methods: ['POST'])]
+    #[Route('/appointments', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
@@ -162,6 +198,15 @@ class AppointmentController
         $data = json_decode($request->getContent(), true);
         $locale = $request->query->get('locale', 'de');
         $action = $request->query->get('action');
+
+        // Collision Check
+        if ($this->hasCollision($data)) {
+            return new JsonResponse([
+                'code' => 5003,
+                'message' => 'Collision detected',
+                'detail' => 'Another appointment exists for this resource in the specified time range.'
+            ], 409);
+        }
 
         $appointment = new Appointment();
         $this->em->persist($appointment);
@@ -172,12 +217,13 @@ class AppointmentController
             $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
         }
 
+        $this->domainEventCollector->collect(new AppointmentCreatedEvent($appointment));
         $this->em->flush();
 
         return new JsonResponse($this->serializeContent($appointment, $draftContent, true), 201);
     }
 
-    #[Route('/admin/api/appointments/{id}', methods: ['PUT'])]
+    #[Route('/appointments/{id}', methods: ['PUT'])]
     public function update(string $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
@@ -191,6 +237,15 @@ class AppointmentController
         $action = $request->query->get('action');
         $data = json_decode($request->getContent(), true);
 
+        // Collision Check
+        if ($this->hasCollision($data, $id)) {
+            return new JsonResponse([
+                'code' => 5003,
+                'message' => 'Collision detected',
+                'detail' => 'Another appointment exists for this resource in the specified time range.'
+            ], 409);
+        }
+
         $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
         if ($action === 'publish') {
@@ -202,12 +257,13 @@ class AppointmentController
             }
         }
 
+        $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
         $this->em->flush();
 
         return new JsonResponse($this->serializeContent($appointment, $draftContent, true));
     }
 
-    #[Route('/admin/api/appointments/{id}', methods: ['POST'])]
+    #[Route('/appointments/{id}', methods: ['POST'])]
     public function postTriggerAction(string $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
@@ -395,5 +451,27 @@ class AppointmentController
         }
 
         return $diff->h . ' h ' . $diff->i . ' min';
+    }
+
+    private function hasCollision(array $data, ?string $excludeUuid = null): bool
+    {
+        if (empty($data['resource'])) {
+            return false;
+        }
+
+        if (empty($data['start'])) {
+            return false; // Can't check without start
+        }
+
+        $resourceId = (int) $data['resource'];
+        $start = new \DateTime($data['start']);
+
+        if (!empty($data['end'])) {
+            $end = new \DateTime($data['end']);
+        } else {
+            $end = (clone $start)->modify('+15 minutes');
+        }
+
+        return $this->repository->hasCollision($resourceId, $start, $end, $excludeUuid);
     }
 }

@@ -36,6 +36,12 @@ class Appointment implements ContentRichEntityInterface
         return $this->uuid;
     }
 
+    public function setUuid(string $uuid): self
+    {
+        $this->uuid = $uuid;
+        return $this;
+    }
+
     public function createDimensionContent(): DimensionContentInterface
     {
         return new AppointmentDimensionContent($this);

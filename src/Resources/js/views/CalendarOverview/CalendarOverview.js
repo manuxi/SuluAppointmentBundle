@@ -10,6 +10,7 @@ import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
+import deLocale from '@fullcalendar/core/locales/de';
 import calendarOverviewStyles from './calendarOverview.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
 
@@ -139,6 +140,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     loading = false;
     currentMonth = new Date();
     settings = {};
+    showCompleted = observable.box(false);
     tooltipData = null;
     calendarRef = null;
     containerRef = null;
@@ -148,6 +150,10 @@ class CalendarOverview extends React.Component<ViewProps> {
         this.locale = observable.box(userStore.contentLocale);
         this.calendarRef = React.createRef();
         this.containerRef = React.createRef();
+
+        // Load showCompleted from localStorage
+        const storedShowCompleted = localStorage.getItem('sulu_appointment_calendar_show_completed');
+        this.showCompleted.set(storedShowCompleted === 'true');
     }
 
     componentDidMount() {
@@ -208,11 +214,18 @@ class CalendarOverview extends React.Component<ViewProps> {
         const start = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() - 1, 1);
         const end = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() + 2, 1);
 
-        Requester.get('/admin/api/appointments', {
+        const showCompletedVal = this.showCompleted.get();
+        // Convert to strictly 'true' or 'false' string to avoid ambiguity
+        const showCompletedStr = (showCompletedVal === true || showCompletedVal === 'true') ? 'true' : 'false';
+
+        const query = new URLSearchParams({
             start: start.toISOString(),
             end: end.toISOString(),
-            locale: this.locale.get(),
-        })
+            locale: this.locale.get() || 'de',
+            showCompleted: showCompletedStr,
+        });
+
+        Requester.get(`/admin/api/appointments?${query.toString()}`)
             .then(action((response) => {
                 this.events = response._embedded?.appointments || [];
                 this.loading = false;
@@ -378,6 +391,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                     <FullCalendar
                         ref={this.calendarRef}
                         plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                        locales={[deLocale]}
                         initialView={initialView}
                         initialDate={initialDate}
                         locale={this.locale.get()}
@@ -393,6 +407,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                             dayGridMonth: {
                                 eventDisplay: eventDisplay === 'auto' ? 'list-item' : undefined,
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
+                                expandRows: true, // Force rows to fill height equally
                             },
                             timeGridWeek: {
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
@@ -403,7 +418,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                         }}
                         slotMinTime={settings.calendarSlotMinTime || '00:00'}
                         slotMaxTime={settings.calendarSlotMaxTime || '24:00'}
-                        allDaySlot={true}
+                        allDaySlot={false}
                         eventDidMount={(info) => {
                             info.el.removeAttribute('title');
 
@@ -423,7 +438,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                         eventClick={this.handleEventClick}
                         datesSet={this.handleDatesSet}
                         height="100%"
-                        dayMaxEvents={settings.eventLimitPerDay || 3}
+                        dayMaxEvents={settings.eventLimitPerDay || true} // Default to true (limit by height) if no setting
                         moreLinkClick="day"
                         eventMouseEnter={this.handleEventMouseEnter}
                         eventMouseLeave={this.handleEventMouseLeave}
@@ -505,6 +520,25 @@ export default withToolbar(ObservedCalendarOverview, function () {
         items: [
             {
                 type: 'button',
+                icon: 'su-plus-circle',
+                label: translate('sulu_admin.add'),
+                showText: true,
+                onClick: this.handleAdd,
+            },
+            {
+                type: 'button',
+                icon: this.showCompleted.get() ? 'su-eye' : 'su-hide',
+                label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine',
+                showText: true,
+                onClick: action(() => {
+                    const newValue = !this.showCompleted.get();
+                    this.showCompleted.set(newValue);
+                    localStorage.setItem('sulu_appointment_calendar_show_completed', newValue ? 'true' : 'false');
+                    this.loadEvents();
+                }),
+            },
+            {
+                type: 'button',
                 icon: 'su-calendar',
                 label: translate('sulu_appointment.today_list'),
                 showText: true,
@@ -516,13 +550,6 @@ export default withToolbar(ObservedCalendarOverview, function () {
                         locale: locale,
                     });
                 },
-            },
-            {
-                type: 'button',
-                icon: 'su-plus-circle',
-                label: translate('sulu_admin.add'),
-                showText: true,
-                onClick: this.handleAdd,
             },
         ],
     };
