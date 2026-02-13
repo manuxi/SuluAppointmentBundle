@@ -248,9 +248,12 @@ class CalendarOverview extends React.Component<ViewProps> {
 
     handleEventClick = (info: Object) => {
         const { router } = this.props;
+        // Extract date from event start
+        const eventDate = info.event.startStr.split('T')[0];
         router.navigate('sulu_appointment.appointment.edit_form', {
             id: info.event.id,
             locale: this.locale.get(),
+            date: eventDate,  // Pass date for back navigation
         });
     };
 

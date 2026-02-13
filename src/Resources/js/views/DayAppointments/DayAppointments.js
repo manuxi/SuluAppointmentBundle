@@ -41,7 +41,13 @@ class DayAppointments extends React.Component<ViewProps> {
         router.bind('locale', this.locale);
         router.bind('date', this.date);
         router.bind('page', this.page, 1);
-        router.bind('showCompleted', this.showCompleted, false);
+
+        // Load showCompleted from localStorage as initial value
+        const savedShowCompleted = localStorage.getItem('sulu_appointment_show_completed');
+        const initialShowCompleted = savedShowCompleted === 'true';
+        this.showCompleted = observable.box(initialShowCompleted);
+
+        router.bind('showCompleted', this.showCompleted, initialShowCompleted);
 
         this.createListStore();
         this.setupAutoRefresh();
@@ -99,6 +105,7 @@ class DayAppointments extends React.Component<ViewProps> {
             {
                 id,
                 locale: this.locale.get(),
+                date: this.date.get(),
             }
         );
     };
@@ -267,9 +274,11 @@ export default withToolbar(DayAppointments, function () {
     // Toggle "Show Completed"
     items.push({
         icon: this.showCompleted.get() ? 'su-eye' : 'su-hide',
-        label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine', // Or "Abgeschlossene verbergen" / "Abgeschlossene anzeigen"
+        label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine',
         onClick: action(() => {
-            this.showCompleted.set(!this.showCompleted.get());
+            const newValue = !this.showCompleted.get();
+            this.showCompleted.set(newValue);
+            localStorage.setItem('sulu_appointment_show_completed', newValue ? 'true' : 'false');
         }),
         type: 'button',
         active: this.showCompleted.get(),

@@ -87,6 +87,7 @@ class SuluAppointmentAdmin extends Admin
                 ->setResourceKey(Appointment::RESOURCE_KEY)
                 ->addLocales($locales)
                 ->setBackView(static::DAY_VIEW)
+                ->addRouterAttributesToBackView(['date', 'locale'])
                 ->setTitleProperty('title')
         );
 
