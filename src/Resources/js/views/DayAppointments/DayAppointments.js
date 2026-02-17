@@ -5,6 +5,7 @@ import { observer } from 'mobx-react';
 import { List, ListStore, withToolbar } from 'sulu-admin-bundle/containers';
 import Icon from 'sulu-admin-bundle/components/Icon';
 import ResourceRequester from 'sulu-admin-bundle/services/ResourceRequester';
+import Requester from 'sulu-admin-bundle/services/Requester';
 import { translate } from 'sulu-admin-bundle/utils';
 import dayAppointmentsStyles from './dayAppointments.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
@@ -16,6 +17,8 @@ const EDIT_ROUTE = 'sulu_appointment.appointment.edit_form';
 const RESOURCE_KEY = 'appointments';
 const LIST_KEY = 'appointments';
 const USER_SETTINGS_KEY = 'day_appointments';
+const SHOW_COMPLETED_STORAGE_KEY = 'sulu_appointment_show_completed';
+const PREFILL_STORAGE_KEY = 'sulu_appointment_prefill';
 
 @observer
 class DayAppointments extends React.Component<ViewProps> {
@@ -42,8 +45,7 @@ class DayAppointments extends React.Component<ViewProps> {
         router.bind('date', this.date);
         router.bind('page', this.page, 1);
 
-        // Load showCompleted from localStorage as initial value
-        const savedShowCompleted = localStorage.getItem('sulu_appointment_show_completed');
+        const savedShowCompleted = localStorage.getItem(SHOW_COMPLETED_STORAGE_KEY);
         const initialShowCompleted = savedShowCompleted === 'true';
         this.showCompleted = observable.box(initialShowCompleted);
 
@@ -64,14 +66,12 @@ class DayAppointments extends React.Component<ViewProps> {
                 }
             }))
             .catch(() => {
-                // Settings not available, skip auto-refresh
             });
     }
 
     createListStore() {
         const { router } = this.props;
 
-        // Filter appointments by the selected date
         this.listStore = new ListStore(
             RESOURCE_KEY,
             LIST_KEY,
@@ -81,14 +81,13 @@ class DayAppointments extends React.Component<ViewProps> {
                 locale: this.locale,
             },
             {
-                date: this.date, // Pass date as observable API filter
-                showCompleted: this.showCompleted, // Pass showCompleted as observable API filter
+                date: this.date,
+                showCompleted: this.showCompleted,
             }
         );
 
         router.bind('limit', this.listStore.limit, 10);
     }
-
 
     componentWillUnmount() {
         if (this.refreshInterval) {
@@ -110,7 +109,7 @@ class DayAppointments extends React.Component<ViewProps> {
         );
     };
 
-    formatDate = (dateStr) => {
+    formatDate = (dateStr: ?string) => {
         if (!dateStr) return '';
         const d = new Date(dateStr);
         if (isNaN(d.getTime())) return '';
@@ -125,7 +124,6 @@ class DayAppointments extends React.Component<ViewProps> {
     getHeaderText = () => {
         const selectedDate = this.date.get();
 
-        // Only access data when listStore is fully initialized (structureStrategy exists)
         if (this.listStore.initialized && !this.listStore.loading) {
             const data = this.listStore.data;
             if (data && data.length > 0) {
@@ -145,15 +143,12 @@ class DayAppointments extends React.Component<ViewProps> {
             }
         }
 
-        // Fallback to router date parameter
         if (selectedDate) {
             return translate('sulu_appointment.appointments_for') + ': ' + this.formatDate(selectedDate);
         }
 
         return translate('sulu_appointment.appointments');
     };
-
-
 
     @observable isDropdownOpen = false;
 
@@ -167,17 +162,13 @@ class DayAppointments extends React.Component<ViewProps> {
         this.isDropdownOpen = false;
     };
 
-    handleBulkStatus = (status) => {
+    handleBulkStatus = (status: string) => {
         const selectedIds = this.listStore.selectionIds;
         if (selectedIds.length === 0) {
             return;
         }
 
-        // Use specific endpoints if available, or a generic one if you implement it
-        // For now, mapping 'arrived' and 'completed' to existing endpoints
         let url = '/admin/api/appointments/bulk-' + status;
-
-        // If we had a generic endpoint: '/admin/api/appointments/bulk-status?status=' + status
 
         fetch(url + '?locale=' + (this.locale.get() || 'de'), {
             method: 'POST',
@@ -204,7 +195,6 @@ class DayAppointments extends React.Component<ViewProps> {
                 disabled: this.listStore.selectionIds.length === 0,
                 icon: 'su-check',
             },
-            // Add more statuses here as needed
         ];
 
         return (
@@ -256,35 +246,35 @@ export default withToolbar(DayAppointments, function () {
 
     const items = [];
 
-    // Add button for creating new appointment on this day
     if (addRoute) {
         items.push({
             icon: 'su-plus-circle',
             label: translate('sulu_admin.add'),
             onClick: () => {
+                const currentDate = this.date.get();
+                const currentLocale = this.locale.get();
+
                 router.navigate(addRoute, {
-                    locale: this.locale.get(),
-                    date: this.date.get(),
+                    locale: currentLocale,
+                    date: currentDate,
                 });
             },
             type: 'button',
         });
     }
 
-    // Toggle "Show Completed"
     items.push({
         icon: this.showCompleted.get() ? 'su-eye' : 'su-hide',
         label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine',
         onClick: action(() => {
             const newValue = !this.showCompleted.get();
             this.showCompleted.set(newValue);
-            localStorage.setItem('sulu_appointment_show_completed', newValue ? 'true' : 'false');
+            localStorage.setItem(SHOW_COMPLETED_STORAGE_KEY, newValue ? 'true' : 'false');
         }),
         type: 'button',
         active: this.showCompleted.get(),
     });
 
-    // Bulk Actions Dropdown Trigger
     items.push({
         icon: 'su-cog',
         label: (
@@ -298,7 +288,6 @@ export default withToolbar(DayAppointments, function () {
         disabled: this.listStore.selectionIds.length === 0,
         type: 'button',
         className: (this.isDropdownOpen ? 'active' : '') + ' bulk-actions-dropdown-trigger',
-        class: (this.isDropdownOpen ? 'active' : '') + ' bulk-actions-dropdown-trigger', // Keep both for compatibility
     });
 
     return {

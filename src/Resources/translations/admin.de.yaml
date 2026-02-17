@@ -104,7 +104,7 @@ sulu_appointment:
         day_list_refresh_interval_info: "Intervall in Sekunden, in dem die Tagesliste automatisch aktualisiert wird. 0 = deaktiviert."
 
     errors:
-        start_after_end: "Das Startdatum darf nicht nach dem Enddatum liegen."
+        start_after_end: "Das Enddatum darf nicht vor dem Startdatum liegen."
         invalid_time_slot: "Die ausgewählte Zeit liegt außerhalb der Arbeitszeiten oder in einer Pause."
     weekday:
         sunday: "Sonntag"
@@ -117,6 +117,7 @@ sulu_appointment:
 
     views:
         month: "Monat"
+        months: "Monate"
         multi_month: "Mehrere Monate"
         week: "Woche"
         day: "Tag"

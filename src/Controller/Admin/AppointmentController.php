@@ -4,6 +4,7 @@ namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
 use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
+use Manuxi\SuluAppointmentBundle\Entity\AppointmentSettings;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,7 +23,6 @@ use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 #[Route('/admin/api')]
 class AppointmentController
 {
-
     public function __construct(
         private AppointmentRepository $repository,
         private SecurityCheckerInterface $securityChecker,
@@ -31,6 +31,116 @@ class AppointmentController
         private DomainEventCollectorInterface $domainEventCollector,
         private TrashManagerInterface $trashManager,
     ) {
+    }
+
+    #[Route('/appointments/next-slot', name: 'sulu_appointment.get_next_slot', methods: ['GET'], priority: 10)]
+    public function getNextSlot(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        $dateParam = $request->query->get('date');
+        $locale = $request->query->get('locale', 'de');
+        $slotDuration = (int) $request->query->get('duration', 15);
+
+        if (!$dateParam) {
+            $date = new \DateTime();
+        } else {
+            $date = $this->hydrateDateTime($dateParam);
+            if (!$date) {
+                $date = new \DateTime();
+            }
+        }
+
+        $settings = $this->em->getRepository(AppointmentSettings::class)->findOneBy([]);
+
+        $dayOfWeek = strtolower($date->format('l'));
+        $businessHours = $this->getBusinessHoursForDay($settings, $dayOfWeek);
+
+        if (empty($businessHours)) {
+            return new JsonResponse([
+                'start' => $date->format('Y-m-d') . 'T09:00:00',
+                'end' => $date->format('Y-m-d') . 'T09:15:00',
+                'message' => 'No business hours configured for this day',
+            ]);
+        }
+
+        $dayStart = (clone $date)->setTime(0, 0, 0);
+        $dayEnd = (clone $date)->setTime(23, 59, 59);
+
+        $existingAppointments = $this->repository->findForCalendar($locale, $dayStart, $dayEnd);
+        $bookedSlots = [];
+
+        foreach ($existingAppointments as $appointment) {
+            $content = $this->findBestContent($appointment, $locale);
+            if ($content && $content->getStart() && $content->getEnd()) {
+                $bookedSlots[] = [
+                    'start' => $content->getStart(),
+                    'end' => $content->getEnd(),
+                ];
+            }
+        }
+
+        $nextSlot = $this->findNextFreeSlot($date, $businessHours, $bookedSlots, $slotDuration);
+
+        return new JsonResponse([
+            'start' => $nextSlot['start']->format('c'),
+            'end' => $nextSlot['end']->format('c'),
+        ]);
+    }
+
+    #[Route('/appointments/defaults', name: 'sulu_appointment.get_defaults', methods: ['GET'], priority: 10)]
+    public function getDefaults(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        $dateParam = $request->query->get('date');
+        $locale = $request->query->get('locale', 'de');
+        $slotDuration = (int) $request->query->get('duration', 15);
+
+        if (!$dateParam) {
+            $date = new \DateTime();
+        } else {
+            $date = $this->hydrateDateTime($dateParam);
+            if (!$date) {
+                $date = new \DateTime();
+            }
+        }
+
+        $settings = $this->em->getRepository(AppointmentSettings::class)->findOneBy([]);
+
+        $dayOfWeek = strtolower($date->format('l'));
+        $businessHours = $this->getBusinessHoursForDay($settings, $dayOfWeek);
+
+        if (empty($businessHours)) {
+            $fallbackStart = (clone $date)->setTime(9, 0, 0);
+            return new JsonResponse([
+                'start' => $fallbackStart->format('c'),
+                'end' => (clone $fallbackStart)->modify("+{$slotDuration} minutes")->format('c'),
+            ]);
+        }
+
+        $dayStart = (clone $date)->setTime(0, 0, 0);
+        $dayEnd = (clone $date)->setTime(23, 59, 59);
+
+        $existingAppointments = $this->repository->findForCalendar($locale, $dayStart, $dayEnd);
+        $bookedSlots = [];
+
+        foreach ($existingAppointments as $appointment) {
+            $content = $this->findBestContent($appointment, $locale);
+            if ($content && $content->getStart() && $content->getEnd()) {
+                $bookedSlots[] = [
+                    'start' => $content->getStart(),
+                    'end' => $content->getEnd(),
+                ];
+            }
+        }
+
+        $nextSlot = $this->findNextFreeSlot($date, $businessHours, $bookedSlots, $slotDuration);
+
+        return new JsonResponse([
+            'start' => $nextSlot['start']->format('c'),
+            'end' => $nextSlot['end']->format('c'),
+        ]);
     }
 
     #[Route('/appointments', name: 'sulu_appointment.get_appointments', methods: ['GET'])]
@@ -55,7 +165,6 @@ class AppointmentController
 
         $showCompleted = $request->query->getBoolean('showCompleted', false);
 
-        // Fetch all appointments (no DB filtering for status) to avoid "ghost" appointments (Draft filtered out, Live showing up)
         $appointments = $this->repository->findForCalendar($locale, $start, $end, null, []);
 
         $data = [];
@@ -66,8 +175,6 @@ class AppointmentController
                 continue;
             }
 
-            // Filter out completed appointments if not requested
-            // We do this here instead of DB to ensure we check the *current best* status (e.g. Draft might be Completed while Live is Scheduled)
             if (!$showCompleted && $content->getStatus() === 'completed') {
                 continue;
             }
@@ -108,7 +215,6 @@ class AppointmentController
         $data = json_decode($request->getContent(), true);
         $ids = $data['ids'] ?? [];
         $locale = $request->query->get('locale', 'de');
-        $now = new \DateTime();
         $updated = [];
 
         foreach ($ids as $id) {
@@ -124,9 +230,8 @@ class AppointmentController
 
             $content->setStatus('arrived');
             if ($content->getArrivedAt() === null) {
-                $content->setArrivedAt($now);
+                $content->setArrivedAt(new \DateTime());
             }
-
             $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
             $updated[] = $this->serializeContent($appointment, $content);
         }
@@ -203,7 +308,6 @@ class AppointmentController
         $locale = $request->query->get('locale', 'de');
         $action = $request->query->get('action');
 
-        // Collision Check
         if ($this->hasCollision($data)) {
             return new JsonResponse([
                 'code' => 5003,
@@ -254,7 +358,6 @@ class AppointmentController
         $action = $request->query->get('action');
         $data = json_decode($request->getContent(), true);
 
-        // Collision Check
         if ($this->hasCollision($data, $id)) {
             return new JsonResponse([
                 'code' => 5003,
@@ -344,6 +447,128 @@ class AppointmentController
         }
     }
 
+    private function getBusinessHoursForDay(?AppointmentSettings $settings, string $dayOfWeek): array
+    {
+        if (!$settings) {
+            return [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
+        }
+
+        $hours = [];
+        $morningStart = match ($dayOfWeek) {
+            'monday' => $settings->getMondayMorningStart(),
+            'tuesday' => $settings->getTuesdayMorningStart(),
+            'wednesday' => $settings->getWednesdayMorningStart(),
+            'thursday' => $settings->getThursdayMorningStart(),
+            'friday' => $settings->getFridayMorningStart(),
+            'saturday' => $settings->getSaturdayMorningStart(),
+            'sunday' => $settings->getSundayMorningStart(),
+            default => null,
+        };
+        $morningEnd = match ($dayOfWeek) {
+            'monday' => $settings->getMondayMorningEnd(),
+            'tuesday' => $settings->getTuesdayMorningEnd(),
+            'wednesday' => $settings->getWednesdayMorningEnd(),
+            'thursday' => $settings->getThursdayMorningEnd(),
+            'friday' => $settings->getFridayMorningEnd(),
+            'saturday' => $settings->getSaturdayMorningEnd(),
+            'sunday' => $settings->getSundayMorningEnd(),
+            default => null,
+        };
+        $afternoonStart = match ($dayOfWeek) {
+            'monday' => $settings->getMondayAfternoonStart(),
+            'tuesday' => $settings->getTuesdayAfternoonStart(),
+            'wednesday' => $settings->getWednesdayAfternoonStart(),
+            'thursday' => $settings->getThursdayAfternoonStart(),
+            'friday' => $settings->getFridayAfternoonStart(),
+            'saturday' => $settings->getSaturdayAfternoonStart(),
+            'sunday' => $settings->getSundayAfternoonStart(),
+            default => null,
+        };
+        $afternoonEnd = match ($dayOfWeek) {
+            'monday' => $settings->getMondayAfternoonEnd(),
+            'tuesday' => $settings->getTuesdayAfternoonEnd(),
+            'wednesday' => $settings->getWednesdayAfternoonEnd(),
+            'thursday' => $settings->getThursdayAfternoonEnd(),
+            'friday' => $settings->getFridayAfternoonEnd(),
+            'saturday' => $settings->getSaturdayAfternoonEnd(),
+            'sunday' => $settings->getSundayAfternoonEnd(),
+            default => null,
+        };
+
+        if ($morningStart && $morningEnd) {
+            $hours[] = ['start' => $morningStart, 'end' => $morningEnd];
+        }
+        if ($afternoonStart && $afternoonEnd) {
+            $hours[] = ['start' => $afternoonStart, 'end' => $afternoonEnd];
+        }
+
+        return $hours;
+    }
+
+    private function findNextFreeSlot(\DateTime $date, array $businessHours, array $bookedSlots, int $durationMinutes): array
+    {
+        $now = new \DateTime();
+        $isToday = $date->format('Y-m-d') === $now->format('Y-m-d');
+
+        foreach ($businessHours as $period) {
+            $periodStart = (clone $date)->setTime(
+                (int) explode(':', $period['start'])[0],
+                (int) explode(':', $period['start'])[1]
+            );
+            $periodEnd = (clone $date)->setTime(
+                (int) explode(':', $period['end'])[0],
+                (int) explode(':', $period['end'])[1]
+            );
+
+            $slotStart = clone $periodStart;
+
+            if ($isToday && $slotStart < $now) {
+                $minutes = (int) $now->format('i');
+                $roundedMinutes = (int) (ceil($minutes / 15) * 15);
+                if ($roundedMinutes >= 60) {
+                    $slotStart = (clone $now)->setTime((int) $now->format('H') + 1, 0, 0);
+                } else {
+                    $slotStart = (clone $now)->setTime((int) $now->format('H'), $roundedMinutes, 0);
+                }
+
+                if ($slotStart < $periodStart) {
+                    $slotStart = clone $periodStart;
+                }
+            }
+
+            while ($slotStart < $periodEnd) {
+                $slotEnd = (clone $slotStart)->modify("+{$durationMinutes} minutes");
+
+                if ($slotEnd > $periodEnd) {
+                    break;
+                }
+
+                $hasConflict = false;
+                foreach ($bookedSlots as $booked) {
+                    if ($slotStart < $booked['end'] && $slotEnd > $booked['start']) {
+                        $hasConflict = true;
+                        $slotStart = clone $booked['end'];
+                        break;
+                    }
+                }
+
+                if (!$hasConflict) {
+                    return ['start' => $slotStart, 'end' => $slotEnd];
+                }
+            }
+        }
+
+        $fallbackStart = (clone $date)->setTime(
+            (int) explode(':', $businessHours[0]['start'])[0],
+            (int) explode(':', $businessHours[0]['start'])[1]
+        );
+
+        return [
+            'start' => $fallbackStart,
+            'end' => (clone $fallbackStart)->modify("+{$durationMinutes} minutes"),
+        ];
+    }
+
     private function findContent(Appointment $appointment, string $locale, string $stage): ?AppointmentDimensionContent
     {
         return $appointment->getDimensionContents()->filter(function (AppointmentDimensionContent $c) use ($locale, $stage) {
@@ -381,11 +606,9 @@ class AppointmentController
             $content->setNotes($data['notes']);
         if (array_key_exists('status', $data)) {
             $oldStatus = $content->getStatus();
-            /*$content->setStatus($data['status']);*/
             $content->setStatus(
                 AppointmentStatusSelect::fromFormValue($data['status'])
             );
-            // Auto-set arrivedAt when status changes to 'arrived'
             if ($data['status'] === 'arrived' && $oldStatus !== 'arrived' && $content->getArrivedAt() === null) {
                 $content->setArrivedAt(new \DateTime());
             }
@@ -398,7 +621,6 @@ class AppointmentController
             $content->setEnd($this->hydrateDateTime($data['end']));
         }
 
-        // Auto-set end to start + 15 min if start is provided but end is not
         if (isset($data['start']) && !isset($data['end']) && $content->getEnd() === null) {
             $autoEnd = $this->hydrateDateTime($data['start']);
             if ($autoEnd) {
@@ -460,8 +682,6 @@ class AppointmentController
             'arrivedAtTime' => $content->getArrivedAt() ? $content->getArrivedAt()->format('H:i') : null,
             'waitingTime' => $this->computeWaitingTime($content),
             'status' => $rawStatus,
-
-            // Enrichment für type_color Transformer (Liste)
             'typeColor' => $this->statusSelect->getColor($rawStatus),
             'typeName' => $this->statusSelect->getStatusName($rawStatus),
             'typeRaw' => $rawStatus,
@@ -498,7 +718,7 @@ class AppointmentController
         }
 
         if (empty($data['start'])) {
-            return false; // Can't check without start
+            return false;
         }
 
         $resourceId = (int) $data['resource'];

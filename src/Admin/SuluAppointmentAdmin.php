@@ -35,13 +35,11 @@ class SuluAppointmentAdmin extends Admin
     public function configureNavigationItems(NavigationItemCollection $navigationItemCollection): void
     {
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::VIEW)) {
-            // Root navigation item with icon
             $rootNavigationItem = new NavigationItem(static::NAV_ITEM);
             $rootNavigationItem->setIcon('su-calendar');
             $rootNavigationItem->setPosition(30);
             $rootNavigationItem->setView(static::CALENDAR_VIEW);
 
-            // Child: Appointments (calendar)
             $appointmentsItem = new NavigationItem(static::NAV_ITEM);
             $appointmentsItem->setPosition(10);
             $appointmentsItem->setView(static::CALENDAR_VIEW);
@@ -56,14 +54,14 @@ class SuluAppointmentAdmin extends Admin
     {
         $locales = $this->localizationManager->getLocales();
 
-        // Calendar Overview - Main entry point (Custom View registered in JS)
+        // Calendar Overview
         $viewCollection->add(
             $this->viewBuilderFactory
                 ->createViewBuilder(static::CALENDAR_VIEW, '/appointments/:locale', static::CALENDAR_VIEW)
                 ->setOption('locales', $locales)
         );
 
-        // Day Appointments - Filtered list for a specific day (Custom View registered in JS)
+        // Day Appointments
         $viewCollection->add(
             $this->viewBuilderFactory
                 ->createViewBuilder(static::DAY_VIEW, '/appointments/:locale/day/:date', static::DAY_VIEW)
@@ -71,13 +69,12 @@ class SuluAppointmentAdmin extends Admin
                 ->setOption('addRoute', static::ADD_FORM_VIEW)
         );
 
-        // Add Form
+        // Add Form - Custom View with prefill support
         $viewCollection->add(
             $this->viewBuilderFactory
-                ->createResourceTabViewBuilder(static::ADD_FORM_VIEW, '/appointments/:locale/add')
-                ->setResourceKey(Appointment::RESOURCE_KEY)
-                ->addLocales($locales)
-                ->setBackView(static::CALENDAR_VIEW)
+                ->createViewBuilder(static::ADD_FORM_VIEW, '/appointments/:locale/add', 'sulu_appointment.add_appointment')
+                ->setOption('locales', $locales)
+                ->setOption('resourceKey', Appointment::RESOURCE_KEY)
         );
 
         // Edit Form
@@ -117,6 +114,7 @@ class SuluAppointmentAdmin extends Admin
             $formToolbarActions[] = new ToolbarAction('sulu_admin.delete');
         }
 
+        // Edit Form Details Tab
         $viewCollection->add(
             $this->viewBuilderFactory
                 ->createFormViewBuilder(static::EDIT_FORM_VIEW . '.details', '/details')
@@ -125,18 +123,6 @@ class SuluAppointmentAdmin extends Admin
                 ->setTabTitle('sulu_admin.details')
                 ->addToolbarActions($formToolbarActions)
                 ->setParent(static::EDIT_FORM_VIEW)
-        );
-
-        // Add Form Details Tab
-        $viewCollection->add(
-            $this->viewBuilderFactory
-                ->createFormViewBuilder(static::ADD_FORM_VIEW . '.details', '/details')
-                ->setResourceKey(Appointment::RESOURCE_KEY)
-                ->setFormKey('appointment_details')
-                ->setTabTitle('sulu_admin.details')
-                ->addToolbarActions($formToolbarActions)
-                ->setEditView(static::EDIT_FORM_VIEW)
-                ->setParent(static::ADD_FORM_VIEW)
         );
     }
 
@@ -170,4 +156,3 @@ class SuluAppointmentAdmin extends Admin
         ];
     }
 }
-

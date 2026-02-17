@@ -26,9 +26,9 @@
                         <title>sulu_appointment.start</title>
                     </meta>
                     <params>
-                        <param name="default_value"
+                        <!--<param name="default_value"
                                type="expression"
-                               value="service('sulu_appointment.defaults').getDefaultStart()"/>
+                               value="service('sulu_appointment.defaults').getDefaultStart()"/>-->
                         <param name="step" value="15"/>
                         <param name="settings_resource_key" value="appointment_settings"/>
                         <param name="default_duration" value="15"/>

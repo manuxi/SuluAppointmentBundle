@@ -116,6 +116,7 @@ sulu_appointment:
 
     views:
         month: "Month"
+        months: "Months"
         multi_month: "Multi-Month"
         week: "Week"
         day: "Day"

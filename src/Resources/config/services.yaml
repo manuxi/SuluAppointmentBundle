@@ -24,6 +24,10 @@ services:
 
     Manuxi\SuluAppointmentBundle\Service\AppointmentDefaults:
         class: Manuxi\SuluAppointmentBundle\Service\AppointmentDefaults
+        arguments:
+            - '@request_stack'
+            - '@doctrine.orm.entity_manager'
+            - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
         public: true
 
     sulu_appointment.defaults:
@@ -94,4 +98,3 @@ services:
         public: true
         tags:
             - { name: controller.service_arguments }
-

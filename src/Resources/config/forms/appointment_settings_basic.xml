@@ -114,7 +114,7 @@
                     </params>
                 </property>
 
-                <property name="allowedViews" type="select" colspan="8">
+                <property name="allowedViews" type="select" mandatory="true" colspan="8">
                     <meta>
                         <title>sulu_appointment.settings.allowed_views</title>
                         <info_text>sulu_appointment.settings.allowed_views_info</info_text>
@@ -158,7 +158,7 @@
                 <title>sulu_appointment.settings.year_view_options</title>
             </meta>
             <properties>
-                <property name="multiMonthDuration" type="number" colspan="4">
+                <property name="multiMonthDuration" type="number_with_default" colspan="6">
                     <meta>
                         <title>sulu_appointment.settings.multi_month_duration</title>
                         <info_text>sulu_appointment.settings.multi_month_duration_info</info_text>
@@ -166,6 +166,7 @@
                     <params>
                         <param name="min" value="1"/>
                         <param name="max" value="12"/>
+                        <param name="default" value="3"/>
                     </params>
                 </property>
             </properties>

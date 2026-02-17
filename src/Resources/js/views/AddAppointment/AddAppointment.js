@@ -1,0 +1,215 @@
+// @flow
+import React from 'react';
+import { action, observable, computed } from 'mobx';
+import { observer } from 'mobx-react';
+import { Form, withToolbar, resourceFormStoreFactory } from 'sulu-admin-bundle/containers';
+import { ResourceStore } from 'sulu-admin-bundle/stores';
+import { Requester } from 'sulu-admin-bundle/services';
+import { translate } from 'sulu-admin-bundle/utils';
+import type { ViewProps } from 'sulu-admin-bundle/containers';
+import type { IObservableValue } from 'mobx/lib/mobx';
+
+const RESOURCE_KEY = 'appointments';
+const FORM_KEY = 'appointment_details';
+const EDIT_ROUTE = 'sulu_appointment.appointment.edit_form';
+const DAY_ROUTE = 'sulu_appointment.day_appointments';
+const CALENDAR_ROUTE = 'sulu_appointment.calendar_overview';
+const PREFILL_STORAGE_KEY = 'sulu_appointment_prefill';
+
+@observer
+class AddAppointment extends React.Component<ViewProps> {
+    resourceStore: ResourceStore;
+    resourceFormStore: any;
+    form: ?Form;
+    locale: IObservableValue<string> = observable.box();
+    date: IObservableValue<string> = observable.box();
+    @observable errors: Array<string> = [];
+
+    constructor(props: ViewProps) {
+        super(props);
+
+        const { router } = this.props;
+
+        router.bind('locale', this.locale);
+        router.bind('date', this.date);
+
+        this.createStores();
+    }
+
+    @action
+    createStores() {
+        const prefillJson = sessionStorage.getItem(PREFILL_STORAGE_KEY);
+        let initialData = {};
+
+        if (prefillJson) {
+            try {
+                initialData = JSON.parse(prefillJson);
+                sessionStorage.removeItem(PREFILL_STORAGE_KEY);
+            } catch (e) {
+                sessionStorage.removeItem(PREFILL_STORAGE_KEY);
+            }
+        }
+
+        this.resourceStore = new ResourceStore(
+            RESOURCE_KEY,
+            undefined,
+            { locale: this.locale },
+            initialData
+        );
+
+        this.resourceFormStore = resourceFormStoreFactory.createFromResourceStore(
+            this.resourceStore,
+            FORM_KEY
+        );
+
+        if (Object.keys(initialData).length === 0) {
+            this.loadDefaults();
+        }
+    }
+
+    @action
+    loadDefaults = () => {
+        const { router } = this.props;
+        let dateParam = this.date.get();
+
+        if (!dateParam) {
+            const hash = window.location.hash;
+            const queryIndex = hash.indexOf('?');
+            if (queryIndex !== -1) {
+                const urlParams = new URLSearchParams(hash.substring(queryIndex));
+                dateParam = urlParams.get('date');
+            }
+        }
+
+        const locale = this.locale.get();
+
+        if (dateParam) {
+            // Normalize date to YYYY-MM-DD
+            const d = new Date(dateParam);
+            if (!isNaN(d.getTime())) {
+                const year = d.getFullYear();
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                dateParam = `${year}-${month}-${day}`;
+            }
+
+            Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateParam) + '&locale=' + (locale || 'de'))
+                .then(action((items) => {
+                    this.resourceFormStore.change('start', items.start);
+                    this.resourceFormStore.change('end', items.end);
+                }))
+                .catch((error) => {
+                    console.error('Failed to load defaults', error);
+                });
+        }
+    };
+
+    componentWillUnmount() {
+        if (this.resourceFormStore) {
+            this.resourceFormStore.destroy();
+        }
+        if (this.resourceStore) {
+            this.resourceStore.destroy();
+        }
+    }
+
+    @computed get locales() {
+        const {
+            router: {
+                route: {
+                    options: {
+                        locales,
+                    },
+                },
+            },
+        } = this.props;
+
+        return locales || ['de', 'en'];
+    }
+
+    handleSubmit = () => {
+        const { router } = this.props;
+        const dateParam = router.attributes.date;
+
+        this.resourceFormStore.save({ action: 'publish' })
+            .then(action((response) => {
+                router.navigate(EDIT_ROUTE, {
+                    id: response.id,
+                    locale: this.locale.get(),
+                    date: dateParam,
+                });
+            }))
+            .catch(action((error) => {
+                if (error.detail) {
+                    this.errors.push(error.detail);
+                } else if (error.message) {
+                    this.errors.push(error.message);
+                }
+            }));
+    };
+
+    setFormRef = (form: ?Form) => {
+        this.form = form;
+    };
+
+    render() {
+        if (!this.resourceFormStore) {
+            return null;
+        }
+
+        return (
+            <Form
+                onSubmit={this.handleSubmit}
+                ref={this.setFormRef}
+                store={this.resourceFormStore}
+            />
+        );
+    }
+}
+
+export default withToolbar(AddAppointment, function () {
+    const { router } = this.props;
+    const dateParam = router.attributes.date;
+
+    return {
+        backButton: {
+            onClick: () => {
+                if (dateParam) {
+                    router.navigate(DAY_ROUTE, {
+                        locale: this.locale.get(),
+                        date: dateParam,
+                    });
+                } else {
+                    router.navigate(CALENDAR_ROUTE, {
+                        locale: this.locale.get(),
+                    });
+                }
+            },
+        },
+        items: [
+            {
+                type: 'button',
+                icon: 'su-save',
+                label: translate('sulu_admin.save'),
+                loading: this.resourceStore?.saving || false,
+                disabled: !this.resourceFormStore?.dirty,
+                onClick: () => {
+                    if (this.form) {
+                        this.form.submit();
+                    }
+                },
+            },
+        ],
+        locale: {
+            value: this.locale.get(),
+            onChange: action((locale) => {
+                this.locale.set(locale);
+            }),
+            options: this.locales.map((locale) => ({
+                value: locale,
+                label: locale,
+            })),
+        },
+        errors: this.errors,
+    };
+});

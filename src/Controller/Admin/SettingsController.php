@@ -27,7 +27,6 @@ class SettingsController extends AbstractRestController
     ) {
         parent::__construct($viewHandler, $tokenStorage);
     }
-
     #[Route(
         path: '/appointment-settings/{id}.{_format}',
         name: 'sulu_appointment.get_appointment-settings',
@@ -152,6 +151,11 @@ class SettingsController extends AbstractRestController
             'sundayAfternoonStart' => $entity->getSundayAfternoonStart(),
             'sundayAfternoonEnd' => $entity->getSundayAfternoonEnd(),
 
+            // View Configuration
+            'allowViewChange' => $entity->getAllowViewChange(),
+            'allowedViews' => $entity->getAllowedViews(),
+            'multiMonthDuration' => $entity->getMultiMonthDuration(),
+
             // Visual
             'eventDisplay' => $entity->getEventDisplay(),
             'statusScheduledColor' => $entity->getStatusScheduledColor(),
@@ -217,6 +221,11 @@ class SettingsController extends AbstractRestController
         $entity->setSundayMorningEnd(isset($data['sundayMorningEnd']) ? (string) $data['sundayMorningEnd'] : null);
         $entity->setSundayAfternoonStart(isset($data['sundayAfternoonStart']) ? (string) $data['sundayAfternoonStart'] : null);
         $entity->setSundayAfternoonEnd(isset($data['sundayAfternoonEnd']) ? (string) $data['sundayAfternoonEnd'] : null);
+
+        // View Configuration
+        $entity->setAllowViewChange(!array_key_exists('allowViewChange', $data) || (bool)$data['allowViewChange']);
+        $entity->setAllowedViews($data['allowedViews'] ?? ['dayGridMonth', 'timeGridWeek', 'timeGridDay']);
+        $entity->setMultiMonthDuration(isset($data['multiMonthDuration']) ? (int) $data['multiMonthDuration'] : 3);
 
         // Visual Settings
         $entity->setEventDisplay(isset($data['eventDisplay']) ? (string) $data['eventDisplay'] : 'auto');

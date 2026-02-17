@@ -273,8 +273,12 @@ class CalendarOverview extends React.Component<ViewProps> {
 
     handleAdd = () => {
         const { router } = this.props;
+        const now = new Date();
+        const dateStr = now.toISOString().split('T')[0];
+
         router.navigate(ADD_FORM_ROUTE, {
             locale: this.locale.get(),
+            date: dateStr,
         });
     };
 
@@ -439,7 +443,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                             multiMonthThreeMonth: {
                                 type: 'multiMonthYear',
                                 duration: { months: multiMonthDuration },
-                                buttonText: multiMonthDuration + ' Monate',
+                                buttonText: multiMonthDuration + ' ' + translate('sulu_appointment.views.months'),
                                 multiMonthMaxColumns: 3, // Force side-by-side
                                 eventDisplay: eventDisplay === 'auto' ? 'list-item' : undefined,
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
