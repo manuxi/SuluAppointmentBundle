@@ -67,6 +67,12 @@
                         <title>sulu_appointment.settings.status_color.completed</title>
                     </meta>
                 </property>
+
+                <property name="statusDidNotShowColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.status_color.did_not_show</title>
+                    </meta>
+                </property>
             </properties>
         </section>
     </properties>

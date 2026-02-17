@@ -162,6 +162,11 @@
                 <option name="default">#9e9e9e</option>
             </options>
         </field>
+        <field name="statusDidNotShowColor" type="string" nullable="true" column="status_did_not_show_color">
+            <options>
+                <option name="default">#795548</option>
+            </options>
+        </field>
 
         <field name="dayListRefreshInterval" type="integer" nullable="true" column="day_list_refresh_interval">
             <options>

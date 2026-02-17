@@ -1,0 +1,5 @@
+sulu_appointment:
+    resource_types:
+        - doctor
+        - room
+        - device

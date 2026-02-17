@@ -25,26 +25,6 @@
                     <meta>
                         <title>sulu_appointment.resource_type.label</title>
                     </meta>
-                    <params>
-                        <param name="default_value" value="doctor"/>
-                        <param name="values" type="collection">
-                            <param name="doctor">
-                                <meta>
-                                    <title>sulu_appointment.resource_type.doctor</title>
-                                </meta>
-                            </param>
-                            <param name="room">
-                                <meta>
-                                    <title>sulu_appointment.resource_type.room</title>
-                                </meta>
-                            </param>
-                            <param name="device">
-                                <meta>
-                                    <title>sulu_appointment.resource_type.device</title>
-                                </meta>
-                            </param>
-                        </param>
-                    </params>
                 </property>
 
                 <property name="color" type="color" mandatory="true" colspan="4">

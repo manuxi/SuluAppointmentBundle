@@ -16,6 +16,7 @@ class AppointmentStatusSelect
         'arrived' => '#ff9800',
         'cancelled' => '#f44336',
         'completed' => '#9e9e9e',
+        'did_not_show' => '#795548',
     ];
 
     private const DEFAULT_VALUE = 'scheduled';
@@ -113,6 +114,7 @@ class AppointmentStatusSelect
             'arrived' => $settings->getStatusArrivedColor() ?? self::DEFAULT_COLORS['arrived'],
             'cancelled' => $settings->getStatusCancelledColor() ?? self::DEFAULT_COLORS['cancelled'],
             'completed' => $settings->getStatusCompletedColor() ?? self::DEFAULT_COLORS['completed'],
+            'did_not_show' => $settings->getStatusDidNotShowColor() ?? self::DEFAULT_COLORS['did_not_show'],
         ];
     }
 

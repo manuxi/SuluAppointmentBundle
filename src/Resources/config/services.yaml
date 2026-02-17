@@ -98,3 +98,18 @@ services:
         public: true
         tags:
             - { name: controller.service_arguments }
+
+    # Resource Type Form Metadata Visitor
+    Manuxi\SuluAppointmentBundle\Metadata\ResourceTypeFormMetadataVisitor:
+        arguments:
+            - '%sulu_appointment.resource_types%'
+            - '@translator'
+        tags:
+            - { name: sulu_admin.form_metadata_visitor }
+
+    # Cleanup Command
+    Manuxi\SuluAppointmentBundle\Command\CleanupAppointmentsCommand:
+        arguments:
+            - '@doctrine.orm.entity_manager'
+        tags:
+            - { name: console.command }

@@ -29,12 +29,14 @@ sulu_appointment:
         arrived: "Eingetroffen"
         cancelled: "Abgesagt"
         completed: "Abgeschlossen"
+        did_not_show: "Nicht erschienen"
 
     resource_type:
         label: "Ressourcen-Typ"
         doctor: "Arzt"
         room: "Raum"
         device: "Gerät"
+        examination: "Untersuchung"
         select: "Ressource auswählen"
         none_selected: "Keine Ressource zugewiesen"
 
@@ -91,6 +93,9 @@ sulu_appointment:
         calendar_slot_max_time: "Slot-Endzeit"
         calendar_slot_max_time_info: "Späteste sichtbare Uhrzeit in der Wochen-/Tagesansicht"
 
+        resource_types: "Ressourcentypen"
+        resource_types_info: "Verfügbare Ressourcentypen definieren. Ein Typ pro Zeile (z.B. Frisör, Waschbecken)."
+
         status_colors: "Status-Farben"
         status_color:
             scheduled: "Farbe: Geplant"
@@ -98,6 +103,7 @@ sulu_appointment:
             arrived: "Farbe: Eingetroffen"
             cancelled: "Farbe: Abgesagt"
             completed: "Farbe: Erledigt"
+            did_not_show: "Farbe: Nicht erschienen"
 
         day_list: "Tagesliste"
         day_list_refresh_interval: "Auto-Refresh Intervall (Sekunden)"

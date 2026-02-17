@@ -28,12 +28,14 @@ sulu_appointment:
         arrived: "Arrived"
         cancelled: "Cancelled"
         completed: "Completed"
+        did_not_show: "Did Not Show"
 
     resource_type:
         label: "Resource Type"
         doctor: "Doctor"
         room: "Room"
         device: "Device"
+        examination: "Examination"
         select: "Select resource"
         none_selected: "No resource assigned"
 
@@ -90,6 +92,9 @@ sulu_appointment:
         calendar_slot_max_time: "Slot End Time"
         calendar_slot_max_time_info: "Latest visible time in week/day view"
 
+        resource_types: "Resource Types"
+        resource_types_info: "Define available resource types. One type per line (e.g. Hairdresser, Washing Station)."
+
         status_colors: "Status Colors"
         status_color:
             scheduled: "Color: Scheduled"
@@ -97,6 +102,7 @@ sulu_appointment:
             arrived: "Color: Arrived"
             cancelled: "Color: Cancelled"
             completed: "Color: Completed"
+            did_not_show: "Color: Did Not Show"
 
         day_list: "Day List"
         day_list_refresh_interval: "Auto-Refresh Interval (Seconds)"

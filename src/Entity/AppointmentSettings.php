@@ -79,6 +79,7 @@ class AppointmentSettings implements AuditableInterface
     private ?string $statusArrivedColor = '#ff9800'; // Orange
     private ?string $statusCancelledColor = '#f44336'; // Red
     private ?string $statusCompletedColor = '#9e9e9e'; // Grey
+    private ?string $statusDidNotShowColor = '#795548';
 
     // Day List Settings
     private ?int $dayListRefreshInterval = 30; // seconds
@@ -493,6 +494,16 @@ class AppointmentSettings implements AuditableInterface
         $this->statusCompletedColor = $color;
     }
 
+    public function getStatusDidNotShowColor(): ?string
+    {
+        return $this->statusDidNotShowColor;
+    }
+
+    public function setStatusDidNotShowColor(?string $color): void
+    {
+        $this->statusDidNotShowColor = $color;
+    }
+
     public function getDayListRefreshInterval(): ?int
     {
         return $this->dayListRefreshInterval;
@@ -532,4 +543,5 @@ class AppointmentSettings implements AuditableInterface
     {
         $this->multiMonthDuration = $multiMonthDuration;
     }
+
 }
