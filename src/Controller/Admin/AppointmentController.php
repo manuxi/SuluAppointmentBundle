@@ -449,60 +449,64 @@ class AppointmentController
 
     private function getBusinessHoursForDay(?AppointmentSettings $settings, string $dayOfWeek): array
     {
+        $fallback = [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
+
         if (!$settings) {
-            return [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
+            return $fallback;
         }
 
-        $hours = [];
-        $morningStart = match ($dayOfWeek) {
-            'monday' => $settings->getMondayMorningStart(),
-            'tuesday' => $settings->getTuesdayMorningStart(),
-            'wednesday' => $settings->getWednesdayMorningStart(),
-            'thursday' => $settings->getThursdayMorningStart(),
-            'friday' => $settings->getFridayMorningStart(),
-            'saturday' => $settings->getSaturdayMorningStart(),
-            'sunday' => $settings->getSundayMorningStart(),
-            default => null,
-        };
-        $morningEnd = match ($dayOfWeek) {
-            'monday' => $settings->getMondayMorningEnd(),
-            'tuesday' => $settings->getTuesdayMorningEnd(),
-            'wednesday' => $settings->getWednesdayMorningEnd(),
-            'thursday' => $settings->getThursdayMorningEnd(),
-            'friday' => $settings->getFridayMorningEnd(),
-            'saturday' => $settings->getSaturdayMorningEnd(),
-            'sunday' => $settings->getSundayMorningEnd(),
-            default => null,
-        };
-        $afternoonStart = match ($dayOfWeek) {
-            'monday' => $settings->getMondayAfternoonStart(),
-            'tuesday' => $settings->getTuesdayAfternoonStart(),
-            'wednesday' => $settings->getWednesdayAfternoonStart(),
-            'thursday' => $settings->getThursdayAfternoonStart(),
-            'friday' => $settings->getFridayAfternoonStart(),
-            'saturday' => $settings->getSaturdayAfternoonStart(),
-            'sunday' => $settings->getSundayAfternoonStart(),
-            default => null,
-        };
-        $afternoonEnd = match ($dayOfWeek) {
-            'monday' => $settings->getMondayAfternoonEnd(),
-            'tuesday' => $settings->getTuesdayAfternoonEnd(),
-            'wednesday' => $settings->getWednesdayAfternoonEnd(),
-            'thursday' => $settings->getThursdayAfternoonEnd(),
-            'friday' => $settings->getFridayAfternoonEnd(),
-            'saturday' => $settings->getSaturdayAfternoonEnd(),
-            'sunday' => $settings->getSundayAfternoonEnd(),
-            default => null,
-        };
-
-        if ($morningStart && $morningEnd) {
-            $hours[] = ['start' => $morningStart, 'end' => $morningEnd];
-        }
-        if ($afternoonStart && $afternoonEnd) {
-            $hours[] = ['start' => $afternoonStart, 'end' => $afternoonEnd];
+        $businessHours = $settings->getBusinessHours();
+        if (!$businessHours || !isset($businessHours[$dayOfWeek])) {
+            return $fallback;
         }
 
-        return $hours;
+        $dayConfig = $businessHours[$dayOfWeek];
+
+        if (!($dayConfig['enabled'] ?? false)) {
+            return [];
+        }
+
+        return $dayConfig['slots'] ?? $fallback;
+    }
+
+    private function isNonWorkingDay(\DateTime $date, ?AppointmentSettings $settings): bool
+    {
+        if (!$settings) {
+            return false;
+        }
+
+        $dateStr = $date->format('Y-m-d');
+
+        $publicHolidays = $settings->getPublicHolidays();
+        if ($publicHolidays && !empty($publicHolidays['holidays'])) {
+            foreach ($publicHolidays['holidays'] as $holiday) {
+                if (($holiday['enabled'] ?? false) && ($holiday['date'] ?? '') === $dateStr) {
+                    return true;
+                }
+            }
+        }
+
+        $holidayDates = $settings->getHolidayDates();
+        if ($holidayDates) {
+            foreach ($holidayDates as $period) {
+                $start = $period['start'] ?? '';
+                $end = $period['end'] ?? '';
+
+                if ($period['recurring'] ?? false) {
+                    $startMd = substr($start, 5);
+                    $endMd = substr($end, 5);
+                    $dateMd = $date->format('m-d');
+
+                    if ($dateMd >= $startMd && $dateMd <= $endMd) {
+                        return true;
+                    }
+                } elseif ($dateStr >= $start && $dateStr <= $end) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function findNextFreeSlot(\DateTime $date, array $businessHours, array $bookedSlots, int $durationMinutes): array

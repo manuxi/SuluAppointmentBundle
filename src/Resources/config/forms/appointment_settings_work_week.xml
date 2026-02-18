@@ -6,45 +6,55 @@
     <key>appointment_settings_work_week</key>
 
     <properties>
-        <section name="calendar-week">
+        <section name="workWeek">
             <meta>
-                <title>sulu_appointment.settings.calendar_week</title>
+                <title lang="de">Arbeitswoche</title>
+                <title lang="en">Work Week</title>
             </meta>
             <properties>
-                <property name="mondayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.monday</title></meta></property>
-                <property name="mondayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="mondayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="mondayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+                <property name="businessHours" type="business_hours" colspan="12">
+                    <meta>
+                        <title lang="de">Arbeitszeiten</title>
+                        <title lang="en">Business Hours</title>
+                    </meta>
+                    <params>
+                        <param name="default_break" value="true"/>
+                        <param name="apply_to_all_button" value="true"/>
+                    </params>
+                </property>
+            </properties>
+        </section>
 
-                <property name="tuesdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.tuesday</title></meta></property>
-                <property name="tuesdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="tuesdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="tuesdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <section name="publicHolidays">
+            <meta>
+                <title lang="de">Feiertage</title>
+                <title lang="en">Public Holidays</title>
+            </meta>
+            <properties>
+                <property name="publicHolidays" type="public_holidays" colspan="12">
+                    <meta>
+                        <title lang="de">Gesetzliche Feiertage</title>
+                        <title lang="en">Public Holidays</title>
+                    </meta>
+                    <params>
+                        <param name="default_country" value="DE"/>
+                    </params>
+                </property>
+            </properties>
+        </section>
 
-                <property name="wednesdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.wednesday</title></meta></property>
-                <property name="wednesdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="wednesdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="wednesdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-
-                <property name="thursdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.thursday</title></meta></property>
-                <property name="thursdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="thursdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="thursdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-
-                <property name="fridayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.friday</title></meta></property>
-                <property name="fridayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="fridayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="fridayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-
-                <property name="saturdayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.saturday</title></meta></property>
-                <property name="saturdayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="saturdayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="saturdayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-
-                <property name="sundayMorningStart" type="time" colspan="3"><meta><title>sulu_appointment.weekday.sunday</title></meta></property>
-                <property name="sundayMorningEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
-                <property name="sundayAfternoonStart" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_start</title></meta></property>
-                <property name="sundayAfternoonEnd" type="time" colspan="3"><meta><title>sulu_appointment.settings.week_time_end</title></meta></property>
+        <section name="companyHolidays">
+            <meta>
+                <title lang="de">Betriebsferien</title>
+                <title lang="en">Company Holidays</title>
+            </meta>
+            <properties>
+                <property name="holidayDates" type="holiday_dates" colspan="12">
+                    <meta>
+                        <title lang="de">Betriebsferien</title>
+                        <title lang="en">Company Holidays</title>
+                    </meta>
+                </property>
             </properties>
         </section>
     </properties>

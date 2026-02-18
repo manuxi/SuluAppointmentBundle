@@ -56,80 +56,9 @@
             </options>
         </field>
 
-        <field name="mondayMorningStart" type="string" nullable="true" column="monday_morning_start">
-            <options><option name="default">08:00</option></options>
-        </field>
-        <field name="mondayMorningEnd" type="string" nullable="true" column="monday_morning_end">
-            <options><option name="default">12:00</option></options>
-        </field>
-        <field name="mondayAfternoonStart" type="string" nullable="true" column="monday_afternoon_start">
-            <options><option name="default">13:00</option></options>
-        </field>
-        <field name="mondayAfternoonEnd" type="string" nullable="true" column="monday_afternoon_end">
-            <options><option name="default">17:00</option></options>
-        </field>
-
-        <field name="tuesdayMorningStart" type="string" nullable="true" column="tuesday_morning_start">
-            <options><option name="default">08:00</option></options>
-        </field>
-        <field name="tuesdayMorningEnd" type="string" nullable="true" column="tuesday_morning_end">
-            <options><option name="default">12:00</option></options>
-        </field>
-        <field name="tuesdayAfternoonStart" type="string" nullable="true" column="tuesday_afternoon_start">
-            <options><option name="default">13:00</option></options>
-        </field>
-        <field name="tuesdayAfternoonEnd" type="string" nullable="true" column="tuesday_afternoon_end">
-            <options><option name="default">17:00</option></options>
-        </field>
-
-        <field name="wednesdayMorningStart" type="string" nullable="true" column="wednesday_morning_start">
-            <options><option name="default">08:00</option></options>
-        </field>
-        <field name="wednesdayMorningEnd" type="string" nullable="true" column="wednesday_morning_end">
-            <options><option name="default">12:00</option></options>
-        </field>
-        <field name="wednesdayAfternoonStart" type="string" nullable="true" column="wednesday_afternoon_start">
-            <options><option name="default">13:00</option></options>
-        </field>
-        <field name="wednesdayAfternoonEnd" type="string" nullable="true" column="wednesday_afternoon_end">
-            <options><option name="default">17:00</option></options>
-        </field>
-
-        <field name="thursdayMorningStart" type="string" nullable="true" column="thursday_morning_start">
-            <options><option name="default">08:00</option></options>
-        </field>
-        <field name="thursdayMorningEnd" type="string" nullable="true" column="thursday_morning_end">
-            <options><option name="default">12:00</option></options>
-        </field>
-        <field name="thursdayAfternoonStart" type="string" nullable="true" column="thursday_afternoon_start">
-            <options><option name="default">13:00</option></options>
-        </field>
-        <field name="thursdayAfternoonEnd" type="string" nullable="true" column="thursday_afternoon_end">
-            <options><option name="default">17:00</option></options>
-        </field>
-
-        <field name="fridayMorningStart" type="string" nullable="true" column="friday_morning_start">
-            <options><option name="default">08:00</option></options>
-        </field>
-        <field name="fridayMorningEnd" type="string" nullable="true" column="friday_morning_end">
-            <options><option name="default">12:00</option></options>
-        </field>
-        <field name="fridayAfternoonStart" type="string" nullable="true" column="friday_afternoon_start">
-            <options><option name="default">13:00</option></options>
-        </field>
-        <field name="fridayAfternoonEnd" type="string" nullable="true" column="friday_afternoon_end">
-            <options><option name="default">17:00</option></options>
-        </field>
-
-        <field name="saturdayMorningStart" type="string" nullable="true" column="saturday_morning_start"/>
-        <field name="saturdayMorningEnd" type="string" nullable="true" column="saturday_morning_end"/>
-        <field name="saturdayAfternoonStart" type="string" nullable="true" column="saturday_afternoon_start"/>
-        <field name="saturdayAfternoonEnd" type="string" nullable="true" column="saturday_afternoon_end"/>
-
-        <field name="sundayMorningStart" type="string" nullable="true" column="sunday_morning_start"/>
-        <field name="sundayMorningEnd" type="string" nullable="true" column="sunday_morning_end"/>
-        <field name="sundayAfternoonStart" type="string" nullable="true" column="sunday_afternoon_start"/>
-        <field name="sundayAfternoonEnd" type="string" nullable="true" column="sunday_afternoon_end"/>
+        <field name="businessHours" type="json" nullable="true" column="business_hours"/>
+        <field name="publicHolidays" type="json" nullable="true" column="public_holidays"/>
+        <field name="holidayDates" type="json" nullable="true" column="holiday_dates"/>
 
         <field name="eventDisplay" type="string" nullable="true" column="event_display">
             <options>

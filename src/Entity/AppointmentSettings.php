@@ -30,47 +30,9 @@ class AppointmentSettings implements AuditableInterface
     private ?string $calendarWeekTimeStart = '00:00';
     private ?string $calendarWeekTimeEnd = '23:59';
 
-    // Daily Business Hours: Monday
-    private ?string $mondayMorningStart = '08:00';
-    private ?string $mondayMorningEnd = '12:00';
-    private ?string $mondayAfternoonStart = '13:00';
-    private ?string $mondayAfternoonEnd = '17:00';
-
-    // Tuesday
-    private ?string $tuesdayMorningStart = '08:00';
-    private ?string $tuesdayMorningEnd = '12:00';
-    private ?string $tuesdayAfternoonStart = '13:00';
-    private ?string $tuesdayAfternoonEnd = '17:00';
-
-    // Wednesday
-    private ?string $wednesdayMorningStart = '08:00';
-    private ?string $wednesdayMorningEnd = '12:00';
-    private ?string $wednesdayAfternoonStart = '13:00';
-    private ?string $wednesdayAfternoonEnd = '17:00';
-
-    // Thursday
-    private ?string $thursdayMorningStart = '08:00';
-    private ?string $thursdayMorningEnd = '12:00';
-    private ?string $thursdayAfternoonStart = '13:00';
-    private ?string $thursdayAfternoonEnd = '17:00';
-
-    // Friday
-    private ?string $fridayMorningStart = '08:00';
-    private ?string $fridayMorningEnd = '12:00';
-    private ?string $fridayAfternoonStart = '13:00';
-    private ?string $fridayAfternoonEnd = '17:00';
-
-    // Saturday
-    private ?string $saturdayMorningStart = null;
-    private ?string $saturdayMorningEnd = null;
-    private ?string $saturdayAfternoonStart = null;
-    private ?string $saturdayAfternoonEnd = null;
-
-    // Sunday
-    private ?string $sundayMorningStart = null;
-    private ?string $sundayMorningEnd = null;
-    private ?string $sundayAfternoonStart = null;
-    private ?string $sundayAfternoonEnd = null;
+    private ?array $businessHours = null;
+    private ?array $publicHolidays = null;
+    private ?array $holidayDates = null;
 
     // Visual Settings
     private ?string $eventDisplay = 'auto'; // 'auto' (dots) or 'block' (bars)
@@ -203,235 +165,38 @@ class AppointmentSettings implements AuditableInterface
     {
         $this->calendarSlotMaxTime = $time;
     }
-    public function getMondayMorningStart(): ?string
+
+    public function getBusinessHours(): ?array
     {
-        return $this->mondayMorningStart;
-    }
-    public function setMondayMorningStart(?string $time): void
-    {
-        $this->mondayMorningStart = $time;
-    }
-    public function getMondayMorningEnd(): ?string
-    {
-        return $this->mondayMorningEnd;
-    }
-    public function setMondayMorningEnd(?string $time): void
-    {
-        $this->mondayMorningEnd = $time;
-    }
-    public function getMondayAfternoonStart(): ?string
-    {
-        return $this->mondayAfternoonStart;
-    }
-    public function setMondayAfternoonStart(?string $time): void
-    {
-        $this->mondayAfternoonStart = $time;
-    }
-    public function getMondayAfternoonEnd(): ?string
-    {
-        return $this->mondayAfternoonEnd;
-    }
-    public function setMondayAfternoonEnd(?string $time): void
-    {
-        $this->mondayAfternoonEnd = $time;
+        return $this->businessHours;
     }
 
-    public function getTuesdayMorningStart(): ?string
+    public function setBusinessHours(?array $businessHours): self
     {
-        return $this->tuesdayMorningStart;
-    }
-    public function setTuesdayMorningStart(?string $time): void
-    {
-        $this->tuesdayMorningStart = $time;
-    }
-    public function getTuesdayMorningEnd(): ?string
-    {
-        return $this->tuesdayMorningEnd;
-    }
-    public function setTuesdayMorningEnd(?string $time): void
-    {
-        $this->tuesdayMorningEnd = $time;
-    }
-    public function getTuesdayAfternoonStart(): ?string
-    {
-        return $this->tuesdayAfternoonStart;
-    }
-    public function setTuesdayAfternoonStart(?string $time): void
-    {
-        $this->tuesdayAfternoonStart = $time;
-    }
-    public function getTuesdayAfternoonEnd(): ?string
-    {
-        return $this->tuesdayAfternoonEnd;
-    }
-    public function setTuesdayAfternoonEnd(?string $time): void
-    {
-        $this->tuesdayAfternoonEnd = $time;
+        $this->businessHours = $businessHours;
+        return $this;
     }
 
-    public function getWednesdayMorningStart(): ?string
+    public function getPublicHolidays(): ?array
     {
-        return $this->wednesdayMorningStart;
-    }
-    public function setWednesdayMorningStart(?string $time): void
-    {
-        $this->wednesdayMorningStart = $time;
-    }
-    public function getWednesdayMorningEnd(): ?string
-    {
-        return $this->wednesdayMorningEnd;
-    }
-    public function setWednesdayMorningEnd(?string $time): void
-    {
-        $this->wednesdayMorningEnd = $time;
-    }
-    public function getWednesdayAfternoonStart(): ?string
-    {
-        return $this->wednesdayAfternoonStart;
-    }
-    public function setWednesdayAfternoonStart(?string $time): void
-    {
-        $this->wednesdayAfternoonStart = $time;
-    }
-    public function getWednesdayAfternoonEnd(): ?string
-    {
-        return $this->wednesdayAfternoonEnd;
-    }
-    public function setWednesdayAfternoonEnd(?string $time): void
-    {
-        $this->wednesdayAfternoonEnd = $time;
+        return $this->publicHolidays;
     }
 
-    public function getThursdayMorningStart(): ?string
+    public function setPublicHolidays(?array $publicHolidays): self
     {
-        return $this->thursdayMorningStart;
-    }
-    public function setThursdayMorningStart(?string $time): void
-    {
-        $this->thursdayMorningStart = $time;
-    }
-    public function getThursdayMorningEnd(): ?string
-    {
-        return $this->thursdayMorningEnd;
-    }
-    public function setThursdayMorningEnd(?string $time): void
-    {
-        $this->thursdayMorningEnd = $time;
-    }
-    public function getThursdayAfternoonStart(): ?string
-    {
-        return $this->thursdayAfternoonStart;
-    }
-    public function setThursdayAfternoonStart(?string $time): void
-    {
-        $this->thursdayAfternoonStart = $time;
-    }
-    public function getThursdayAfternoonEnd(): ?string
-    {
-        return $this->thursdayAfternoonEnd;
-    }
-    public function setThursdayAfternoonEnd(?string $time): void
-    {
-        $this->thursdayAfternoonEnd = $time;
+        $this->publicHolidays = $publicHolidays;
+        return $this;
     }
 
-    public function getFridayMorningStart(): ?string
+    public function getHolidayDates(): ?array
     {
-        return $this->fridayMorningStart;
-    }
-    public function setFridayMorningStart(?string $time): void
-    {
-        $this->fridayMorningStart = $time;
-    }
-    public function getFridayMorningEnd(): ?string
-    {
-        return $this->fridayMorningEnd;
-    }
-    public function setFridayMorningEnd(?string $time): void
-    {
-        $this->fridayMorningEnd = $time;
-    }
-    public function getFridayAfternoonStart(): ?string
-    {
-        return $this->fridayAfternoonStart;
-    }
-    public function setFridayAfternoonStart(?string $time): void
-    {
-        $this->fridayAfternoonStart = $time;
-    }
-    public function getFridayAfternoonEnd(): ?string
-    {
-        return $this->fridayAfternoonEnd;
-    }
-    public function setFridayAfternoonEnd(?string $time): void
-    {
-        $this->fridayAfternoonEnd = $time;
+        return $this->holidayDates;
     }
 
-    public function getSaturdayMorningStart(): ?string
+    public function setHolidayDates(?array $holidayDates): self
     {
-        return $this->saturdayMorningStart;
-    }
-    public function setSaturdayMorningStart(?string $time): void
-    {
-        $this->saturdayMorningStart = $time;
-    }
-    public function getSaturdayMorningEnd(): ?string
-    {
-        return $this->saturdayMorningEnd;
-    }
-    public function setSaturdayMorningEnd(?string $time): void
-    {
-        $this->saturdayMorningEnd = $time;
-    }
-    public function getSaturdayAfternoonStart(): ?string
-    {
-        return $this->saturdayAfternoonStart;
-    }
-    public function setSaturdayAfternoonStart(?string $time): void
-    {
-        $this->saturdayAfternoonStart = $time;
-    }
-    public function getSaturdayAfternoonEnd(): ?string
-    {
-        return $this->saturdayAfternoonEnd;
-    }
-    public function setSaturdayAfternoonEnd(?string $time): void
-    {
-        $this->saturdayAfternoonEnd = $time;
-    }
-
-    public function getSundayMorningStart(): ?string
-    {
-        return $this->sundayMorningStart;
-    }
-    public function setSundayMorningStart(?string $time): void
-    {
-        $this->sundayMorningStart = $time;
-    }
-    public function getSundayMorningEnd(): ?string
-    {
-        return $this->sundayMorningEnd;
-    }
-    public function setSundayMorningEnd(?string $time): void
-    {
-        $this->sundayMorningEnd = $time;
-    }
-    public function getSundayAfternoonStart(): ?string
-    {
-        return $this->sundayAfternoonStart;
-    }
-    public function setSundayAfternoonStart(?string $time): void
-    {
-        $this->sundayAfternoonStart = $time;
-    }
-    public function getSundayAfternoonEnd(): ?string
-    {
-        return $this->sundayAfternoonEnd;
-    }
-    public function setSundayAfternoonEnd(?string $time): void
-    {
-        $this->sundayAfternoonEnd = $time;
+        $this->holidayDates = $holidayDates;
+        return $this;
     }
 
     public function getEventDisplay(): ?string
