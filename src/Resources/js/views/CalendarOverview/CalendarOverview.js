@@ -489,22 +489,33 @@ class CalendarOverview extends React.Component<ViewProps> {
                             meridiem: false,
                             hour12: false,
                         }}
-                        businessHours={[
-                            settings.mondayMorningStart ? { daysOfWeek: [1], startTime: settings.mondayMorningStart, endTime: settings.mondayMorningEnd } : null,
-                            settings.mondayAfternoonStart ? { daysOfWeek: [1], startTime: settings.mondayAfternoonStart, endTime: settings.mondayAfternoonEnd } : null,
-                            settings.tuesdayMorningStart ? { daysOfWeek: [2], startTime: settings.tuesdayMorningStart, endTime: settings.tuesdayMorningEnd } : null,
-                            settings.tuesdayAfternoonStart ? { daysOfWeek: [2], startTime: settings.tuesdayAfternoonStart, endTime: settings.tuesdayAfternoonEnd } : null,
-                            settings.wednesdayMorningStart ? { daysOfWeek: [3], startTime: settings.wednesdayMorningStart, endTime: settings.wednesdayMorningEnd } : null,
-                            settings.wednesdayAfternoonStart ? { daysOfWeek: [3], startTime: settings.wednesdayAfternoonStart, endTime: settings.wednesdayAfternoonEnd } : null,
-                            settings.thursdayMorningStart ? { daysOfWeek: [4], startTime: settings.thursdayMorningStart, endTime: settings.thursdayMorningEnd } : null,
-                            settings.thursdayAfternoonStart ? { daysOfWeek: [4], startTime: settings.thursdayAfternoonStart, endTime: settings.thursdayAfternoonEnd } : null,
-                            settings.fridayMorningStart ? { daysOfWeek: [5], startTime: settings.fridayMorningStart, endTime: settings.fridayMorningEnd } : null,
-                            settings.fridayAfternoonStart ? { daysOfWeek: [5], startTime: settings.fridayAfternoonStart, endTime: settings.fridayAfternoonEnd } : null,
-                            settings.saturdayMorningStart ? { daysOfWeek: [6], startTime: settings.saturdayMorningStart, endTime: settings.saturdayMorningEnd } : null,
-                            settings.saturdayAfternoonStart ? { daysOfWeek: [6], startTime: settings.saturdayAfternoonStart, endTime: settings.saturdayAfternoonEnd } : null,
-                            settings.sundayMorningStart ? { daysOfWeek: [0], startTime: settings.sundayMorningStart, endTime: settings.sundayMorningEnd } : null,
-                            settings.sundayAfternoonStart ? { daysOfWeek: [0], startTime: settings.sundayAfternoonStart, endTime: settings.sundayAfternoonEnd } : null,
-                        ].filter(Boolean)}
+                        businessHours={(() => {
+                            const bh = settings.businessHours;
+                            if (!bh) return [];
+
+                            const dayMap = {
+                                monday: 1, tuesday: 2, wednesday: 3, thursday: 4,
+                                friday: 5, saturday: 6, sunday: 0
+                            };
+
+                            const result = [];
+                            Object.entries(dayMap).forEach(([dayKey, dayOfWeek]) => {
+                                const dayConfig = bh[dayKey];
+                                if (dayConfig && dayConfig.enabled && dayConfig.slots) {
+                                    dayConfig.slots.forEach(slot => {
+                                        if (slot.start && slot.end) {
+                                            result.push({
+                                                daysOfWeek: [dayOfWeek],
+                                                startTime: slot.start,
+                                                endTime: slot.end,
+                                            });
+                                        }
+                                    });
+                                }
+                            });
+
+                            return result;
+                        })()}
                     />
                     {this.tooltipData && (
                         <AppointmentTooltip
