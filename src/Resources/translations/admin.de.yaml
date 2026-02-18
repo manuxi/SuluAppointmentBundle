@@ -21,6 +21,9 @@ sulu_appointment:
     notes: "Notizen"
     notes_info: "Allgemeine Notizen"
     active: "Aktiv"
+    actions: "Aktionen"
+    all_appointments: "Alle Termine"
+    open_appointments: "Offene Termine"
 
     status:
         label: "Status"

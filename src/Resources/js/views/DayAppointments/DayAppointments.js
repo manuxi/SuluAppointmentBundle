@@ -265,7 +265,7 @@ export default withToolbar(DayAppointments, function () {
 
     items.push({
         icon: this.showCompleted.get() ? 'su-eye' : 'su-hide',
-        label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine',
+        label: this.showCompleted.get() ? translate('sulu_appointment.all_appointments') : translate('sulu_appointment.open_appointments'),
         onClick: action(() => {
             const newValue = !this.showCompleted.get();
             this.showCompleted.set(newValue);
@@ -279,7 +279,7 @@ export default withToolbar(DayAppointments, function () {
         icon: 'su-cog',
         label: (
             <React.Fragment>
-                {'Aktionen'}
+                {translate('sulu_appointment.actions')}
                 &nbsp;
                 <Icon name="su-angle-down" />
             </React.Fragment>

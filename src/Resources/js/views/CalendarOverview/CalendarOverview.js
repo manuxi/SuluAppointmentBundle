@@ -568,7 +568,7 @@ export default withToolbar(ObservedCalendarOverview, function () {
             {
                 type: 'button',
                 icon: this.showCompleted.get() ? 'su-eye' : 'su-hide',
-                label: this.showCompleted.get() ? 'Alle Termine' : 'Offene Termine',
+                label: this.showCompleted.get() ? translate('sulu_appointment.all_appointments') : translate('sulu_appointment.open_appointments'),
                 showText: true,
                 onClick: action(() => {
                     const newValue = !this.showCompleted.get();

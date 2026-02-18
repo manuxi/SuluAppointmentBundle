@@ -12,6 +12,7 @@ sulu_appointment:
     appointments_for: "Appointments for"
     today_list: "Show today"
     mark_arrived: "Mark as Arrived"
+    mark_completed: "Mark as Completed"
     start_time: "Time (Start)"
     end_time: "Time (End)"
     arrived_at: "Arrival Time"
@@ -20,6 +21,9 @@ sulu_appointment:
     notes: "Notes"
     notes_info: "Common Notes"
     active: "active"
+    actions: "Actions"
+    all_appointments: "All appointments"
+    open_appointments: "Open appointments"
 
     status:
         label: "Status"
