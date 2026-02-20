@@ -65,8 +65,10 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
 
     const containerWidth = containerRef && containerRef.current ? containerRef.current.offsetWidth : window.innerWidth;
     const containerHeight = containerRef && containerRef.current ? containerRef.current.offsetHeight : window.innerHeight;
-    const ttWidth = 320;
-    const ttHeight = 200;
+    /*const ttWidth = 320;
+    const ttHeight = 200;*/
+    const ttWidth = 360;
+    const ttHeight = 220;
 
     let left = (anchor.x - offsetX) + 16;
     let top = (anchor.y - offsetY) + 16;

@@ -5,6 +5,7 @@ namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 use Doctrine\ORM\EntityManagerInterface;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
+use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,7 +16,8 @@ class ResourceController
 {
     public function __construct(
         private EntityManagerInterface $em,
-        private SecurityCheckerInterface $securityChecker
+        private SecurityCheckerInterface $securityChecker,
+        private MediaManagerInterface $mediaManager,
     ) {
     }
 
@@ -124,13 +126,33 @@ class ResourceController
 
     private function serializeResource(Resource $resource): array
     {
+        $icon = $resource->getIcon();
+        $display = $icon
+            ? $icon . ' ' . $resource->getTitle()
+            : $resource->getTitle();
+
+        $imageData = null;
+        $thumbnails = null;
+        if ($resource->getImage()) {
+            $mediaId = $resource->getImage()->getId();
+            $imageData = ['id' => $mediaId];
+            try {
+                $apiMedia = $this->mediaManager->getById($mediaId, 'en');
+                $thumbnails = $apiMedia->getThumbnails();
+            } catch (\Exception $e) {
+                // Ignore missing media
+            }
+        }
+
         return [
             'id' => $resource->getId(),
             'title' => $resource->getTitle(),
+            'display' => $display,
             'type' => $resource->getType(),
             'color' => $resource->getColor(),
-            'icon' => $resource->getIcon(),
-            'image' => $resource->getImageData(),
+            'icon' => $icon,
+            'image' => $imageData,
+            'thumbnails' => $thumbnails,
             'description' => $resource->getDescription(),
             'active' => $resource->isActive(),
             'isDefault' => $resource->isDefault(),
@@ -188,7 +210,7 @@ class ResourceController
             return;
         }
 
-        $media = $this->em->getRepository(MediaInterface::class)->find($mediaId);
+        $media = $this->em->getReference(MediaInterface::class, $mediaId);
         $resource->setImage($media);
     }
 

@@ -62,6 +62,7 @@ services:
         arguments:
             - '@doctrine.orm.entity_manager'
             - '@sulu_security.security_checker'
+            - '@sulu_media.media_manager'
         public: true
         tags:
             - { name: controller.service_arguments }

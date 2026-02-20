@@ -8,9 +8,25 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Appointment</entity-name>
         </property>
 
+        <property name="publishedState" visibility="always" translation="sulu_admin.publish_state_indicator">
+            <field-name>publishedState</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <transformer type="publish_state_indicator"/>
+        </property>
+
         <property name="title" visibility="always" searchability="yes" translation="sulu_appointment.title">
             <field-name>title</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="status" visibility="always" translation="sulu_appointment.status.label">
+            <field-name>status</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <transformer type="type_color">
+                <params>
+                    <param name="show_name" value="true"/>
+                </params>
+            </transformer>
         </property>
 
         <property name="start" visibility="no" type="datetime" translation="sulu_appointment.start">
@@ -58,20 +74,5 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
-        <property name="status" visibility="always" translation="sulu_appointment.status.label">
-            <field-name>status</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
-            <transformer type="type_color">
-                <params>
-                    <param name="show_name" value="true"/>
-                </params>
-            </transformer>
-        </property>
-
-        <property name="publishedState" visibility="yes" translation="sulu_admin.publish_state_indicator">
-            <field-name>publishedState</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
-            <transformer type="publish_state_indicator"/>
-        </property>
     </properties>
 </list>

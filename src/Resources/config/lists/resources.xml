@@ -8,12 +8,23 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
 
-        <property name="icon" visibility="yes" translation="sulu_appointment.icon">
-            <field-name>icon</field-name>
+        <property name="active" visibility="yes" type="bool" translation="sulu_appointment.active">
+            <field-name>active</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
 
-        <property name="title" visibility="always" searchability="yes" translation="sulu_admin.title">
+        <property name="thumbnails" visibility="no" translation="sulu_appointment.image">
+            <field-name>thumbnails</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+            <transformer type="thumbnails"/>
+        </property>
+
+        <property name="display" visibility="always" searchability="yes" translation="sulu_admin.name">
+            <field-name>display</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+
+        <property name="title" visibility="never" searchability="no" translation="sulu_admin.title">
             <field-name>title</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
@@ -36,11 +47,6 @@
 
         <property name="isDefault" visibility="yes" type="bool" translation="sulu_appointment.is_default">
             <field-name>isDefault</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
-        </property>
-
-        <property name="active" visibility="yes" type="bool" translation="sulu_appointment.active">
-            <field-name>active</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
 

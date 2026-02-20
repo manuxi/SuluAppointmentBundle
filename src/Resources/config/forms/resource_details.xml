@@ -6,7 +6,7 @@
     <key>resource_details</key>
 
     <properties>
-        <section name="header_container" colspan="12">
+        <section name="resource_main" colspan="12">
             <meta>
                 <title lang="de">Ressource</title>
                 <title lang="en">Resource</title>
@@ -17,7 +17,7 @@
                         <property name="image" type="single_media_upload" colspan="12">
                             <params>
                                 <param name="empty_icon" value="su-image"/>
-                                <param name="image_size" value="sulu-100x100"/>
+                                <param name="image_size" value="sulu-400x400"/>
                                 <param
                                         name="collection_id"
                                         type="expression"
@@ -45,7 +45,7 @@
                             </meta>
                         </property>
 
-                        <property name="color" type="color" mandatory="true" colspan="3">
+                        <property name="color" type="color" mandatory="true" colspan="4">
                             <meta>
                                 <title>sulu_appointment.color</title>
                             </meta>
@@ -54,17 +54,14 @@
                             </params>
                         </property>
 
-                        <property name="icon" type="text_line" colspan="2">
+                        <property name="icon" type="text_line" colspan="4">
                             <meta>
                                 <title>sulu_appointment.icon</title>
                                 <info_text>sulu_appointment.icon_info</info_text>
                             </meta>
-                            <params>
-                                <param name="max_characters" value="2"/>
-                            </params>
                         </property>
 
-                        <property name="active" type="checkbox" colspan="3">
+                        <property name="active" type="checkbox" colspan="4">
                             <meta>
                                 <title>sulu_appointment.active</title>
                             </meta>
@@ -74,7 +71,7 @@
                             </params>
                         </property>
 
-                        <property name="isDefault" type="checkbox" colspan="12">
+                        <property name="isDefault" type="checkbox" colspan="4">
                             <meta>
                                 <title>sulu_appointment.is_default</title>
                                 <info_text>sulu_appointment.is_default_info</info_text>
