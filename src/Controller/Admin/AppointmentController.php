@@ -356,6 +356,15 @@ class AppointmentController implements CollisionCheckInterface
 
         $resource = $content->getAppointmentResource();
 
+        $resourceIcon = $resource ? $resource->getIcon() : null;
+        $resourceName = $resource ? $resource->getTitle() : null;
+        $resourceDisplay = null;
+        if ($resourceName) {
+            $resourceDisplay = $resourceIcon
+                ? $resourceIcon . ' ' . $resourceName
+                : $resourceName;
+        }
+
         return [
             'id' => $appointment->getId(),
             'title' => $content->getTitle(),
@@ -375,7 +384,9 @@ class AppointmentController implements CollisionCheckInterface
             'resource' => $content->getResourceId(),
             'resourceId' => $content->getResourceId(),
             'resourceType' => $resource ? $resource->getType() : null,
-            'resourceName' => $resource ? $resource->getTitle() : null,
+            'resourceName' => $resourceName,
+            'resourceIcon' => $resourceIcon,
+            'resourceDisplay' => $resourceDisplay,
             'resourceColor' => $resource ? $resource->getColor() : null,
             'publishedState' => $isPublished,
             'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,

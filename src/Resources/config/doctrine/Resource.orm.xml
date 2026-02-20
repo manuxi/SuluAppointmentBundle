@@ -22,6 +22,12 @@
                 <option name="default">#3788d8</option>
             </options>
         </field>
+        <field name="icon" type="string" length="16" nullable="true" column="icon"/>
+
+        <many-to-one field="image" target-entity="Sulu\Bundle\MediaBundle\Entity\MediaInterface">
+            <join-column name="image_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>
+        </many-to-one>
+
         <field name="description" type="text" nullable="true" column="description"/>
         <field name="active" type="boolean" nullable="false" column="active">
             <options>

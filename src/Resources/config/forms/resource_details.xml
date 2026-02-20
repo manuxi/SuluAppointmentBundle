@@ -6,55 +6,85 @@
     <key>resource_details</key>
 
     <properties>
-        <section name="resource_main">
+        <section name="header_container" colspan="12">
             <meta>
                 <title lang="de">Ressource</title>
                 <title lang="en">Resource</title>
             </meta>
             <properties>
-                <property name="title" type="text_line" mandatory="true" colspan="12">
-                    <meta>
-                        <title>sulu_admin.title</title>
-                    </meta>
-                    <params>
-                        <param name="headline" value="true"/>
-                    </params>
-                </property>
+                <section name="image_section" colspan="3">
+                    <properties>
+                        <property name="image" type="single_media_upload" colspan="12">
+                            <params>
+                                <param name="empty_icon" value="su-image"/>
+                                <param name="image_size" value="sulu-100x100"/>
+                                <param
+                                        name="collection_id"
+                                        type="expression"
+                                        value="service('sulu_media.system_collections.manager').getSystemCollection('sulu_appointment.resources')"
+                                />
+                            </params>
+                        </property>
+                    </properties>
+                </section>
 
-                <property name="type" type="single_select" mandatory="true" colspan="3">
-                    <meta>
-                        <title>sulu_appointment.resource_type.label</title>
-                    </meta>
-                </property>
+                <section name="content_section" colspan="9">
+                    <properties>
+                        <property name="title" type="text_line" mandatory="true" colspan="12">
+                            <meta>
+                                <title>sulu_admin.title</title>
+                            </meta>
+                            <params>
+                                <param name="headline" value="true"/>
+                            </params>
+                        </property>
 
-                <property name="color" type="color" mandatory="true" colspan="3">
-                    <meta>
-                        <title>sulu_appointment.color</title>
-                    </meta>
-                    <params>
-                        <param name="default_value" value="#3788d8"/>
-                    </params>
-                </property>
+                        <property name="type" type="single_select" mandatory="true" colspan="4">
+                            <meta>
+                                <title>sulu_appointment.resource_type.label</title>
+                            </meta>
+                        </property>
 
-                <property name="active" type="checkbox" colspan="3">
-                    <meta>
-                        <title>sulu_appointment.active</title>
-                    </meta>
-                    <params>
-                        <param name="type" value="toggler"/>
-                        <param name="default_value" value="true"/>
-                    </params>
-                </property>
+                        <property name="color" type="color" mandatory="true" colspan="3">
+                            <meta>
+                                <title>sulu_appointment.color</title>
+                            </meta>
+                            <params>
+                                <param name="default_value" value="#3788d8"/>
+                            </params>
+                        </property>
 
-                <property name="isDefault" type="checkbox" colspan="3">
-                    <meta>
-                        <title>sulu_appointment.is_default</title>
-                        <info_text>sulu_appointment.is_default_info</info_text>
-                    </meta>
-                    <params>
-                        <param name="type" value="toggler"/>
-                    </params>
-                </property>
+                        <property name="icon" type="text_line" colspan="2">
+                            <meta>
+                                <title>sulu_appointment.icon</title>
+                                <info_text>sulu_appointment.icon_info</info_text>
+                            </meta>
+                            <params>
+                                <param name="max_characters" value="2"/>
+                            </params>
+                        </property>
+
+                        <property name="active" type="checkbox" colspan="3">
+                            <meta>
+                                <title>sulu_appointment.active</title>
+                            </meta>
+                            <params>
+                                <param name="type" value="toggler"/>
+                                <param name="default_value" value="true"/>
+                            </params>
+                        </property>
+
+                        <property name="isDefault" type="checkbox" colspan="12">
+                            <meta>
+                                <title>sulu_appointment.is_default</title>
+                                <info_text>sulu_appointment.is_default_info</info_text>
+                            </meta>
+                            <params>
+                                <param name="type" value="toggler"/>
+                            </params>
+                        </property>
+                    </properties>
+                </section>
             </properties>
         </section>
 

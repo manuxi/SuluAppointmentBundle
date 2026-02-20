@@ -4,6 +4,7 @@ namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -128,6 +129,8 @@ class ResourceController
             'title' => $resource->getTitle(),
             'type' => $resource->getType(),
             'color' => $resource->getColor(),
+            'icon' => $resource->getIcon(),
+            'image' => $resource->getImageData(),
             'description' => $resource->getDescription(),
             'active' => $resource->isActive(),
             'isDefault' => $resource->isDefault(),
@@ -136,17 +139,89 @@ class ResourceController
 
     private function mapDataToResource(Resource $resource, array $data): void
     {
-        if (array_key_exists('title', $data))
+        if (array_key_exists('title', $data)) {
             $resource->setTitle($data['title']);
-        if (array_key_exists('type', $data))
+        }
+        if (array_key_exists('type', $data)) {
             $resource->setType($data['type']);
-        if (array_key_exists('color', $data))
+        }
+        if (array_key_exists('color', $data)) {
             $resource->setColor($data['color']);
-        if (array_key_exists('description', $data))
+        }
+        if (array_key_exists('icon', $data)) {
+            $icon = $data['icon'];
+            if ($icon !== null && $icon !== '') {
+                $icon = $this->sanitizeEmoji($icon);
+            }
+            $resource->setIcon($icon ?: null);
+        }
+        if (array_key_exists('image', $data)) {
+            $this->handleImage($resource, $data['image']);
+        }
+        if (array_key_exists('description', $data)) {
             $resource->setDescription($data['description']);
-        if (array_key_exists('active', $data))
-            $resource->setActive((bool)$data['active']);
-        if (array_key_exists('isDefault', $data))
-            $resource->setIsDefault((bool)$data['isDefault']);
+        }
+        if (array_key_exists('active', $data)) {
+            $resource->setActive((bool) $data['active']);
+        }
+        if (array_key_exists('isDefault', $data)) {
+            $resource->setIsDefault((bool) $data['isDefault']);
+        }
+    }
+
+    private function handleImage(Resource $resource, mixed $imageData): void
+    {
+        if (empty($imageData)) {
+            $resource->setImage(null);
+            return;
+        }
+
+        $mediaId = null;
+        if (is_array($imageData) && isset($imageData['id'])) {
+            $mediaId = (int) $imageData['id'];
+        } elseif (is_numeric($imageData)) {
+            $mediaId = (int) $imageData;
+        }
+
+        if (!$mediaId) {
+            $resource->setImage(null);
+            return;
+        }
+
+        $media = $this->em->getRepository(MediaInterface::class)->find($mediaId);
+        $resource->setImage($media);
+    }
+
+    /**
+     * Strip non-emoji characters, keep only the first emoji.
+     */
+    private function sanitizeEmoji(string $input): string
+    {
+        $input = trim($input);
+
+        if ($input === '') {
+            return '';
+        }
+
+        $emojiPattern = '/[\x{1F600}-\x{1F64F}' . // Emoticons
+            '\x{1F300}-\x{1F5FF}' .  // Misc Symbols and Pictographs
+            '\x{1F680}-\x{1F6FF}' .  // Transport and Map
+            '\x{1F1E0}-\x{1F1FF}' .  // Flags
+            '\x{2600}-\x{26FF}' .    // Misc symbols
+            '\x{2700}-\x{27BF}' .    // Dingbats
+            '\x{FE00}-\x{FE0F}' .    // Variation Selectors
+            '\x{1F900}-\x{1F9FF}' .  // Supplemental Symbols
+            '\x{1FA00}-\x{1FA6F}' .  // Chess Symbols
+            '\x{1FA70}-\x{1FAFF}' .  // Symbols Extended-A
+            '\x{200D}' .             // ZWJ
+            '\x{20E3}' .             // Combining Enclosing Keycap
+            '\x{E0020}-\x{E007F}' .  // Tags
+            ']+/u';
+
+        if (preg_match($emojiPattern, $input, $matches)) {
+            return mb_substr($matches[0], 0, 10);
+        }
+
+        return '';
     }
 }

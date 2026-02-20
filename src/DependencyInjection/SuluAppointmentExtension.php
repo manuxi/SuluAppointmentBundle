@@ -47,6 +47,30 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
             );
         }
 
+        if ($container->hasExtension('sulu_media')) {
+            $container->prependExtensionConfig(
+                'sulu_media',
+                [
+                    'system_collections' => [
+                        'sulu_appointment' => [
+                            'meta_title' => [
+                                'de' => 'Termin-Medien',
+                                'en' => 'Appointment Media',
+                            ],
+                            'collections' => [
+                                'resources' => [
+                                    'meta_title' => [
+                                        'de' => 'Ressourcen',
+                                        'en' => 'Resources',
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ],
+                ]
+            );
+        }
+
         if ($container->hasExtension('sulu_admin')) {
             $container->prependExtensionConfig(
                 'sulu_admin',

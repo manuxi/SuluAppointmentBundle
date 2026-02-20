@@ -27,6 +27,9 @@ sulu_appointment:
     is_default: "Standard"
     is_default_info: "Diese Ressource wird bei neuen Terminen automatisch vorausgewählt. Es kann nur eine Standard-Ressource geben."
     resource_name: "Ressource"
+    icon: "Symbol"
+    icon_info: "Ein einzelnes Emoji als Icon (z.B. 👨‍⚕️, 🏠, 🔧). Nur Emojis werden akzeptiert."
+    image: "Bild"
 
     status:
         label: "Status"

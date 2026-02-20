@@ -96,6 +96,7 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
     let resourceName = null;
     let resourceType = null;
     let resourceColor = null;
+    let resourceIcon = null;
     const resourceId = event.extendedProps.resourceId;
     if (resourceId && resources) {
         const res = resources.find(r => r.id === resourceId);
@@ -103,6 +104,7 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
             resourceName = res.title;
             resourceType = res.type;
             resourceColor = res.color;
+            resourceIcon = res.icon;
         }
     }
 
@@ -129,7 +131,7 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
                 {resourceName && (
                     <div className={calendarOverviewStyles.tooltipRow}>
                         <span className={calendarOverviewStyles.tooltipIcon}>
-                            {resourceType === 'doctor' ? '👨‍⚕️' : resourceType === 'room' ? '🏠' : '🔧'}
+                            {resourceIcon || '🔧'}
                         </span>
                         <span>
                             {resourceName}

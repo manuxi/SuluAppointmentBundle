@@ -2,6 +2,8 @@
 
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
+use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
+
 class Resource
 {
     public const RESOURCE_KEY = 'appointment_resources';
@@ -15,6 +17,10 @@ class Resource
     private string $type = 'doctor';
 
     private string $color = '#3788d8';
+
+    private ?string $icon = null;
+
+    private ?MediaInterface $image = null;
 
     private ?string $description = null;
 
@@ -58,6 +64,37 @@ class Resource
     {
         $this->color = $color;
         return $this;
+    }
+
+    public function getIcon(): ?string
+    {
+        return $this->icon;
+    }
+
+    public function setIcon(?string $icon): self
+    {
+        $this->icon = $icon;
+        return $this;
+    }
+
+    public function getImage(): ?MediaInterface
+    {
+        return $this->image;
+    }
+
+    public function setImage(?MediaInterface $image): self
+    {
+        $this->image = $image;
+        return $this;
+    }
+
+    public function getImageData(): ?array
+    {
+        if (!$this->image) {
+            return null;
+        }
+
+        return ['id' => $this->image->getId()];
     }
 
     public function getDescription(): ?string

@@ -33,12 +33,12 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
-        <property name="resourceName" visibility="yes" translation="sulu_appointment.resource_name">
-            <field-name>resourceName</field-name>
+        <property name="resourceDisplay" visibility="yes" translation="sulu_appointment.resource_name">
+            <field-name>resourceDisplay</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
-        <property name="resourceType" visibility="yes" translation="sulu_appointment.resource_type.label">
+        <property name="resourceType" visibility="no" translation="sulu_appointment.resource_type.label">
             <field-name>resourceType</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
             <transformer type="translation">

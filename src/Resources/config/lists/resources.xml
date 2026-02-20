@@ -8,6 +8,11 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
 
+        <property name="icon" visibility="yes" translation="sulu_appointment.icon">
+            <field-name>icon</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+
         <property name="title" visibility="always" searchability="yes" translation="sulu_admin.title">
             <field-name>title</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
