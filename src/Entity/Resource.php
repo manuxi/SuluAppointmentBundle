@@ -20,6 +20,8 @@ class Resource
 
     private bool $active = true;
 
+    private bool $isDefault = false;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -77,6 +79,17 @@ class Resource
     public function setActive(bool $active): self
     {
         $this->active = $active;
+        return $this;
+    }
+
+    public function isDefault(): bool
+    {
+        return $this->isDefault;
+    }
+
+    public function setIsDefault(bool $isDefault): self
+    {
+        $this->isDefault = $isDefault;
         return $this;
     }
 }

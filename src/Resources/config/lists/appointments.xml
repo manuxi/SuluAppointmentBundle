@@ -33,6 +33,21 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
+        <property name="resourceName" visibility="yes" translation="sulu_appointment.resource_name">
+            <field-name>resourceName</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        </property>
+
+        <property name="resourceType" visibility="yes" translation="sulu_appointment.resource_type.label">
+            <field-name>resourceType</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <transformer type="translation">
+                <params>
+                    <param name="prefix" value="sulu_appointment.resource_type."/>
+                </params>
+            </transformer>
+        </property>
+
         <property name="arrivedAtTime" visibility="always" translation="sulu_appointment.arrived_at_time">
             <field-name>arrivedAtTime</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
@@ -51,6 +66,12 @@
                     <param name="show_name" value="true"/>
                 </params>
             </transformer>
+        </property>
+
+        <property name="publishedState" visibility="yes" translation="sulu_admin.publish_state_indicator">
+            <field-name>publishedState</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <transformer type="publish_state_indicator"/>
         </property>
     </properties>
 </list>

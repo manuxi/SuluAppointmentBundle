@@ -57,6 +57,10 @@ class ResourceController
         $resource = new Resource();
         $this->mapDataToResource($resource, $data);
 
+        if ($resource->isDefault()) {
+            $this->clearOtherDefaults(null);
+        }
+
         $this->em->persist($resource);
         $this->em->flush();
 
@@ -76,6 +80,10 @@ class ResourceController
 
         $data = json_decode($request->getContent(), true);
         $this->mapDataToResource($resource, $data);
+
+        if ($resource->isDefault()) {
+            $this->clearOtherDefaults($resource->getId());
+        }
 
         $this->em->flush();
 
@@ -99,6 +107,20 @@ class ResourceController
         return new JsonResponse(null, 204);
     }
 
+    private function clearOtherDefaults(?int $excludeId): void
+    {
+        $qb = $this->em->createQueryBuilder()
+            ->update(Resource::class, 'r')
+            ->set('r.isDefault', ':false')
+            ->setParameter('false', false);
+
+        if ($excludeId) {
+            $qb->where('r.id != :id')->setParameter('id', $excludeId);
+        }
+
+        $qb->getQuery()->execute();
+    }
+
     private function serializeResource(Resource $resource): array
     {
         return [
@@ -108,6 +130,7 @@ class ResourceController
             'color' => $resource->getColor(),
             'description' => $resource->getDescription(),
             'active' => $resource->isActive(),
+            'isDefault' => $resource->isDefault(),
         ];
     }
 
@@ -123,5 +146,7 @@ class ResourceController
             $resource->setDescription($data['description']);
         if (array_key_exists('active', $data))
             $resource->setActive((bool)$data['active']);
+        if (array_key_exists('isDefault', $data))
+            $resource->setIsDefault((bool)$data['isDefault']);
     }
 }

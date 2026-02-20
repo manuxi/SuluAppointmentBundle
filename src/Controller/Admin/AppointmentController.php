@@ -2,35 +2,43 @@
 
 namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 
+use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
+use Exception;
+use Manuxi\SuluAdminExtrasBundle\Api\CollisionCheckInterface;
+use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentCreatedEvent;
+use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentModifiedEvent;
+use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentRemovedEvent;
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
 use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\AppointmentSettings;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Manuxi\SuluAppointmentBundle\Exception\AppointmentCollisionException;
+use Manuxi\SuluAppointmentBundle\Exception\StartAfterEndException;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect;
+use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
+use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentCreatedEvent;
-use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentModifiedEvent;
-use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentRemovedEvent;
-use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
-use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 
 #[Route('/admin/api')]
-class AppointmentController
+class AppointmentController implements CollisionCheckInterface
 {
     public function __construct(
-        private AppointmentRepository $repository,
-        private SecurityCheckerInterface $securityChecker,
-        private EntityManagerInterface $em,
-        private AppointmentStatusSelect $statusSelect,
+        private AppointmentRepository         $repository,
+        private SecurityCheckerInterface      $securityChecker,
+        private EntityManagerInterface        $em,
+        private AppointmentStatusSelect       $statusSelect,
         private DomainEventCollectorInterface $domainEventCollector,
-        private TrashManagerInterface $trashManager,
-    ) {
+        private TrashManagerInterface         $trashManager,
+    )
+    {
     }
 
     #[Route('/appointments/next-slot', name: 'sulu_appointment.get_next_slot', methods: ['GET'], priority: 10)]
@@ -40,18 +48,21 @@ class AppointmentController
 
         $dateParam = $request->query->get('date');
         $locale = $request->query->get('locale', 'de');
-        $slotDuration = (int) $request->query->get('duration', 15);
+        $slotDuration = (int)$request->query->get('duration', 15);
 
         if (!$dateParam) {
-            $date = new \DateTime();
+            $date = new DateTime();
         } else {
             $date = $this->hydrateDateTime($dateParam);
             if (!$date) {
-                $date = new \DateTime();
+                $date = new DateTime();
             }
         }
 
         $settings = $this->em->getRepository(AppointmentSettings::class)->findOneBy([]);
+
+        $defaultResource = $this->em->getRepository(Resource::class)->findOneBy(['isDefault' => true, 'active' => true]);
+        $defaultResourceId = $defaultResource ? $defaultResource->getId() : null;
 
         $dayOfWeek = strtolower($date->format('l'));
         $businessHours = $this->getBusinessHoursForDay($settings, $dayOfWeek);
@@ -61,6 +72,7 @@ class AppointmentController
                 'start' => $date->format('Y-m-d') . 'T09:00:00',
                 'end' => $date->format('Y-m-d') . 'T09:15:00',
                 'message' => 'No business hours configured for this day',
+                'defaultResource' => $defaultResourceId,
             ]);
         }
 
@@ -85,7 +97,136 @@ class AppointmentController
         return new JsonResponse([
             'start' => $nextSlot['start']->format('c'),
             'end' => $nextSlot['end']->format('c'),
+            'defaultResource' => $defaultResourceId,
         ]);
+    }
+
+    private function hydrateDateTime($value): ?DateTime
+    {
+        if (empty($value) || $value === 'undefined' || $value === 'null') {
+            return null;
+        }
+
+        if (is_array($value)) {
+            if (isset($value['date'])) {
+                $dateStr = $value['date'];
+                if (isset($value['time'])) {
+                    $dateStr = explode('T', $dateStr)[0] . ' ' . $value['time'];
+                }
+                $value = $dateStr;
+            } else {
+                return null;
+            }
+        }
+
+        try {
+            return new DateTime($value);
+        } catch (Exception $e) {
+            return null;
+        }
+    }
+
+    private function getBusinessHoursForDay(?AppointmentSettings $settings, string $dayOfWeek): array
+    {
+        $fallback = [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
+
+        if (!$settings) {
+            return $fallback;
+        }
+
+        $businessHours = $settings->getBusinessHours();
+        if (!$businessHours || !isset($businessHours[$dayOfWeek])) {
+            return $fallback;
+        }
+
+        $dayConfig = $businessHours[$dayOfWeek];
+
+        if (!($dayConfig['enabled'] ?? false)) {
+            return [];
+        }
+
+        return $dayConfig['slots'] ?? $fallback;
+    }
+
+    private function findBestContent(Appointment $appointment, string $locale): ?AppointmentDimensionContent
+    {
+        $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
+        if ($draft) {
+            return $draft;
+        }
+
+        return $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+    }
+
+    private function findContent(Appointment $appointment, string $locale, string $stage): ?AppointmentDimensionContent
+    {
+        return $appointment->getDimensionContents()->filter(function (AppointmentDimensionContent $c) use ($locale, $stage) {
+            return $c->getLocale() === $locale && $c->getStage() === $stage;
+        })->first() ?: null;
+    }
+
+    private function findNextFreeSlot(DateTime $date, array $businessHours, array $bookedSlots, int $durationMinutes): array
+    {
+        $now = new DateTime();
+        $isToday = $date->format('Y-m-d') === $now->format('Y-m-d');
+
+        foreach ($businessHours as $period) {
+            $periodStart = (clone $date)->setTime(
+                (int)explode(':', $period['start'])[0],
+                (int)explode(':', $period['start'])[1]
+            );
+            $periodEnd = (clone $date)->setTime(
+                (int)explode(':', $period['end'])[0],
+                (int)explode(':', $period['end'])[1]
+            );
+
+            $slotStart = clone $periodStart;
+
+            if ($isToday && $slotStart < $now) {
+                $minutes = (int)$now->format('i');
+                $roundedMinutes = (int)(ceil($minutes / 15) * 15);
+                if ($roundedMinutes >= 60) {
+                    $slotStart = (clone $now)->setTime((int)$now->format('H') + 1, 0, 0);
+                } else {
+                    $slotStart = (clone $now)->setTime((int)$now->format('H'), $roundedMinutes, 0);
+                }
+
+                if ($slotStart < $periodStart) {
+                    $slotStart = clone $periodStart;
+                }
+            }
+
+            while ($slotStart < $periodEnd) {
+                $slotEnd = (clone $slotStart)->modify("+{$durationMinutes} minutes");
+
+                if ($slotEnd > $periodEnd) {
+                    break;
+                }
+
+                $hasConflict = false;
+                foreach ($bookedSlots as $booked) {
+                    if ($slotStart < $booked['end'] && $slotEnd > $booked['start']) {
+                        $hasConflict = true;
+                        $slotStart = clone $booked['end'];
+                        break;
+                    }
+                }
+
+                if (!$hasConflict) {
+                    return ['start' => $slotStart, 'end' => $slotEnd];
+                }
+            }
+        }
+
+        $fallbackStart = (clone $date)->setTime(
+            (int)explode(':', $businessHours[0]['start'])[0],
+            (int)explode(':', $businessHours[0]['start'])[1]
+        );
+
+        return [
+            'start' => $fallbackStart,
+            'end' => (clone $fallbackStart)->modify("+{$durationMinutes} minutes"),
+        ];
     }
 
     #[Route('/appointments/defaults', name: 'sulu_appointment.get_defaults', methods: ['GET'], priority: 10)]
@@ -95,14 +236,14 @@ class AppointmentController
 
         $dateParam = $request->query->get('date');
         $locale = $request->query->get('locale', 'de');
-        $slotDuration = (int) $request->query->get('duration', 15);
+        $slotDuration = (int)$request->query->get('duration', 15);
 
         if (!$dateParam) {
-            $date = new \DateTime();
+            $date = new DateTime();
         } else {
             $date = $this->hydrateDateTime($dateParam);
             if (!$date) {
-                $date = new \DateTime();
+                $date = new DateTime();
             }
         }
 
@@ -111,11 +252,15 @@ class AppointmentController
         $dayOfWeek = strtolower($date->format('l'));
         $businessHours = $this->getBusinessHoursForDay($settings, $dayOfWeek);
 
+        $defaultResource = $this->em->getRepository(Resource::class)->findOneBy(['isDefault' => true, 'active' => true]);
+        $defaultResourceId = $defaultResource ? $defaultResource->getId() : null;
+
         if (empty($businessHours)) {
             $fallbackStart = (clone $date)->setTime(9, 0, 0);
             return new JsonResponse([
                 'start' => $fallbackStart->format('c'),
                 'end' => (clone $fallbackStart)->modify("+{$slotDuration} minutes")->format('c'),
+                'defaultResource' => $defaultResourceId,
             ]);
         }
 
@@ -140,6 +285,7 @@ class AppointmentController
         return new JsonResponse([
             'start' => $nextSlot['start']->format('c'),
             'end' => $nextSlot['end']->format('c'),
+            'defaultResource' => $defaultResourceId,
         ]);
     }
 
@@ -157,10 +303,10 @@ class AppointmentController
         } else {
             $start = ($request->query->has('start') && $s = $this->hydrateDateTime($request->query->get('start')))
                 ? $s
-                : new \DateTime('first day of this month');
+                : new DateTime('first day of this month');
             $end = ($request->query->has('end') && $e = $this->hydrateDateTime($request->query->get('end')))
                 ? $e
-                : new \DateTime('last day of this month');
+                : new DateTime('last day of this month');
         }
 
         $showCompleted = $request->query->getBoolean('showCompleted', false);
@@ -188,6 +334,73 @@ class AppointmentController
         ]);
     }
 
+    private function serializeContent(
+        Appointment $appointment,
+        ?AppointmentDimensionContent $content,
+        bool $forForm = false
+    ): array {
+        if (!$content) {
+            return ['id' => $appointment->getId()];
+        }
+
+        $rawStatus = $content->getStatus() ?? $this->statusSelect->getDefaultValue();
+
+        $isPublished = false;
+        $publishedDate = null;
+
+        $live = $this->findContent($appointment, $content->getLocale(), DimensionContentInterface::STAGE_LIVE);
+        if ($live) {
+            $isPublished = true;
+            $publishedDate = new \DateTime();
+        }
+
+        $resource = $content->getAppointmentResource();
+
+        return [
+            'id' => $appointment->getId(),
+            'title' => $content->getTitle(),
+            'description' => $content->getDescription(),
+            'notes' => $content->getNotes(),
+            'start' => $content->getStart() ? $content->getStart()->format(DATE_ATOM) : null,
+            'end' => $content->getEnd() ? $content->getEnd()->format(DATE_ATOM) : null,
+            'arrivedAt' => $content->getArrivedAt() ? $content->getArrivedAt()->format(DATE_ATOM) : null,
+            'startTime' => $content->getStart() ? $content->getStart()->format('H:i') : null,
+            'endTime' => $content->getEnd() ? $content->getEnd()->format('H:i') : null,
+            'arrivedAtTime' => $content->getArrivedAt() ? $content->getArrivedAt()->format('H:i') : null,
+            'waitingTime' => $this->computeWaitingTime($content),
+            'status' => $rawStatus,
+            'typeColor' => $this->statusSelect->getColor($rawStatus),
+            'typeName' => $this->statusSelect->getStatusName($rawStatus),
+            'typeRaw' => $rawStatus,
+            'resource' => $content->getResourceId(),
+            'resourceId' => $content->getResourceId(),
+            'resourceType' => $resource ? $resource->getType() : null,
+            'resourceName' => $resource ? $resource->getTitle() : null,
+            'resourceColor' => $resource ? $resource->getColor() : null,
+            'publishedState' => $isPublished,
+            'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
+        ];
+    }
+
+    private function computeWaitingTime(AppointmentDimensionContent $content): ?string
+    {
+        $arrivedAt = $content->getArrivedAt();
+        if (!$arrivedAt) {
+            return null;
+        }
+
+        $now = new DateTime();
+        $diff = $arrivedAt->diff($now);
+
+        $totalMinutes = ($diff->days * 24 * 60) + ($diff->h * 60) + $diff->i;
+
+        if ($totalMinutes < 60) {
+            return $totalMinutes . ' min';
+        }
+
+        return $diff->h . ' h ' . $diff->i . ' min';
+    }
+
     #[Route('/appointments/{id}', name: 'sulu_appointment.delete', methods: ['DELETE'])]
     public function delete(string $id): JsonResponse
     {
@@ -195,7 +408,7 @@ class AppointmentController
 
         $appointment = $this->repository->findOneByUuid($id);
         if (!$appointment) {
-            return new JsonResponse(['error' => 'Appointment not found'], 404);
+            throw new NotFoundHttpException('Appointment not found.');
         }
 
         $this->trashManager->store(Appointment::RESOURCE_KEY, $appointment);
@@ -218,7 +431,7 @@ class AppointmentController
         $updated = [];
 
         foreach ($ids as $id) {
-            $appointment = $this->repository->findOneByUuid((string) $id);
+            $appointment = $this->repository->findOneByUuid((string)$id);
             if (!$appointment) {
                 continue;
             }
@@ -230,7 +443,7 @@ class AppointmentController
 
             $content->setStatus('arrived');
             if ($content->getArrivedAt() === null) {
-                $content->setArrivedAt(new \DateTime());
+                $content->setArrivedAt(new DateTime());
             }
             $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
             $updated[] = $this->serializeContent($appointment, $content);
@@ -255,7 +468,7 @@ class AppointmentController
         $updated = [];
 
         foreach ($ids as $id) {
-            $appointment = $this->repository->findOneByUuid((string) $id);
+            $appointment = $this->repository->findOneByUuid((string)$id);
             if (!$appointment) {
                 continue;
             }
@@ -287,13 +500,13 @@ class AppointmentController
         $appointment = $this->repository->findOneByUuid($id);
 
         if (!$appointment) {
-            return new JsonResponse(['error' => 'Appointment not found'], 404);
+            throw new NotFoundHttpException('Appointment not found.');
         }
 
         $content = $this->findBestContent($appointment, $locale);
 
         if (!$content) {
-            return new JsonResponse(['error' => 'Content not found for locale'], 404);
+            throw new NotFoundHttpException('Content not found.');
         }
 
         return new JsonResponse($this->serializeContent($appointment, $content, true));
@@ -309,39 +522,115 @@ class AppointmentController
         $action = $request->query->get('action');
 
         if ($this->hasCollision($data)) {
-            return new JsonResponse([
-                'code' => 5003,
-                'message' => 'Collision detected',
-                'detail' => 'Another appointment exists for this resource in the specified time range.'
-            ], 409);
+            throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
         }
 
         $appointment = new Appointment();
         $this->em->persist($appointment);
 
-        try {
-            $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
+        $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
-            if ($action === 'publish') {
-                $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
-            }
-        } catch (\InvalidArgumentException $e) {
-            return new JsonResponse([
-                'code' => 400,
-                'message' => 'sulu_appointment.errors.start_after_end',
-                'errors' => [
-                    [
-                        'property' => 'end',
-                        'message' => 'sulu_appointment.errors.start_after_end',
-                    ],
-                ],
-            ], 400);
+        if ($action === 'publish') {
+            $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
         }
 
         $this->domainEventCollector->collect(new AppointmentCreatedEvent($appointment));
         $this->em->flush();
 
         return new JsonResponse($this->serializeContent($appointment, $draftContent, true), 201);
+    }
+
+    private function hasCollision(array $data, ?string $excludeUuid = null): bool
+    {
+        if (empty($data['resource'])) {
+            return false;
+        }
+
+        if (empty($data['start'])) {
+            return false;
+        }
+
+        $resourceId = (int)$data['resource'];
+        $start = $this->hydrateDateTime($data['start']);
+
+        if (!$start) {
+            return false;
+        }
+
+        if (!empty($data['end'])) {
+            $end = $this->hydrateDateTime($data['end']);
+        } else {
+            $end = (clone $start)->modify('+15 minutes');
+        }
+
+        if (!$end) {
+            return false;
+        }
+
+        return $this->repository->hasCollision($resourceId, $start, $end, $excludeUuid);
+    }
+
+    private function createOrUpdateContent(Appointment $appointment, string $locale, string $stage, array $data): AppointmentDimensionContent
+    {
+        $content = $this->findContent($appointment, $locale, $stage);
+
+        if (!$content) {
+            $content = new AppointmentDimensionContent($appointment);
+            $content->setLocale($locale);
+            $content->setStage($stage);
+            $appointment->addDimensionContent($content);
+            $this->em->persist($content);
+        }
+
+        if (array_key_exists('title', $data))
+            $content->setTitle($data['title']);
+        if (array_key_exists('description', $data))
+            $content->setDescription($data['description']);
+        if (array_key_exists('notes', $data))
+            $content->setNotes($data['notes']);
+        if (array_key_exists('status', $data)) {
+            $oldStatus = $content->getStatus();
+            $content->setStatus(
+                AppointmentStatusSelect::fromFormValue($data['status'])
+            );
+            if ($data['status'] === 'arrived' && $oldStatus !== 'arrived' && $content->getArrivedAt() === null) {
+                $content->setArrivedAt(new DateTime());
+            }
+        }
+
+        if (isset($data['start'])) {
+            $content->setStart($this->hydrateDateTime($data['start']));
+        }
+        if (isset($data['end'])) {
+            $content->setEnd($this->hydrateDateTime($data['end']));
+        }
+
+        if (isset($data['start']) && !isset($data['end']) && $content->getEnd() === null) {
+            $autoEnd = $this->hydrateDateTime($data['start']);
+            if ($autoEnd) {
+                $autoEnd->modify('+15 minutes');
+                $content->setEnd($autoEnd);
+            }
+        }
+
+        if (isset($data['arrivedAt']))
+            $content->setArrivedAt($this->hydrateDateTime($data['arrivedAt']));
+
+        if (array_key_exists('resource', $data)) {
+            $resId = $data['resource'];
+            if ($resId) {
+                $resource = $this->em->getRepository(Resource::class)->find($resId);
+                $content->setAppointmentResource($resource);
+            } else {
+                $content->setAppointmentResource(null);
+            }
+        }
+
+        if ($content->getStart() && $content->getEnd() && $content->getStart() > $content->getEnd()) {
+            throw new StartAfterEndException('End date must be after start date.');
+        }
+
+        return $content;
     }
 
     #[Route('/appointments/{id}', methods: ['PUT'])]
@@ -351,7 +640,7 @@ class AppointmentController
 
         $appointment = $this->repository->findOneByUuid($id);
         if (!$appointment) {
-            return new JsonResponse(['error' => 'Appointment not found'], 404);
+            throw new NotFoundHttpException('Appointment not found.');
         }
 
         $locale = $request->query->get('locale', 'de');
@@ -359,35 +648,18 @@ class AppointmentController
         $data = json_decode($request->getContent(), true);
 
         if ($this->hasCollision($data, $id)) {
-            return new JsonResponse([
-                'code' => 5003,
-                'message' => 'Collision detected',
-                'detail' => 'Another appointment exists for this resource in the specified time range.'
-            ], 409);
+            throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
         }
 
-        try {
-            $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
+        $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
-            if ($action === 'publish') {
+        if ($action === 'publish') {
+            $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+        } else {
+            $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+            if ($liveContent) {
                 $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
-            } else {
-                $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
-                if ($liveContent) {
-                    $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
-                }
             }
-        } catch (\InvalidArgumentException $e) {
-            return new JsonResponse([
-                'code' => 400,
-                'message' => 'sulu_appointment.errors.start_after_end',
-                'errors' => [
-                    [
-                        'property' => 'end',
-                        'message' => 'sulu_appointment.errors.start_after_end',
-                    ],
-                ],
-            ], 400);
         }
 
         $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
@@ -403,7 +675,7 @@ class AppointmentController
 
         $appointment = $this->repository->findOneByUuid($id);
         if (!$appointment) {
-            return new JsonResponse(['error' => 'Appointment not found'], 404);
+            throw new NotFoundHttpException('Appointment not found.');
         }
 
         $action = $request->query->get('action');
@@ -416,7 +688,7 @@ class AppointmentController
                     $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
                 }
                 if (!$draft) {
-                    return new JsonResponse(['error' => 'No content found'], 404);
+                    throw new NotFoundHttpException('Content not found.');
                 }
 
                 $data = [
@@ -443,33 +715,33 @@ class AppointmentController
                 return new JsonResponse($this->serializeContent($appointment, $draft, true));
 
             default:
-                return new JsonResponse(['error' => 'Invalid action'], 400);
+                throw new BadRequestHttpException('Invalid action.');
         }
     }
 
-    private function getBusinessHoursForDay(?AppointmentSettings $settings, string $dayOfWeek): array
+    #[Route('/appointments/check-collision', name: 'sulu_appointment.check_collision', methods: ['GET'], priority: 10)]
+    public function checkCollision(Request $request): JsonResponse
     {
-        $fallback = [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
+        $start = $this->hydrateDateTime($request->query->get('start'));
+        $end = $this->hydrateDateTime($request->query->get('end'));
+        $resourceId = $request->query->getInt('resource', 0);
+        $excludeUuid = $request->query->get('exclude');
 
-        if (!$settings) {
-            return $fallback;
+        if (!$start || !$end || !$resourceId) {
+            return new JsonResponse(['collision' => false]);
         }
 
-        $businessHours = $settings->getBusinessHours();
-        if (!$businessHours || !isset($businessHours[$dayOfWeek])) {
-            return $fallback;
-        }
+        $collision = $this->repository->hasCollision(
+            $resourceId,
+            $start,
+            $end,
+            $excludeUuid ?: null
+        );
 
-        $dayConfig = $businessHours[$dayOfWeek];
-
-        if (!($dayConfig['enabled'] ?? false)) {
-            return [];
-        }
-
-        return $dayConfig['slots'] ?? $fallback;
+        return new JsonResponse(['collision' => $collision]);
     }
 
-    private function isNonWorkingDay(\DateTime $date, ?AppointmentSettings $settings): bool
+    private function isNonWorkingDay(DateTime $date, ?AppointmentSettings $settings): bool
     {
         if (!$settings) {
             return false;
@@ -507,266 +779,5 @@ class AppointmentController
         }
 
         return false;
-    }
-
-    private function findNextFreeSlot(\DateTime $date, array $businessHours, array $bookedSlots, int $durationMinutes): array
-    {
-        $now = new \DateTime();
-        $isToday = $date->format('Y-m-d') === $now->format('Y-m-d');
-
-        foreach ($businessHours as $period) {
-            $periodStart = (clone $date)->setTime(
-                (int) explode(':', $period['start'])[0],
-                (int) explode(':', $period['start'])[1]
-            );
-            $periodEnd = (clone $date)->setTime(
-                (int) explode(':', $period['end'])[0],
-                (int) explode(':', $period['end'])[1]
-            );
-
-            $slotStart = clone $periodStart;
-
-            if ($isToday && $slotStart < $now) {
-                $minutes = (int) $now->format('i');
-                $roundedMinutes = (int) (ceil($minutes / 15) * 15);
-                if ($roundedMinutes >= 60) {
-                    $slotStart = (clone $now)->setTime((int) $now->format('H') + 1, 0, 0);
-                } else {
-                    $slotStart = (clone $now)->setTime((int) $now->format('H'), $roundedMinutes, 0);
-                }
-
-                if ($slotStart < $periodStart) {
-                    $slotStart = clone $periodStart;
-                }
-            }
-
-            while ($slotStart < $periodEnd) {
-                $slotEnd = (clone $slotStart)->modify("+{$durationMinutes} minutes");
-
-                if ($slotEnd > $periodEnd) {
-                    break;
-                }
-
-                $hasConflict = false;
-                foreach ($bookedSlots as $booked) {
-                    if ($slotStart < $booked['end'] && $slotEnd > $booked['start']) {
-                        $hasConflict = true;
-                        $slotStart = clone $booked['end'];
-                        break;
-                    }
-                }
-
-                if (!$hasConflict) {
-                    return ['start' => $slotStart, 'end' => $slotEnd];
-                }
-            }
-        }
-
-        $fallbackStart = (clone $date)->setTime(
-            (int) explode(':', $businessHours[0]['start'])[0],
-            (int) explode(':', $businessHours[0]['start'])[1]
-        );
-
-        return [
-            'start' => $fallbackStart,
-            'end' => (clone $fallbackStart)->modify("+{$durationMinutes} minutes"),
-        ];
-    }
-
-    private function findContent(Appointment $appointment, string $locale, string $stage): ?AppointmentDimensionContent
-    {
-        return $appointment->getDimensionContents()->filter(function (AppointmentDimensionContent $c) use ($locale, $stage) {
-            return $c->getLocale() === $locale && $c->getStage() === $stage;
-        })->first() ?: null;
-    }
-
-    private function findBestContent(Appointment $appointment, string $locale): ?AppointmentDimensionContent
-    {
-        $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
-        if ($draft) {
-            return $draft;
-        }
-
-        return $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
-    }
-
-    private function createOrUpdateContent(Appointment $appointment, string $locale, string $stage, array $data): AppointmentDimensionContent
-    {
-        $content = $this->findContent($appointment, $locale, $stage);
-
-        if (!$content) {
-            $content = new AppointmentDimensionContent($appointment);
-            $content->setLocale($locale);
-            $content->setStage($stage);
-            $appointment->addDimensionContent($content);
-            $this->em->persist($content);
-        }
-
-        if (array_key_exists('title', $data))
-            $content->setTitle($data['title']);
-        if (array_key_exists('description', $data))
-            $content->setDescription($data['description']);
-        if (array_key_exists('notes', $data))
-            $content->setNotes($data['notes']);
-        if (array_key_exists('status', $data)) {
-            $oldStatus = $content->getStatus();
-            $content->setStatus(
-                AppointmentStatusSelect::fromFormValue($data['status'])
-            );
-            if ($data['status'] === 'arrived' && $oldStatus !== 'arrived' && $content->getArrivedAt() === null) {
-                $content->setArrivedAt(new \DateTime());
-            }
-        }
-
-        if (isset($data['start'])) {
-            $content->setStart($this->hydrateDateTime($data['start']));
-        }
-        if (isset($data['end'])) {
-            $content->setEnd($this->hydrateDateTime($data['end']));
-        }
-
-        if (isset($data['start']) && !isset($data['end']) && $content->getEnd() === null) {
-            $autoEnd = $this->hydrateDateTime($data['start']);
-            if ($autoEnd) {
-                $autoEnd->modify('+15 minutes');
-                $content->setEnd($autoEnd);
-            }
-        }
-
-        if (isset($data['arrivedAt']))
-            $content->setArrivedAt($this->hydrateDateTime($data['arrivedAt']));
-
-        if (array_key_exists('resource', $data)) {
-            $resId = $data['resource'];
-            if ($resId) {
-                $resource = $this->em->getRepository(Resource::class)->find($resId);
-                $content->setAppointmentResource($resource);
-            } else {
-                $content->setAppointmentResource(null);
-            }
-        }
-
-        if ($content->getStart() && $content->getEnd() && $content->getStart() > $content->getEnd()) {
-            throw new \InvalidArgumentException('Start time cannot be after end time.');
-        }
-
-        return $content;
-    }
-
-    private function serializeContent(
-        Appointment $appointment,
-        ?AppointmentDimensionContent $content,
-        bool $forForm = false
-    ): array {
-        if (!$content) {
-            return ['id' => $appointment->getId()];
-        }
-
-        $rawStatus = $content->getStatus() ?? $this->statusSelect->getDefaultValue();
-
-        $isPublished = false;
-        $publishedDate = null;
-
-        $live = $this->findContent($appointment, $content->getLocale(), DimensionContentInterface::STAGE_LIVE);
-        if ($live) {
-            $isPublished = true;
-            $publishedDate = new \DateTime();
-        }
-
-        return [
-            'id' => $appointment->getId(),
-            'title' => $content->getTitle(),
-            'description' => $content->getDescription(),
-            'notes' => $content->getNotes(),
-            'start' => $content->getStart() ? $content->getStart()->format(DATE_ATOM) : null,
-            'end' => $content->getEnd() ? $content->getEnd()->format(DATE_ATOM) : null,
-            'arrivedAt' => $content->getArrivedAt() ? $content->getArrivedAt()->format(DATE_ATOM) : null,
-            'startTime' => $content->getStart() ? $content->getStart()->format('H:i') : null,
-            'endTime' => $content->getEnd() ? $content->getEnd()->format('H:i') : null,
-            'arrivedAtTime' => $content->getArrivedAt() ? $content->getArrivedAt()->format('H:i') : null,
-            'waitingTime' => $this->computeWaitingTime($content),
-            'status' => $rawStatus,
-            'typeColor' => $this->statusSelect->getColor($rawStatus),
-            'typeName' => $this->statusSelect->getStatusName($rawStatus),
-            'typeRaw' => $rawStatus,
-            'resource' => $content->getResourceId(),
-            'resourceId' => $content->getResourceId(),
-            'publishedState' => $isPublished,
-            'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
-        ];
-    }
-
-    private function computeWaitingTime(AppointmentDimensionContent $content): ?string
-    {
-        $arrivedAt = $content->getArrivedAt();
-        if (!$arrivedAt) {
-            return null;
-        }
-
-        $now = new \DateTime();
-        $diff = $arrivedAt->diff($now);
-
-        $totalMinutes = ($diff->days * 24 * 60) + ($diff->h * 60) + $diff->i;
-
-        if ($totalMinutes < 60) {
-            return $totalMinutes . ' min';
-        }
-
-        return $diff->h . ' h ' . $diff->i . ' min';
-    }
-
-    private function hasCollision(array $data, ?string $excludeUuid = null): bool
-    {
-        if (empty($data['resource'])) {
-            return false;
-        }
-
-        if (empty($data['start'])) {
-            return false;
-        }
-
-        $resourceId = (int) $data['resource'];
-        $start = $this->hydrateDateTime($data['start']);
-
-        if (!$start) {
-            return false;
-        }
-
-        if (!empty($data['end'])) {
-            $end = $this->hydrateDateTime($data['end']);
-        } else {
-            $end = (clone $start)->modify('+15 minutes');
-        }
-
-        if (!$end) {
-            return false;
-        }
-
-        return $this->repository->hasCollision($resourceId, $start, $end, $excludeUuid);
-    }
-
-    private function hydrateDateTime($value): ?\DateTime
-    {
-        if (empty($value) || $value === 'undefined' || $value === 'null') {
-            return null;
-        }
-
-        if (is_array($value)) {
-            if (isset($value['date'])) {
-                $dateStr = $value['date'];
-                if (isset($value['time'])) {
-                    $dateStr = explode('T', $dateStr)[0] . ' ' . $value['time'];
-                }
-                $value = $dateStr;
-            } else {
-                return null;
-            }
-        }
-
-        try {
-            return new \DateTime($value);
-        } catch (\Exception $e) {
-            return null;
-        }
     }
 }

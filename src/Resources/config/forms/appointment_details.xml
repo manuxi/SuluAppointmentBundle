@@ -47,6 +47,8 @@
                                value="service('sulu_appointment.defaults').getDefaultEnd()"/>-->
                         <param name="step" value="15"/>
                         <param name="start_date_field" value="start"/>
+                        <param name="collision_check_url" value="/admin/api/appointments/check-collision"/>
+                        <param name="collision_resource_field" value="resource"/>
                     </params>
                 </property>
 
@@ -64,7 +66,7 @@
                     </params>
                 </property>
 
-                <property name="resource" type="single_resource_selection" colspan="6">
+                <property name="resource" type="single_resource_selection" colspan="6" mandatory="true">
                     <meta>
                         <title>sulu_appointment.resource_type.label</title>
                     </meta>

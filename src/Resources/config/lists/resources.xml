@@ -29,13 +29,18 @@
             <transformer type="color_dot"/>
         </property>
 
-        <property name="description" visibility="no" searchability="yes" translation="sulu_appointment.description">
-            <field-name>description</field-name>
+        <property name="isDefault" visibility="yes" type="bool" translation="sulu_appointment.is_default">
+            <field-name>isDefault</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
 
         <property name="active" visibility="yes" type="bool" translation="sulu_appointment.active">
             <field-name>active</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+
+        <property name="description" visibility="no" searchability="yes" translation="sulu_appointment.description">
+            <field-name>description</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
     </properties>

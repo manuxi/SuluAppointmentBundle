@@ -113,3 +113,10 @@ services:
             - '@doctrine.orm.entity_manager'
         tags:
             - { name: console.command }
+
+    # ApiExceptionSubscriber
+    Manuxi\SuluAppointmentBundle\EventSubscriber\ApiExceptionSubscriber:
+        arguments:
+            - '@translator'
+        tags:
+            - { name: kernel.event_subscriber }

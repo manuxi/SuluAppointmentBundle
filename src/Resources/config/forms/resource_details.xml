@@ -21,13 +21,13 @@
                     </params>
                 </property>
 
-                <property name="type" type="single_select" mandatory="true" colspan="4">
+                <property name="type" type="single_select" mandatory="true" colspan="3">
                     <meta>
                         <title>sulu_appointment.resource_type.label</title>
                     </meta>
                 </property>
 
-                <property name="color" type="color" mandatory="true" colspan="4">
+                <property name="color" type="color" mandatory="true" colspan="3">
                     <meta>
                         <title>sulu_appointment.color</title>
                     </meta>
@@ -36,13 +36,23 @@
                     </params>
                 </property>
 
-                <property name="active" type="checkbox" colspan="4">
+                <property name="active" type="checkbox" colspan="3">
                     <meta>
                         <title>sulu_appointment.active</title>
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
                         <param name="default_value" value="true"/>
+                    </params>
+                </property>
+
+                <property name="isDefault" type="checkbox" colspan="3">
+                    <meta>
+                        <title>sulu_appointment.is_default</title>
+                        <info_text>sulu_appointment.is_default_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
                     </params>
                 </property>
             </properties>

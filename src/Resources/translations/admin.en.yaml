@@ -24,6 +24,9 @@ sulu_appointment:
     actions: "Actions"
     all_appointments: "All appointments"
     open_appointments: "Open appointments"
+    is_default: "Default"
+    is_default_info: "This resource will be pre-selected when creating new appointments. Only one resource can be the default."
+    resource_name: "Resource"
 
     status:
         label: "Status"
@@ -113,7 +116,11 @@ sulu_appointment:
         day_list_refresh_interval_info: "Interval in seconds for automatically refreshing the day list. 0 = disabled."
 
     errors:
-        start_after_end: "The end date must not be before the start date."
+        not_found: "The appointment was not found."
+        content_not_found: "No content found for this locale."
+        collision: "Another appointment already exists for this resource in the specified time range."
+        start_after_end: "The end date must be after the start date."
+        invalid_action: "Invalid action."
 
     weekday:
         sunday: "Sunday"

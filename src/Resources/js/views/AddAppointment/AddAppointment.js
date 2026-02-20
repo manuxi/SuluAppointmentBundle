@@ -1,13 +1,13 @@
 // @flow
 import React from 'react';
-import { action, observable, computed } from 'mobx';
-import { observer } from 'mobx-react';
-import { Form, withToolbar, resourceFormStoreFactory } from 'sulu-admin-bundle/containers';
-import { ResourceStore } from 'sulu-admin-bundle/stores';
-import { Requester } from 'sulu-admin-bundle/services';
-import { translate } from 'sulu-admin-bundle/utils';
-import type { ViewProps } from 'sulu-admin-bundle/containers';
-import type { IObservableValue } from 'mobx/lib/mobx';
+import {action, observable, computed} from 'mobx';
+import {observer} from 'mobx-react';
+import {Form, withToolbar, resourceFormStoreFactory} from 'sulu-admin-bundle/containers';
+import {ResourceStore} from 'sulu-admin-bundle/stores';
+import {Requester} from 'sulu-admin-bundle/services';
+import {translate} from 'sulu-admin-bundle/utils';
+import type {ViewProps} from 'sulu-admin-bundle/containers';
+import type {IObservableValue} from 'mobx/lib/mobx';
 
 const RESOURCE_KEY = 'appointments';
 const FORM_KEY = 'appointment_details';
@@ -28,7 +28,7 @@ class AddAppointment extends React.Component<ViewProps> {
     constructor(props: ViewProps) {
         super(props);
 
-        const { router } = this.props;
+        const {router} = this.props;
 
         router.bind('locale', this.locale);
         router.bind('date', this.date);
@@ -53,7 +53,7 @@ class AddAppointment extends React.Component<ViewProps> {
         this.resourceStore = new ResourceStore(
             RESOURCE_KEY,
             undefined,
-            { locale: this.locale },
+            {locale: this.locale},
             initialData
         );
 
@@ -69,7 +69,6 @@ class AddAppointment extends React.Component<ViewProps> {
 
     @action
     loadDefaults = () => {
-        const { router } = this.props;
         let dateParam = this.date.get();
 
         if (!dateParam) {
@@ -84,7 +83,6 @@ class AddAppointment extends React.Component<ViewProps> {
         const locale = this.locale.get();
 
         if (dateParam) {
-            // Normalize date to YYYY-MM-DD
             const d = new Date(dateParam);
             if (!isNaN(d.getTime())) {
                 const year = d.getFullYear();
@@ -97,6 +95,10 @@ class AddAppointment extends React.Component<ViewProps> {
                 .then(action((items) => {
                     this.resourceFormStore.change('start', items.start);
                     this.resourceFormStore.change('end', items.end);
+
+                    if (items.defaultResource) {
+                        this.resourceFormStore.change('resource', items.defaultResource);
+                    }
                 }))
                 .catch((error) => {
                     console.error('Failed to load defaults', error);
@@ -128,10 +130,10 @@ class AddAppointment extends React.Component<ViewProps> {
     }
 
     handleSubmit = () => {
-        const { router } = this.props;
+        const {router} = this.props;
         const dateParam = router.attributes.date;
 
-        this.resourceFormStore.save({ action: 'publish' })
+        this.resourceFormStore.save({action: 'publish'})
             .then(action((response) => {
                 router.navigate(EDIT_ROUTE, {
                     id: response.id,
@@ -167,22 +169,31 @@ class AddAppointment extends React.Component<ViewProps> {
     }
 }
 
-export default withToolbar(AddAppointment, function () {
-    const { router } = this.props;
-    const dateParam = router.attributes.date;
+export default withToolbar(AddAppointment, function(this: typeof AddAppointment) {
+    const {router} = this.props;
+    const locale = this.locale.get();
 
     return {
+        locale: {
+            value: locale,
+            onChange: action((newLocale) => {
+                this.locale.set(newLocale);
+            }),
+            options: this.locales.map((loc) => ({
+                value: loc,
+                label: loc,
+            })),
+        },
         backButton: {
             onClick: () => {
+                const dateParam = router.attributes.date;
                 if (dateParam) {
                     router.navigate(DAY_ROUTE, {
-                        locale: this.locale.get(),
+                        locale: locale,
                         date: dateParam,
                     });
                 } else {
-                    router.navigate(CALENDAR_ROUTE, {
-                        locale: this.locale.get(),
-                    });
+                    router.navigate(CALENDAR_ROUTE, {locale: locale});
                 }
             },
         },
@@ -191,25 +202,13 @@ export default withToolbar(AddAppointment, function () {
                 type: 'button',
                 icon: 'su-save',
                 label: translate('sulu_admin.save'),
-                loading: this.resourceStore?.saving || false,
-                disabled: !this.resourceFormStore?.dirty,
                 onClick: () => {
                     if (this.form) {
-                        this.form.submit();
+                        this.form.submit('publish');
                     }
                 },
+                disabled: false,
             },
         ],
-        locale: {
-            value: this.locale.get(),
-            onChange: action((locale) => {
-                this.locale.set(locale);
-            }),
-            options: this.locales.map((locale) => ({
-                value: locale,
-                label: locale,
-            })),
-        },
-        errors: this.errors,
     };
 });

@@ -24,6 +24,9 @@ sulu_appointment:
     actions: "Aktionen"
     all_appointments: "Alle Termine"
     open_appointments: "Offene Termine"
+    is_default: "Standard"
+    is_default_info: "Diese Ressource wird bei neuen Terminen automatisch vorausgewählt. Es kann nur eine Standard-Ressource geben."
+    resource_name: "Ressource"
 
     status:
         label: "Status"
@@ -113,8 +116,12 @@ sulu_appointment:
         day_list_refresh_interval_info: "Intervall in Sekunden, in dem die Tagesliste automatisch aktualisiert wird. 0 = deaktiviert."
 
     errors:
-        start_after_end: "Das Enddatum darf nicht vor dem Startdatum liegen."
         invalid_time_slot: "Die ausgewählte Zeit liegt außerhalb der Arbeitszeiten oder in einer Pause."
+        not_found: "Der Termin wurde nicht gefunden."
+        content_not_found: "Kein Inhalt für diese Sprache gefunden."
+        collision: "Es existiert bereits ein Termin für diese Ressource in diesem Zeitraum."
+        start_after_end: "Das Ende muss nach dem Beginn liegen."
+        invalid_action: "Ungültige Aktion."
     weekday:
         sunday: "Sonntag"
         monday: "Montag"
