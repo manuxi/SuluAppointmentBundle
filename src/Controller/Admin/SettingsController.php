@@ -124,6 +124,7 @@ class SettingsController extends AbstractRestController
             'multiMonthDuration' => $entity->getMultiMonthDuration(),
 
             'eventDisplay' => $entity->getEventDisplay(),
+            'calendarColorMode' => $entity->getCalendarColorMode(),
             'statusScheduledColor' => $entity->getStatusScheduledColor(),
             'statusConfirmedColor' => $entity->getStatusConfirmedColor(),
             'statusArrivedColor' => $entity->getStatusArrivedColor(),
@@ -165,6 +166,7 @@ class SettingsController extends AbstractRestController
         $entity->setMultiMonthDuration(isset($data['multiMonthDuration']) ? (int) $data['multiMonthDuration'] : 3);
 
         $entity->setEventDisplay(isset($data['eventDisplay']) ? (string) $data['eventDisplay'] : 'auto');
+        $entity->setCalendarColorMode(isset($data['calendarColorMode']) ? (string) $data['calendarColorMode'] : 'status');
         $entity->setStatusScheduledColor(isset($data['statusScheduledColor']) ? (string) $data['statusScheduledColor'] : null);
         $entity->setStatusConfirmedColor(isset($data['statusConfirmedColor']) ? (string) $data['statusConfirmedColor'] : null);
         $entity->setStatusArrivedColor(isset($data['statusArrivedColor']) ? (string) $data['statusArrivedColor'] : null);

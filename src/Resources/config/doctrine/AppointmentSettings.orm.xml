@@ -66,6 +66,12 @@
             </options>
         </field>
 
+        <field name="calendarColorMode" type="string" length="20" nullable="true" column="calendar_color_mode">
+            <options>
+                <option name="default">status</option>
+            </options>
+        </field>
+
         <field name="statusScheduledColor" type="string" nullable="true" column="status_scheduled_color">
             <options>
                 <option name="default">#2196f3</option>

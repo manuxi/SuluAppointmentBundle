@@ -1,11 +1,11 @@
 // @flow
 import React from 'react';
-import { action, observable, decorate } from 'mobx';
-import { observer } from 'mobx-react';
-import { userStore } from 'sulu-admin-bundle/stores';
-import { withToolbar } from 'sulu-admin-bundle/containers';
-import { Requester } from 'sulu-admin-bundle/services';
-import { translate } from 'sulu-admin-bundle/utils';
+import {action, observable, decorate} from 'mobx';
+import {observer} from 'mobx-react';
+import {userStore} from 'sulu-admin-bundle/stores';
+import {withToolbar} from 'sulu-admin-bundle/containers';
+import {Requester} from 'sulu-admin-bundle/services';
+import {translate} from 'sulu-admin-bundle/utils';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -13,7 +13,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import deLocale from '@fullcalendar/core/locales/de';
 import calendarOverviewStyles from './calendarOverview.scss';
-import type { ViewProps } from 'sulu-admin-bundle/containers';
+import type {ViewProps} from 'sulu-admin-bundle/containers';
 
 const STORAGE_KEY_VIEW = 'sulu_appointment_calendar_view';
 const STORAGE_KEY_DATE = 'sulu_appointment_calendar_date';
@@ -41,10 +41,20 @@ const isLightColor = (hex) => {
     return (r * 299 + g * 587 + b * 114) / 1000 > 160;
 };
 
-const AppointmentTooltip = ({ event, anchor, resources, settings, containerRef }) => {
+const getStatusColorFromSettings = (status, settings) => {
+    switch (status) {
+        case 'scheduled': return settings.statusScheduledColor || '#2196f3';
+        case 'confirmed': return settings.statusConfirmedColor || '#4caf50';
+        case 'arrived': return settings.statusArrivedColor || '#ff9800';
+        case 'cancelled': return settings.statusCancelledColor || '#f44336';
+        case 'completed': return settings.statusCompletedColor || '#9e9e9e';
+        default: return '#3788d8';
+    }
+};
+
+const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) => {
     if (!event || !anchor) return null;
 
-    // Get container bounds to compute position relative to container
     let offsetX = 0;
     let offsetY = 0;
     if (containerRef && containerRef.current) {
@@ -71,34 +81,37 @@ const AppointmentTooltip = ({ event, anchor, resources, settings, containerRef }
     if (top < 10) top = 10;
 
     const status = event.extendedProps.status || 'scheduled';
-    const statusColor = event.backgroundColor || '#3788d8';
+    const statusColor = getStatusColorFromSettings(status, settings);
+
     const startTime = event.start
-        ? event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        ? event.start.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
         : '';
     const endTime = event.end
-        ? event.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        ? event.end.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
         : '';
     const startDate = event.start
-        ? event.start.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
+        ? event.start.toLocaleDateString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'})
         : '';
 
     let resourceName = null;
     let resourceType = null;
+    let resourceColor = null;
     const resourceId = event.extendedProps.resourceId;
     if (resourceId && resources) {
         const res = resources.find(r => r.id === resourceId);
         if (res) {
             resourceName = res.title;
             resourceType = res.type;
+            resourceColor = res.color;
         }
     }
 
     return (
-        <div className={calendarOverviewStyles.tooltip} style={{ top, left }}>
-            <div className={calendarOverviewStyles.tooltipHeader} style={{ borderLeftColor: statusColor }}>
+        <div className={calendarOverviewStyles.tooltip} style={{top, left}}>
+            <div className={calendarOverviewStyles.tooltipHeader} style={{borderLeftColor: statusColor}}>
                 <div className={calendarOverviewStyles.tooltipTitle}>{event.title}</div>
                 <div className={calendarOverviewStyles.tooltipStatus}>
-                    <span className={calendarOverviewStyles.statusDot} style={{ backgroundColor: statusColor }} />
+                    <span className={calendarOverviewStyles.statusDot} style={{backgroundColor: statusColor}} />
                     {translate('sulu_appointment.status.' + status)}
                 </div>
             </div>
@@ -118,7 +131,15 @@ const AppointmentTooltip = ({ event, anchor, resources, settings, containerRef }
                         <span className={calendarOverviewStyles.tooltipIcon}>
                             {resourceType === 'doctor' ? '👨‍⚕️' : resourceType === 'room' ? '🏠' : '🔧'}
                         </span>
-                        <span>{resourceName}</span>
+                        <span>
+                            {resourceName}
+                            {resourceColor && (
+                                <span
+                                    className={calendarOverviewStyles.resourceDot}
+                                    style={{backgroundColor: resourceColor}}
+                                />
+                            )}
+                        </span>
                     </div>
                 )}
                 {event.extendedProps.description && (
@@ -152,7 +173,6 @@ class CalendarOverview extends React.Component<ViewProps> {
         this.calendarRef = React.createRef();
         this.containerRef = React.createRef();
 
-        // Load showCompleted from localStorage
         const storedShowCompleted = localStorage.getItem('sulu_appointment_calendar_show_completed');
         this.showCompleted.set(storedShowCompleted === 'true');
     }
@@ -216,7 +236,6 @@ class CalendarOverview extends React.Component<ViewProps> {
         const end = new Date(this.currentMonth.getFullYear(), this.currentMonth.getMonth() + 4, 1);
 
         const showCompletedVal = this.showCompleted.get();
-        // Convert to strictly 'true' or 'false' string to avoid ambiguity
         const showCompletedStr = (showCompletedVal === true || showCompletedVal === 'true') ? 'true' : 'false';
 
         const query = new URLSearchParams({
@@ -239,7 +258,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleDateClick = (info: Object) => {
-        const { router } = this.props;
+        const {router} = this.props;
         router.navigate(DAY_APPOINTMENTS_ROUTE, {
             date: info.dateStr,
             locale: this.locale.get(),
@@ -247,13 +266,12 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleEventClick = (info: Object) => {
-        const { router } = this.props;
-        // Extract date from event start
+        const {router} = this.props;
         const eventDate = info.event.startStr.split('T')[0];
         router.navigate('sulu_appointment.appointment.edit_form', {
             id: info.event.id,
             locale: this.locale.get(),
-            date: eventDate,  // Pass date for back navigation
+            date: eventDate,
         });
     };
 
@@ -272,7 +290,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleAdd = () => {
-        const { router } = this.props;
+        const {router} = this.props;
         const now = new Date();
         const dateStr = now.toISOString().split('T')[0];
 
@@ -289,22 +307,14 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     getStatusColor = (status) => {
-        const { settings } = this;
-        switch (status) {
-            case 'scheduled': return settings.statusScheduledColor || '#2196f3';
-            case 'confirmed': return settings.statusConfirmedColor || '#4caf50';
-            case 'arrived': return settings.statusArrivedColor || '#ff9800';
-            case 'cancelled': return settings.statusCancelledColor || '#f44336';
-            case 'completed': return settings.statusCompletedColor || '#9e9e9e';
-            default: return '#3788d8';
-        }
+        return getStatusColorFromSettings(status, this.settings);
     };
 
     handleEventMouseEnter = (info) => {
-        const { jsEvent } = info;
+        const {jsEvent} = info;
         this.tooltipData = {
             event: info.event,
-            anchor: { x: jsEvent.clientX, y: jsEvent.clientY },
+            anchor: {x: jsEvent.clientX, y: jsEvent.clientY},
         };
     };
 
@@ -313,7 +323,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     renderEventContent = (eventInfo) => {
-        const { settings } = this;
+        const {settings} = this;
         const eventDisplay = settings.eventDisplay || 'auto';
         const isMonthView = eventInfo.view.type === 'dayGridMonth';
         const showTime = settings.showCalendarEventTime !== false;
@@ -351,7 +361,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     render() {
-        const { settings } = this;
+        const {settings} = this;
 
         if (!settings || Object.keys(settings).length === 0) {
             return null;
@@ -360,30 +370,31 @@ class CalendarOverview extends React.Component<ViewProps> {
         const eventDisplay = settings.eventDisplay || 'auto';
         const initialView = this.getStoredView();
         const initialDate = this.getStoredDate();
+        const calendarColorMode = settings.calendarColorMode || 'status';
 
         const calendarEvents = this.events && this.events.slice
             ? this.events.slice().map(event => {
-                let color = '#3788d8';
-
                 let resourceId = event.resourceId;
                 if (!resourceId && event.resource) {
                     resourceId = typeof event.resource === 'object' ? event.resource.id : event.resource;
                 }
 
-                if (resourceId) {
-                    const resColor = this.getResourceColor(resourceId);
-                    if (resColor) color = resColor;
-                } else {
-                    color = this.getStatusColor(event.status);
-                }
+                const statusColor = this.getStatusColor(event.status);
+                const resourceColor = resourceId
+                    ? (this.getResourceColor(resourceId) || statusColor)
+                    : statusColor;
+
+                const displayColor = calendarColorMode === 'resource' && resourceId
+                    ? resourceColor
+                    : statusColor;
 
                 return {
                     id: event.id,
                     title: event.title || translate('sulu_appointment.appointment'),
                     start: event.start,
                     end: event.end,
-                    backgroundColor: color,
-                    borderColor: color,
+                    backgroundColor: displayColor,
+                    borderColor: displayColor,
                     extendedProps: {
                         status: event.status,
                         resourceId: resourceId,
@@ -394,24 +405,17 @@ class CalendarOverview extends React.Component<ViewProps> {
             : [];
 
         const allowedViews = settings.allowedViews || ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'multiMonthThreeMonth'];
-        const viewMap = {
-            'dayGridMonth': 'dayGridMonth',
-            'multiMonthThreeMonth': 'multiMonthThreeMonth',
-            'timeGridWeek': 'timeGridWeek',
-            'timeGridDay': 'timeGridDay',
-        };
 
         let rightToolbar = 'multiMonthThreeMonth,dayGridMonth,timeGridWeek,timeGridDay';
 
         if (settings.allowedViews && settings.allowedViews.length > 0) {
-            // Sort to maintain preferred order
             const preferredOrder = ['multiMonthThreeMonth', 'dayGridMonth', 'timeGridWeek', 'timeGridDay'];
             const filteredViews = preferredOrder.filter(view => allowedViews.includes(view));
             rightToolbar = filteredViews.join(',');
         }
 
         if (settings.allowViewChange === false) {
-            rightToolbar = ''; // Hide view switcher
+            rightToolbar = '';
         }
 
         const multiMonthDuration = settings.multiMonthDuration ? parseInt(settings.multiMonthDuration) : 3;
@@ -438,16 +442,16 @@ class CalendarOverview extends React.Component<ViewProps> {
                             dayGridMonth: {
                                 eventDisplay: eventDisplay === 'auto' ? 'list-item' : undefined,
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
-                                expandRows: true, // Force rows to fill height equally
+                                expandRows: true,
                             },
                             multiMonthThreeMonth: {
                                 type: 'multiMonthYear',
-                                duration: { months: multiMonthDuration },
+                                duration: {months: multiMonthDuration},
                                 buttonText: multiMonthDuration + ' ' + translate('sulu_appointment.views.months'),
-                                multiMonthMaxColumns: 3, // Force side-by-side
+                                multiMonthMaxColumns: 3,
                                 eventDisplay: eventDisplay === 'auto' ? 'list-item' : undefined,
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
-                                dayMaxEvents: settings.eventLimitPerDay || 3, // Enforce limit in multi-month view
+                                dayMaxEvents: settings.eventLimitPerDay || 3,
                             },
                             timeGridWeek: {
                                 eventContent: eventDisplay !== 'auto' ? this.renderEventContent : undefined,
@@ -478,7 +482,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                         eventClick={this.handleEventClick}
                         datesSet={this.handleDatesSet}
                         height="auto"
-                        dayMaxEvents={settings.eventLimitPerDay || true} // Default to true (limit by height) if no setting
+                        dayMaxEvents={settings.eventLimitPerDay || true}
                         moreLinkClick="day"
                         eventMouseEnter={this.handleEventMouseEnter}
                         eventMouseLeave={this.handleEventMouseLeave}
@@ -551,8 +555,8 @@ decorate(CalendarOverview, {
 const ObservedCalendarOverview = observer(CalendarOverview);
 
 export default withToolbar(ObservedCalendarOverview, function () {
-    const { router } = this.props;
-    const { route: { options: { locales } } } = router;
+    const {router} = this.props;
+    const {route: {options: {locales}}} = router;
 
     return {
         locale: locales

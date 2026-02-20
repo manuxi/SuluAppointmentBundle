@@ -94,6 +94,12 @@ sulu_appointment:
             block: "Block (filled background)"
             border: "Border (modern, semi-transparent)"
 
+        calendar_color_mode: "Calendar Colors"
+        calendar_color_mode_info: "Determines whether calendar event colors represent the appointment status or the assigned resource."
+        calendar_color_mode_options:
+            status: "Status Colors"
+            resource: "Resource Colors"
+
         calendar_slot_min_time: "Slot Start Time"
         calendar_slot_min_time_info: "Earliest visible time in week/day view"
         calendar_slot_max_time: "Slot End Time"

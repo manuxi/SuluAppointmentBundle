@@ -23,7 +23,7 @@ class AppointmentSettings implements AuditableInterface
     private ?bool $showWeekends = true;
     private ?int $eventLimitPerDay = 3;
     private ?bool $showCalendarEventTime = true;
-    private ?bool $showCalendarEventType = true; // Maybe refers to status?
+    private ?bool $showCalendarEventType = true;
     private ?bool $limitToEventRange = true;
     private ?string $calendarSlotMinTime = '06:00';
     private ?string $calendarSlotMaxTime = '22:00';
@@ -36,6 +36,7 @@ class AppointmentSettings implements AuditableInterface
 
     // Visual Settings
     private ?string $eventDisplay = 'auto'; // 'auto' (dots) or 'block' (bars)
+    private ?string $calendarColorMode = 'status';
     private ?string $statusScheduledColor = '#2196f3'; // Blue
     private ?string $statusConfirmedColor = '#4caf50'; // Green
     private ?string $statusArrivedColor = '#ff9800'; // Orange
@@ -209,6 +210,16 @@ class AppointmentSettings implements AuditableInterface
         $this->eventDisplay = $eventDisplay;
     }
 
+    public function getCalendarColorMode(): ?string
+    {
+        return $this->calendarColorMode;
+    }
+
+    public function setCalendarColorMode(?string $calendarColorMode): void
+    {
+        $this->calendarColorMode = $calendarColorMode;
+    }
+
     public function getStatusScheduledColor(): ?string
     {
         return $this->statusScheduledColor;
@@ -308,5 +319,4 @@ class AppointmentSettings implements AuditableInterface
     {
         $this->multiMonthDuration = $multiMonthDuration;
     }
-
 }

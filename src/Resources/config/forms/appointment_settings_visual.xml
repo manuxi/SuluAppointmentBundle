@@ -38,6 +38,28 @@
                     </params>
                 </property>
 
+                <property name="calendarColorMode" type="single_select" colspan="4" spaceAfter="8">
+                    <meta>
+                        <title>sulu_appointment.settings.calendar_color_mode</title>
+                        <info_text>sulu_appointment.settings.calendar_color_mode_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="status"/>
+                        <param name="values" type="collection">
+                            <param name="status">
+                                <meta>
+                                    <title>sulu_appointment.settings.calendar_color_mode_options.status</title>
+                                </meta>
+                            </param>
+                            <param name="resource">
+                                <meta>
+                                    <title>sulu_appointment.settings.calendar_color_mode_options.resource</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
+
                 <property name="statusScheduledColor" type="color" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.status_color.scheduled</title>

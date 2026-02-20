@@ -94,6 +94,12 @@ sulu_appointment:
             block: "Block (gefüllter Hintergrund)"
             border: "Umrandung (modern, halbtransparent)"
 
+        calendar_color_mode: "Kalenderfarben"
+        calendar_color_mode_info: "Bestimmt, ob die Farben im Kalender den Terminstatus oder die Ressource anzeigen."
+        calendar_color_mode_options:
+            status: "Status-Farben"
+            resource: "Ressourcen-Farben"
+
         calendar_slot_min_time: "Slot-Startzeit"
         calendar_slot_min_time_info: "Früheste sichtbare Uhrzeit in der Wochen-/Tagesansicht"
         calendar_slot_max_time: "Slot-Endzeit"
