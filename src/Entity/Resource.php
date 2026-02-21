@@ -2,6 +2,7 @@
 
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
+use JMS\Serializer\Annotation as Serializer;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 
 class Resource
@@ -77,6 +78,7 @@ class Resource
         return $this;
     }
 
+    #[Serializer\Groups(['default', 'admin', 'resources', 'resource_details'])]
     public function getImage(): ?MediaInterface
     {
         return $this->image;

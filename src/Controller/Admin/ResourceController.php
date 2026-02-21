@@ -30,14 +30,14 @@ class ResourceController
 
         return new JsonResponse([
             '_embedded' => [
-                'appointment_resources' => array_map([$this, 'serializeResource'], $resources),
+                'appointment_resources' => array_map([$this, 'resolveToArray'], $resources),
             ],
             'total' => count($resources),
         ]);
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.get_resource', methods: ['GET'])]
-    public function get(int $id): JsonResponse
+    public function get(int $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
 
@@ -47,7 +47,7 @@ class ResourceController
             throw new NotFoundHttpException('Resource not found');
         }
 
-        return new JsonResponse($this->serializeResource($resource));
+        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')));
     }
 
     #[Route('/admin/api/appointment-resources', name: 'sulu_appointment.post_resource', methods: ['POST'])]
@@ -67,7 +67,7 @@ class ResourceController
         $this->em->persist($resource);
         $this->em->flush();
 
-        return new JsonResponse($this->serializeResource($resource), 201);
+        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')), 201);
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.put_resource', methods: ['PUT'])]
@@ -90,7 +90,7 @@ class ResourceController
 
         $this->em->flush();
 
-        return new JsonResponse($this->serializeResource($resource));
+        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')));
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.delete_resource', methods: ['DELETE'])]
@@ -124,7 +124,7 @@ class ResourceController
         $qb->getQuery()->execute();
     }
 
-    private function serializeResource(Resource $resource): array
+    private function resolveToArray(Resource $resource): array
     {
         $icon = $resource->getIcon();
         $display = $icon
@@ -135,12 +135,12 @@ class ResourceController
         $thumbnails = null;
         if ($resource->getImage()) {
             $mediaId = $resource->getImage()->getId();
-            $imageData = ['id' => $mediaId];
             try {
                 $apiMedia = $this->mediaManager->getById($mediaId, 'en');
+                $imageData = $apiMedia;
                 $thumbnails = $apiMedia->getThumbnails();
             } catch (\Exception $e) {
-                // Ignore missing media
+                $imageData = ['id' => $mediaId];
             }
         }
 
@@ -157,6 +157,47 @@ class ResourceController
             'active' => $resource->isActive(),
             'isDefault' => $resource->isDefault(),
         ];
+    }
+
+    private function serializeResource(Resource $resource, ?string $locale): array
+    {
+        $icon = $resource->getIcon();
+        $display = $icon
+            ? $icon . ' ' . $resource->getTitle()
+            : $resource->getTitle();
+
+        $imageData = null;
+        if ($resource->getImage()) {
+            $mediaId = $resource->getImage()->getId();
+            try {
+                $apiMedia = $this->mediaManager->getById($mediaId, $locale ?? 'en');
+                $imageData = [
+                    'id' => $apiMedia->getId(),
+                    'url' => $apiMedia->getUrl(),
+                    'adminUrl' => $apiMedia->getAdminUrl(),
+                    'name' => $apiMedia->getName(),
+                    'mimeType' => $apiMedia->getMimeType(),
+                    'size' => $apiMedia->getSize(),
+                    'thumbnails' => $apiMedia->getThumbnails(),
+                ];
+            } catch (\Exception $e) {
+                $imageData = ['id' => $mediaId];
+            }
+        }
+
+        return [
+            'id' => $resource->getId(),
+            'title' => $resource->getTitle(),
+            'display' => $display,
+            'type' => $resource->getType(),
+            'color' => $resource->getColor(),
+            'icon' => $icon,
+            'image' => $imageData,
+            'description' => $resource->getDescription(),
+            'active' => $resource->isActive(),
+            'isDefault' => $resource->isDefault(),
+        ];
+
     }
 
     private function mapDataToResource(Resource $resource, array $data): void
