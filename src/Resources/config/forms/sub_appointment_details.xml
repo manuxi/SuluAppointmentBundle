@@ -1,6 +1,6 @@
 <?xml version="1.0" ?>
-<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xmlns="http://schemas.sulu.io/template/template"
+<form xmlns="http://schemas.sulu.io/template/template"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd"
 >
     <key>sub_appointment_details</key>
@@ -62,16 +62,29 @@
                 <title lang="en">Timing</title>
             </meta>
             <properties>
-                <property name="start" type="datetime" colspan="6">
+                <property name="start" type="datetime_start" mandatory="true" colspan="6">
                     <meta>
                         <title>sulu_appointment.start</title>
                     </meta>
+                    <params>
+                        <param name="step" value="15"/>
+                        <param name="settings_resource_key" value="appointment_settings"/>
+                        <param name="default_duration" value="15"/>
+                        <param name="auto_update" value="always"/>
+                        <param name="end_date_field" value="end"/>
+                    </params>
                 </property>
 
-                <property name="end" type="datetime" colspan="6">
+                <property name="end" type="datetime_end" mandatory="true" colspan="6">
                     <meta>
                         <title>sulu_appointment.end</title>
                     </meta>
+                    <params>
+                        <param name="step" value="15"/>
+                        <param name="start_date_field" value="start"/>
+                        <param name="collision_check_url" value="/admin/api/sub-appointments/check-collision"/>
+                        <param name="collision_resource_field" value="resource"/>
+                    </params>
                 </property>
             </properties>
         </section>

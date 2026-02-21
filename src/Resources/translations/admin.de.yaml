@@ -49,6 +49,19 @@ sulu_appointment:
         select: "Ressource auswählen"
         none_selected: "Keine Ressource zugewiesen"
 
+    sub_appointments: "Untertermine"
+    sub_appointment:
+        title: "Untertermin"
+        add: "Untertermin hinzufügen"
+        sort_order: "Reihenfolge"
+        section_general: "Allgemein"
+        section_timing: "Zeitplanung"
+        section_additional: "Zusätzlich"
+        progress: "Fortschritt"
+        no_sub_appointments: "Keine Untertermine vorhanden"
+        collision_warning: "Ressourcen-Kollision: Ein anderer Untertermin existiert bereits für diese Ressource im angegebenen Zeitraum."
+        none: "Keine"
+
     settings:
         title: "Einstellungen"
         tab_basic: "Basis-Einstellungen"
@@ -123,18 +136,6 @@ sulu_appointment:
         day_list: "Tagesliste"
         day_list_refresh_interval: "Auto-Refresh Intervall (Sekunden)"
         day_list_refresh_interval_info: "Intervall in Sekunden, in dem die Tagesliste automatisch aktualisiert wird. 0 = deaktiviert."
-
-    sub_appointments: "Untertermine"
-    sub_appointment:
-        title: "Untertermin"
-        add: "Untertermin hinzufügen"
-        sort_order: "Reihenfolge"
-        section_general: "Allgemein"
-        section_timing: "Zeitplanung"
-        section_additional: "Zusätzlich"
-        progress: "Fortschritt"
-        no_sub_appointments: "Keine Untertermine vorhanden"
-        collision_warning: "Ressourcen-Kollision: Ein anderer Untertermin existiert bereits für diese Ressource im angegebenen Zeitraum."
 
     sub_status:
         waiting: "Wartend"

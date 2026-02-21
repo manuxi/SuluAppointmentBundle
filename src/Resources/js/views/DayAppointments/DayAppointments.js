@@ -253,18 +253,25 @@ class DayAppointments extends React.Component<ViewProps> {
                 <List
                     adapters={['table']}
                     itemActionsProvider={(item) => {
-                        if (!item) return [];
+                        if (!item) {
+                            return [
+                                {
+                                    type: 'button',
+                                    icon: 'su-process',
+                                    disabled: true,
+                                },
+                            ];
+                        }
 
                         const subCount = item.subCount || 0;
-                        const hasSubAppointments = subCount > 0;
+                        const subProgress = item.subProgress || 0;
+
                         return [
                             {
                                 type: 'button',
                                 icon: 'su-process',
                                 onClick: (id) => this.handleOpenDrawer(id),
-                                label: hasSubAppointments
-                                    ? `${item.subProgress || 0}%`
-                                    : '',
+                                label: subCount > 0 ? `${subProgress}%` : '',
                             },
                         ];
                     }}
@@ -286,26 +293,6 @@ class DayAppointments extends React.Component<ViewProps> {
                     appointmentStart={this.drawerAppointmentStart}
                     appointmentEnd={this.drawerAppointmentEnd}
                     onClose={this.handleCloseDrawer}
-                    onNavigateToAdd={(appointmentId) => {
-                        const {router} = this.props;
-                        router.navigate(
-                            'sulu_appointment.appointment.edit_form.sub_appointments',
-                            {
-                                id: appointmentId,
-                                locale: this.locale.get(),
-                            }
-                        );
-                    }}
-                    onNavigateToDetail={(appointmentId, subId) => {
-                        const {router} = this.props;
-                        router.navigate(
-                            'sulu_appointment.appointment.edit_form.sub_appointments',
-                            {
-                                id: appointmentId,
-                                locale: this.locale.get(),
-                            }
-                        );
-                    }}
                     open={this.drawerOpen}
                     statusColor={this.drawerStatusColor}
                 />

@@ -5,7 +5,13 @@ $headerBg: linear-gradient(135deg, #fafbfc 0%, #f5f6f8 100%);
 $rowBorder: $mercury;
 $animDuration: 0.28s;
 
-/*Backdrop*/
+/*// z-index: Sulu Overlays use Portal + DOM order stacking.
+// Drawer must be BELOW Sulu overlays (FormOverlay, ListOverlay, etc.)
+// Sulu's Backdrop has no explicit z-index but uses fixed positioning.
+// We use 21/22 — high enough to be above page content, low enough for Sulu overlays to layer on top.*/
+$drawerBackdropZ: 21;
+$drawerZ: 22;
+
 .backdrop {
     position: fixed;
     top: 0;
@@ -13,18 +19,11 @@ $animDuration: 0.28s;
     right: 0;
     bottom: 0;
     background: rgba(0, 0, 0, 0.12);
-    z-index: 9990;
-    opacity: 0;
+    z-index: $drawerBackdropZ;
+    opacity: 1;
     transition: opacity $animDuration ease;
-    pointer-events: none;
-
-    &.backdropVisible {
-        opacity: 1;
-        pointer-events: auto;
-    }
 }
 
-/*Drawer container*/
 .drawer {
     position: fixed;
     top: 0;
@@ -32,36 +31,32 @@ $animDuration: 0.28s;
     bottom: 0;
     width: $drawerWidth;
     background: $white;
-    z-index: 9991;
+    z-index: $drawerZ;
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15);
     transform: translateX(100%);
     transition: transform $animDuration cubic-bezier(0.4, 0, 0.2, 1);
     display: flex;
     flex-direction: column;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-
-    &.drawerOpen {
-        transform: translateX(0);
-    }
 }
 
-/*Header (tooltip-like)*/
+.drawerOpen {
+    transform: translateX(0);
+}
+
 .header {
     padding: 16px 20px 14px;
     background: $headerBg;
     border-bottom: 1px solid $rowBorder;
     border-left: 4px solid $shakespeare;
     flex-shrink: 0;
-}
-
-.headerTop {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
 }
 
-.headerInfo {
+.headerContent {
     flex: 1;
     min-width: 0;
 }
@@ -116,124 +111,89 @@ $animDuration: 0.28s;
     background: transparent;
     border: 1px solid $mercury;
     border-radius: 4px;
-    cursor: pointer;
     color: $dustyGray;
-    font-size: 13px;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
     flex-shrink: 0;
     transition: all 0.15s ease;
 
     &:hover {
+        background: $mercury;
         color: $mineShaft;
-        border-color: $silverChalice;
-        background: $white;
     }
 }
 
-/*Progress section*/
 .progressSection {
     padding: 12px 20px;
-    background: $alabaster;
     border-bottom: 1px solid $rowBorder;
     flex-shrink: 0;
 }
 
-.progressHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-}
-
 .progressLabel {
+    display: flex;
+    justify-content: space-between;
     font-size: 11px;
     font-weight: 600;
-    color: $doveGray;
+    color: $dustyGray;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-}
-
-.progressText {
-    font-size: 12px;
-    color: $shakespeare;
-    font-weight: 600;
+    margin-bottom: 6px;
 }
 
 .progressBar {
-    width: 100%;
     height: 6px;
-    background: $mercury;
+    background: $alabaster;
     border-radius: 3px;
     overflow: hidden;
+    border: 1px solid $mercury;
 }
 
 .progressFill {
     height: 100%;
-    background: $shakespeare;
     border-radius: 3px;
-    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    min-width: 0;
-
-    &.progressComplete {
-        background: $mantis;
-    }
+    transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease;
 }
 
-/*Toolbar*/
 .toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     padding: 10px 20px;
-    background: $white;
     border-bottom: 1px solid $rowBorder;
     flex-shrink: 0;
 }
 
-.toolbarTitle {
-    font-size: 11px;
-    font-weight: 600;
-    color: $doveGray;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-.actionButton {
+.addButton {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 3px 8px;
-    font-size: 11px;
-    font-weight: 500;
-    color: $shakespeare;
-    background: transparent;
+    gap: 6px;
+    padding: 6px 14px;
+    background: $white;
     border: 1px solid $shakespeare;
-    border-radius: 3px;
+    border-radius: 4px;
+    color: $shakespeare;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
-    white-space: nowrap;
-    flex-shrink: 0;
 
     &:hover {
-        background: $shakespeare;
-        color: $white;
-    }
-
-    &:disabled {
-        opacity: 0.4;
-        pointer-events: none;
+        background: rgba($shakespeare, 0.08);
     }
 }
 
-/*Scrollable list*/
 .subList {
     flex: 1;
     overflow-y: auto;
-    overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
 }
 
-/*Sub-appointment card*/
+.loadingIndicator,
+.emptyState {
+    padding: 40px 20px;
+    text-align: center;
+    color: $dustyGray;
+    font-size: 13px;
+}
+
 .subCard {
     display: flex;
     align-items: stretch;
@@ -251,19 +211,15 @@ $animDuration: 0.28s;
     &:hover {
         background: $alabaster;
     }
+}
 
-    &.subCardDragging {
-        background: rgba($shakespeare, 0.06);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
+.dragging {
+    background: rgba($shakespeare, 0.06);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
 
-    &.subCardCompleted {
-        opacity: 0.65;
-    }
-
-    &.subCardCancelled {
-        opacity: 0.45;
-    }
+.dragOver {
+    border-top: 2px solid $shakespeare;
 }
 
 .dragHandle {
@@ -285,7 +241,7 @@ $animDuration: 0.28s;
     }
 }
 
-.subCardOrder {
+.orderNumber {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -301,12 +257,12 @@ $animDuration: 0.28s;
     align-self: center;
 }
 
-.subCardContent {
+.cardContent {
     flex: 1;
     min-width: 0;
 }
 
-.subCardResource {
+.cardRow {
     display: flex;
     align-items: center;
     gap: 6px;
@@ -327,37 +283,20 @@ $animDuration: 0.28s;
     text-overflow: ellipsis;
 }
 
-.resourceColor {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
+.timeRange {
+    font-size: 12px;
+    color: $dustyGray;
+    margin-left: auto;
     flex-shrink: 0;
 }
 
-.subCardTime {
-    font-size: 12px;
-    color: $dustyGray;
-    margin-bottom: 2px;
-}
-
-.subCardNotes {
+.cardNotes {
     font-size: 11px;
     color: $silverChalice;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
     margin-top: 2px;
-}
-
-/*Status actions*/
-.subCardActions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: space-between;
-    flex-shrink: 0;
-    gap: 6px;
 }
 
 .statusBadge {
@@ -368,31 +307,71 @@ $animDuration: 0.28s;
     font-size: 10px;
     font-weight: 600;
     border-radius: 10px;
-    white-space: nowrap;
-    text-transform: uppercase;
-    letter-spacing: 0.3px;
+    border: 1px solid;
     cursor: pointer;
-    transition: all 0.15s ease;
-    border: 1px solid transparent;
+    transition: all 0.12s ease;
+    background: none;
+    flex-shrink: 0;
+    align-self: center;
 
     &:hover {
-        filter: brightness(0.92);
-        transform: scale(1.03);
+        filter: brightness(0.95);
+        transform: scale(1.05);
     }
 }
 
 .statusMenu {
     position: absolute;
-    right: 20px;
+    right: 0;
     top: 100%;
+    margin-top: 4px;
     background: $white;
     border: 1px solid $mercury;
     border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
     z-index: 10;
     min-width: 160px;
-    overflow: hidden;
+    padding: 4px 0;
     animation: menuFadeIn 0.12s ease-out;
+}
+
+.statusMenuItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 12px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+    transition: background 0.1s ease;
+
+    &:hover {
+        background: $alabaster;
+    }
+}
+
+.editButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: 1px solid $mercury;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    flex-shrink: 0;
+    align-self: center;
+    transition: all 0.15s ease;
+
+    &:hover {
+        background: $alabaster;
+        border-color: $shakespeare;
+    }
 }
 
 @keyframes menuFadeIn {
@@ -403,88 +382,5 @@ $animDuration: 0.28s;
     to {
         opacity: 1;
         transform: translateY(0);
-    }
-}
-
-.statusMenuItem {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 14px;
-    font-size: 12px;
-    color: $mineShaft;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    width: 100%;
-    text-align: left;
-    transition: background 0.1s ease;
-
-    &:hover {
-        background: $alabaster;
-    }
-
-    &.statusMenuItemActive {
-        font-weight: 600;
-        color: $shakespeare;
-    }
-}
-
-.editButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    background: transparent;
-    border: 1px solid $mercury;
-    border-radius: 3px;
-    cursor: pointer;
-    color: $dustyGray;
-    font-size: 11px;
-    transition: all 0.15s ease;
-
-    &:hover {
-        color: $shakespeare;
-        border-color: $shakespeare;
-    }
-}
-
-/*Empty state*/
-.empty {
-    padding: 40px 20px;
-    text-align: center;
-    color: $dustyGray;
-    font-size: 13px;
-}
-
-.emptyIcon {
-    font-size: 32px;
-    margin-bottom: 12px;
-    opacity: 0.4;
-}
-
-/*Loading*/
-.loading {
-    padding: 30px 20px;
-    text-align: center;
-    color: $dustyGray;
-    font-size: 12px;
-}
-
-.spinner {
-    display: inline-block;
-    width: 20px;
-    height: 20px;
-    border: 2px solid $mercury;
-    border-top-color: $shakespeare;
-    border-radius: 50%;
-    animation: spin 0.6s linear infinite;
-    margin-bottom: 8px;
-}
-
-@keyframes spin {
-    to {
-        transform: rotate(360deg);
     }
 }

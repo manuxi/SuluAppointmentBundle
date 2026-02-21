@@ -577,26 +577,6 @@ class CalendarOverview extends React.Component<ViewProps> {
                     appointmentStart={this.drawerAppointmentStart}
                     appointmentEnd={this.drawerAppointmentEnd}
                     onClose={this.handleCloseDrawer}
-                    onNavigateToAdd={(appointmentId) => {
-                        const {router} = this.props;
-                        router.navigate(
-                            'sulu_appointment.appointment.edit_form.sub_appointments',
-                            {
-                                id: appointmentId,
-                                locale: this.locale.get(),
-                            }
-                        );
-                    }}
-                    onNavigateToDetail={(appointmentId, subId) => {
-                        const {router} = this.props;
-                        router.navigate(
-                            'sulu_appointment.appointment.edit_form.sub_appointments',
-                            {
-                                id: appointmentId,
-                                locale: this.locale.get(),
-                            }
-                        );
-                    }}
                     open={this.drawerOpen}
                     statusColor={this.drawerStatusColor}
                 />
