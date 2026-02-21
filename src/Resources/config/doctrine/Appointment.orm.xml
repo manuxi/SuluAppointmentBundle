@@ -20,5 +20,18 @@
                 <cascade-persist/>
             </cascade>
         </one-to-many>
+
+        <one-to-many field="subAppointments"
+                     target-entity="Manuxi\SuluAppointmentBundle\Entity\SubAppointment"
+                     mapped-by="appointment"
+                     orphan-removal="true">
+            <cascade>
+                <cascade-persist/>
+                <cascade-remove/>
+            </cascade>
+            <order-by>
+                <order-by-field name="sortOrder" direction="ASC"/>
+            </order-by>
+        </one-to-many>
     </entity>
 </doctrine-mapping>

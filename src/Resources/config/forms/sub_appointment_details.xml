@@ -1,0 +1,93 @@
+<?xml version="1.0" ?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xmlns="http://schemas.sulu.io/template/template"
+      xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd"
+>
+    <key>sub_appointment_details</key>
+
+    <properties>
+        <section name="sub_appointment_general">
+            <meta>
+                <title lang="de">Allgemein</title>
+                <title lang="en">General</title>
+            </meta>
+            <properties>
+                <property name="resource" type="single_resource_selection" colspan="6" mandatory="true">
+                    <meta>
+                        <title>sulu_appointment.resource_type.label</title>
+                    </meta>
+                </property>
+
+                <property name="status" type="single_select" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.status.label</title>
+                    </meta>
+                    <params>
+                        <param name="default_value" value="waiting"/>
+                        <param name="values" type="collection">
+                            <param name="waiting">
+                                <meta>
+                                    <title>sulu_appointment.sub_status.waiting</title>
+                                </meta>
+                            </param>
+                            <param name="in_treatment">
+                                <meta>
+                                    <title>sulu_appointment.sub_status.in_treatment</title>
+                                </meta>
+                            </param>
+                            <param name="paused">
+                                <meta>
+                                    <title>sulu_appointment.sub_status.paused</title>
+                                </meta>
+                            </param>
+                            <param name="completed">
+                                <meta>
+                                    <title>sulu_appointment.sub_status.completed</title>
+                                </meta>
+                            </param>
+                            <param name="cancelled">
+                                <meta>
+                                    <title>sulu_appointment.sub_status.cancelled</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
+            </properties>
+        </section>
+
+        <section name="sub_appointment_timing">
+            <meta>
+                <title lang="de">Zeitraum</title>
+                <title lang="en">Timing</title>
+            </meta>
+            <properties>
+                <property name="start" type="datetime" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.start</title>
+                    </meta>
+                </property>
+
+                <property name="end" type="datetime" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.end</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+
+        <section name="sub_appointment_additional">
+            <meta>
+                <title lang="de">Zusätzlich</title>
+                <title lang="en">Additional</title>
+            </meta>
+            <properties>
+                <property name="notes" type="text_area" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.notes</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+    </properties>
+</form>

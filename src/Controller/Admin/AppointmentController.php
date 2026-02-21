@@ -390,6 +390,9 @@ class AppointmentController implements CollisionCheckInterface
             'resourceColor' => $resource ? $resource->getColor() : null,
             'publishedState' => $isPublished,
             'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
+            'subCount' => $appointment->getSubAppointmentCount(),
+            'subCompletedCount' => $appointment->getSubAppointmentCompletedCount(),
+            'subProgress' => $appointment->getSubAppointmentProgress(),
         ];
     }
 
@@ -660,6 +663,19 @@ class AppointmentController implements CollisionCheckInterface
 
         if ($this->hasCollision($data, $id)) {
             throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
+        }
+
+        // Cascade time shift to sub-appointments
+        if (isset($data['start'])) {
+            $oldContent = $this->findBestContent($appointment, $locale);
+            $oldStart = $oldContent?->getStart();
+            $newStart = $this->hydrateDateTime($data['start']);
+
+            if ($oldStart && $newStart && $oldStart != $newStart) {
+                $diff = $oldStart->diff($newStart);
+                $positive = $newStart > $oldStart;
+                $appointment->shiftSubAppointments($diff, $positive);
+            }
         }
 
         $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);

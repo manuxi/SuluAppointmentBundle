@@ -124,6 +124,25 @@ sulu_appointment:
         day_list_refresh_interval: "Auto-Refresh Intervall (Sekunden)"
         day_list_refresh_interval_info: "Intervall in Sekunden, in dem die Tagesliste automatisch aktualisiert wird. 0 = deaktiviert."
 
+    sub_appointments: "Untertermine"
+    sub_appointment:
+        title: "Untertermin"
+        add: "Untertermin hinzufügen"
+        sort_order: "Reihenfolge"
+        section_general: "Allgemein"
+        section_timing: "Zeitplanung"
+        section_additional: "Zusätzlich"
+        progress: "Fortschritt"
+        no_sub_appointments: "Keine Untertermine vorhanden"
+        collision_warning: "Ressourcen-Kollision: Ein anderer Untertermin existiert bereits für diese Ressource im angegebenen Zeitraum."
+
+    sub_status:
+        waiting: "Wartend"
+        in_treatment: "In Behandlung"
+        completed: "Abgeschlossen"
+        cancelled: "Abgesagt"
+        paused: "Pausiert"
+
     errors:
         invalid_time_slot: "Die ausgewählte Zeit liegt außerhalb der Arbeitszeiten oder in einer Pause."
         not_found: "Der Termin wurde nicht gefunden."

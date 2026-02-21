@@ -14,6 +14,7 @@ import multiMonthPlugin from '@fullcalendar/multimonth';
 import deLocale from '@fullcalendar/core/locales/de';
 import calendarOverviewStyles from './calendarOverview.scss';
 import type {ViewProps} from 'sulu-admin-bundle/containers';
+import SubAppointmentDrawer from '../../components/SubAppointmentDrawer';
 
 const STORAGE_KEY_VIEW = 'sulu_appointment_calendar_view';
 const STORAGE_KEY_DATE = 'sulu_appointment_calendar_date';
@@ -146,6 +147,15 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
                         </span>
                     </div>
                 )}
+                {event.extendedProps.subCount > 0 && (
+                    <div className={calendarOverviewStyles.tooltipRow}>
+                        <span className={calendarOverviewStyles.tooltipIcon}>📋</span>
+                        <span>
+                            {event.extendedProps.subCompletedCount}/{event.extendedProps.subCount}
+                            {' '}({event.extendedProps.subProgress}%)
+                        </span>
+                    </div>
+                )}
                 {event.extendedProps.description && (
                     <div className={calendarOverviewStyles.tooltipDescription}>
                         {event.extendedProps.description.length > 150
@@ -170,6 +180,13 @@ class CalendarOverview extends React.Component<ViewProps> {
     tooltipData = null;
     calendarRef = null;
     containerRef = null;
+    drawerOpen = false;
+    drawerAppointmentId = null;
+    drawerAppointmentTitle = null;
+    drawerAppointmentStatus = null;
+    drawerAppointmentStart = null;
+    drawerAppointmentEnd = null;
+    drawerStatusColor = null;
 
     constructor(props: ViewProps) {
         super(props);
@@ -326,6 +343,20 @@ class CalendarOverview extends React.Component<ViewProps> {
         this.tooltipData = null;
     };
 
+    handleOpenDrawer = (eventData) => {
+        this.drawerAppointmentId = eventData.id;
+        this.drawerAppointmentTitle = eventData.title;
+        this.drawerAppointmentStatus = eventData.extendedProps?.status || null;
+        this.drawerAppointmentStart = eventData.startStr;
+        this.drawerAppointmentEnd = eventData.endStr;
+        this.drawerStatusColor = this.getStatusColor(eventData.extendedProps?.status);
+        this.drawerOpen = true;
+    };
+
+    handleCloseDrawer = () => {
+        this.drawerOpen = false;
+    };
+
     renderEventContent = (eventInfo) => {
         const {settings} = this;
         const eventDisplay = settings.eventDisplay || 'auto';
@@ -468,6 +499,10 @@ class CalendarOverview extends React.Component<ViewProps> {
                         slotMaxTime={settings.calendarSlotMaxTime || '24:00'}
                         allDaySlot={false}
                         eventDidMount={(info) => {
+                            info.el.addEventListener('contextmenu', (e) => {
+                                e.preventDefault();
+                                this.handleOpenDrawer(info.event);
+                            });
                             info.el.removeAttribute('title');
 
                             if (eventDisplay !== 'auto') {
@@ -535,6 +570,36 @@ class CalendarOverview extends React.Component<ViewProps> {
                         />
                     )}
                 </div>
+                <SubAppointmentDrawer
+                    appointmentId={this.drawerAppointmentId}
+                    appointmentTitle={this.drawerAppointmentTitle}
+                    appointmentStatus={this.drawerAppointmentStatus}
+                    appointmentStart={this.drawerAppointmentStart}
+                    appointmentEnd={this.drawerAppointmentEnd}
+                    onClose={this.handleCloseDrawer}
+                    onNavigateToAdd={(appointmentId) => {
+                        const {router} = this.props;
+                        router.navigate(
+                            'sulu_appointment.appointment.edit_form.sub_appointments',
+                            {
+                                id: appointmentId,
+                                locale: this.locale.get(),
+                            }
+                        );
+                    }}
+                    onNavigateToDetail={(appointmentId, subId) => {
+                        const {router} = this.props;
+                        router.navigate(
+                            'sulu_appointment.appointment.edit_form.sub_appointments',
+                            {
+                                id: appointmentId,
+                                locale: this.locale.get(),
+                            }
+                        );
+                    }}
+                    open={this.drawerOpen}
+                    statusColor={this.drawerStatusColor}
+                />
             </div>
         );
     }
@@ -554,6 +619,15 @@ decorate(CalendarOverview, {
     tooltipData: observable,
     handleEventMouseEnter: action,
     handleEventMouseLeave: action,
+    drawerOpen: observable,
+    drawerAppointmentId: observable,
+    drawerAppointmentTitle: observable,
+    drawerAppointmentStatus: observable,
+    drawerAppointmentStart: observable,
+    drawerAppointmentEnd: observable,
+    drawerStatusColor: observable,
+    handleOpenDrawer: action,
+    handleCloseDrawer: action,
 });
 
 const ObservedCalendarOverview = observer(CalendarOverview);

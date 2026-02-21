@@ -124,6 +124,25 @@ sulu_appointment:
         day_list_refresh_interval: "Auto-Refresh Interval (Seconds)"
         day_list_refresh_interval_info: "Interval in seconds for automatically refreshing the day list. 0 = disabled."
 
+    sub_appointments: "Sub-Appointments"
+    sub_appointment:
+        title: "Sub-Appointment"
+        add: "Add Sub-Appointment"
+        sort_order: "Sort Order"
+        section_general: "General"
+        section_timing: "Timing"
+        section_additional: "Additional"
+        progress: "Progress"
+        no_sub_appointments: "No sub-appointments available"
+        collision_warning: "Resource collision: Another sub-appointment already exists for this resource in the specified time range."
+
+    sub_status:
+        waiting: "Waiting"
+        in_treatment: "In Treatment"
+        completed: "Completed"
+        cancelled: "Cancelled"
+        paused: "Paused"
+
     errors:
         not_found: "The appointment was not found."
         content_not_found: "No content found for this locale."

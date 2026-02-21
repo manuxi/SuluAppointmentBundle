@@ -1,0 +1,80 @@
+<?xml version="1.0" ?>
+<list xmlns="http://schemas.sulu.io/list-builder/list">
+    <key>sub_appointments</key>
+
+    <properties>
+        <property name="id" visibility="never">
+            <field-name>id</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
+        </property>
+
+        <property name="resourceName" visibility="always" translation="sulu_appointment.resource_name">
+            <field-name>title</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+
+            <joins>
+                <join>
+                    <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+                    <field-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment.resource</field-name>
+                </join>
+            </joins>
+        </property>
+
+        <property name="resourceType" visibility="yes" translation="sulu_appointment.resource_type.label">
+            <field-name>type</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+
+            <joins>
+                <join>
+                    <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+                    <field-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment.resource</field-name>
+                </join>
+            </joins>
+        </property>
+
+        <property name="status" visibility="always" translation="sulu_appointment.status.label">
+            <field-name>status</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
+            <transformer type="type_color">
+                <params>
+                    <param name="show_name" value="true"/>
+                </params>
+            </transformer>
+        </property>
+
+        <property name="startTime" visibility="always" translation="sulu_appointment.start_time">
+            <field-name>start</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
+            <transformer type="datetime">
+                <params>
+                    <param name="format" value="HH:mm"/>
+                </params>
+            </transformer>
+        </property>
+
+        <property name="endTime" visibility="always" translation="sulu_appointment.end_time">
+            <field-name>end</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
+            <transformer type="datetime">
+                <params>
+                    <param name="format" value="HH:mm"/>
+                </params>
+            </transformer>
+        </property>
+
+        <property name="sortOrder" visibility="no" translation="sulu_appointment.sub_appointment.sort_order">
+            <field-name>sortOrder</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
+        </property>
+
+        <property name="notes" visibility="no" translation="sulu_appointment.notes">
+            <field-name>notes</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
+        </property>
+
+        <property name="created" visibility="no" type="datetime" translation="sulu_admin.created">
+            <field-name>created</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
+        </property>
+    </properties>
+</list>

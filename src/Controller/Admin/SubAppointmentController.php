@@ -1,0 +1,338 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
+
+use DateTime;
+use Doctrine\ORM\EntityManagerInterface;
+use Manuxi\SuluAppointmentBundle\Entity\Appointment;
+use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
+use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
+use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository;
+use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/admin/api')]
+class SubAppointmentController
+{
+    public function __construct(
+        private AppointmentRepository $appointmentRepository,
+        private SubAppointmentRepository $subAppointmentRepository,
+        private SecurityCheckerInterface $securityChecker,
+        private EntityManagerInterface $em,
+    ) {
+    }
+
+    // =========================================================
+    // FLAT routes — required for Sulu's ListStore / ResourceRequester
+    // =========================================================
+
+    #[Route('/sub-appointments', name: 'sulu_appointment.get_sub-appointments', methods: ['GET'])]
+    public function listAction(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        $appointmentId = $request->query->get('appointmentId');
+        if (!$appointmentId) {
+            return new JsonResponse([
+                '_embedded' => ['sub_appointments' => []],
+                'total' => 0,
+            ]);
+        }
+
+        $appointment = $this->findAppointmentOrFail($appointmentId);
+        $subs = $this->subAppointmentRepository->findByAppointment($appointmentId);
+
+        return new JsonResponse([
+            '_embedded' => [
+                'sub_appointments' => array_map([$this, 'serialize'], $subs),
+            ],
+            'total' => count($subs),
+            'parentId' => $appointmentId,
+            'progress' => $appointment->getSubAppointmentProgress(),
+        ]);
+    }
+
+    #[Route('/sub-appointments/{id}', name: 'sulu_appointment.get_sub-appointment', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function getAction(int $id): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        $sub = $this->subAppointmentRepository->find($id);
+        if (!$sub) {
+            throw new NotFoundHttpException('Sub-appointment not found.');
+        }
+
+        return new JsonResponse($this->serialize($sub));
+    }
+
+    #[Route('/sub-appointments', name: 'sulu_appointment.post_sub-appointment', methods: ['POST'])]
+    public function createAction(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
+
+        $data = json_decode($request->getContent(), true);
+        $appointmentId = $data['appointmentId'] ?? $request->query->get('appointmentId');
+
+        if (!$appointmentId) {
+            throw new BadRequestHttpException('appointmentId is required.');
+        }
+
+        $appointment = $this->findAppointmentOrFail($appointmentId);
+
+        if (empty($data['resource'])) {
+            throw new BadRequestHttpException('Resource is required for sub-appointments.');
+        }
+
+        $resource = $this->em->getRepository(Resource::class)->find((int) $data['resource']);
+        if (!$resource) {
+            throw new NotFoundHttpException('Resource not found.');
+        }
+
+        $start = isset($data['start']) ? $this->hydrateDateTime($data['start']) : null;
+        $end = isset($data['end']) ? $this->hydrateDateTime($data['end']) : null;
+
+        if ($start && !$end) {
+            $end = (clone $start)->modify('+15 minutes');
+        }
+
+        if ($start && $end) {
+            $this->checkCollision((int) $data['resource'], $start, $end);
+        }
+
+        $sub = new SubAppointment($appointment, $resource);
+        $sub->setStart($start);
+        $sub->setEnd($end);
+        $sub->setSortOrder($this->subAppointmentRepository->getNextSortOrder($appointmentId));
+
+        if (isset($data['notes'])) {
+            $sub->setNotes($data['notes']);
+        }
+        if (isset($data['status']) && in_array($data['status'], SubAppointment::VALID_STATUSES, true)) {
+            $sub->setStatus($data['status']);
+        }
+
+        $appointment->addSubAppointment($sub);
+        $this->em->persist($sub);
+
+        $this->adjustParentEndDate($appointment, $sub);
+        $this->em->flush();
+
+        return new JsonResponse($this->serialize($sub), 201);
+    }
+
+    #[Route('/sub-appointments/{id}', name: 'sulu_appointment.put_sub-appointment', methods: ['PUT'], requirements: ['id' => '\d+'])]
+    public function updateAction(int $id, Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
+
+        $sub = $this->subAppointmentRepository->find($id);
+        if (!$sub) {
+            throw new NotFoundHttpException('Sub-appointment not found.');
+        }
+
+        $appointment = $sub->getAppointment();
+        $data = json_decode($request->getContent(), true);
+
+        if (array_key_exists('resource', $data)) {
+            $resource = $this->em->getRepository(Resource::class)->find((int) $data['resource']);
+            if (!$resource) {
+                throw new NotFoundHttpException('Resource not found.');
+            }
+            $sub->setResource($resource);
+        }
+
+        $start = $sub->getStart();
+        $end = $sub->getEnd();
+
+        if (isset($data['start'])) {
+            $start = $this->hydrateDateTime($data['start']);
+            $sub->setStart($start);
+        }
+        if (isset($data['end'])) {
+            $end = $this->hydrateDateTime($data['end']);
+            $sub->setEnd($end);
+        }
+
+        if ($start && $end) {
+            $this->checkCollision($sub->getResourceId(), $start, $end, $id);
+        }
+
+        if (isset($data['notes'])) {
+            $sub->setNotes($data['notes']);
+        }
+        if (isset($data['status']) && in_array($data['status'], SubAppointment::VALID_STATUSES, true)) {
+            $sub->setStatus($data['status']);
+        }
+        if (isset($data['sortOrder'])) {
+            $sub->setSortOrder((int) $data['sortOrder']);
+        }
+
+        $this->adjustParentEndDate($appointment, $sub);
+        $this->em->flush();
+
+        return new JsonResponse($this->serialize($sub));
+    }
+
+    #[Route('/sub-appointments/{id}', name: 'sulu_appointment.delete_sub-appointment', methods: ['DELETE'], requirements: ['id' => '\d+'])]
+    public function deleteAction(int $id): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'delete');
+
+        $sub = $this->subAppointmentRepository->find($id);
+        if (!$sub) {
+            throw new NotFoundHttpException('Sub-appointment not found.');
+        }
+
+        $appointment = $sub->getAppointment();
+        $appointment->removeSubAppointment($sub);
+        $this->em->remove($sub);
+        $this->em->flush();
+
+        return new JsonResponse(null, 204);
+    }
+
+    // =========================================================
+    // Additional endpoints (used by Drawer, not by ListStore)
+    // =========================================================
+
+    #[Route('/sub-appointments/{id}/status', name: 'sulu_appointment.patch_sub-appointment-status', methods: ['PATCH'], requirements: ['id' => '\d+'])]
+    public function changeStatusAction(int $id, Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
+
+        $sub = $this->subAppointmentRepository->find($id);
+        if (!$sub) {
+            throw new NotFoundHttpException('Sub-appointment not found.');
+        }
+
+        $data = json_decode($request->getContent(), true);
+
+        if (!isset($data['status']) || !in_array($data['status'], SubAppointment::VALID_STATUSES, true)) {
+            throw new BadRequestHttpException('Valid status is required.');
+        }
+
+        $sub->setStatus($data['status']);
+        $this->em->flush();
+
+        return new JsonResponse($this->serialize($sub));
+    }
+
+    #[Route('/sub-appointments/reorder', name: 'sulu_appointment.put_sub-appointment-reorder', methods: ['PUT'])]
+    public function reorderAction(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
+
+        $data = json_decode($request->getContent(), true);
+        $appointmentId = $data['appointmentId'] ?? $request->query->get('appointmentId');
+
+        if (!$appointmentId || !isset($data['ids']) || !is_array($data['ids'])) {
+            throw new BadRequestHttpException('appointmentId and array of IDs required.');
+        }
+
+        $this->subAppointmentRepository->reorder($appointmentId, $data['ids']);
+
+        return new JsonResponse(['success' => true]);
+    }
+
+    #[Route('/sub-appointments/check-collision', name: 'sulu_appointment.get_sub-appointment-check-collision', methods: ['GET'])]
+    public function checkCollisionEndpoint(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        $start = $this->hydrateDateTime($request->query->get('start'));
+        $end = $this->hydrateDateTime($request->query->get('end'));
+        $resourceId = $request->query->getInt('resource', 0);
+        $excludeId = $request->query->getInt('exclude', 0);
+
+        if (!$start || !$end || !$resourceId) {
+            return new JsonResponse(['collision' => false]);
+        }
+
+        $collision = $this->subAppointmentRepository->hasGlobalCollision(
+            $resourceId,
+            $start,
+            $end,
+            $excludeId ?: null
+        );
+
+        return new JsonResponse(['collision' => $collision]);
+    }
+
+    // =========================================================
+    // Private helpers
+    // =========================================================
+
+    private function serialize(SubAppointment $sub): array
+    {
+        $resource = $sub->getResource();
+
+        return [
+            'id' => $sub->getId(),
+            'appointmentId' => $sub->getAppointment()->getId(),
+            'resource' => $resource->getId(),
+            'resourceName' => $resource->getTitle(),
+            'resourceType' => $resource->getType(),
+            'resourceColor' => $resource->getColor(),
+            'resourceIcon' => $resource->getIcon(),
+            'start' => $sub->getStart()?->format(\DATE_ATOM),
+            'end' => $sub->getEnd()?->format(\DATE_ATOM),
+            'startTime' => $sub->getStart()?->format('H:i'),
+            'endTime' => $sub->getEnd()?->format('H:i'),
+            'status' => $sub->getStatus(),
+            'sortOrder' => $sub->getSortOrder(),
+            'notes' => $sub->getNotes(),
+            'created' => $sub->getCreated()->format(\DATE_ATOM),
+            'changed' => $sub->getChanged()->format(\DATE_ATOM),
+        ];
+    }
+
+    private function findAppointmentOrFail(string $uuid): Appointment
+    {
+        $appointment = $this->appointmentRepository->findOneByUuid($uuid);
+        if (!$appointment) {
+            throw new NotFoundHttpException('Appointment not found.');
+        }
+        return $appointment;
+    }
+
+    private function checkCollision(int $resourceId, \DateTimeInterface $start, \DateTimeInterface $end, ?int $excludeId = null): void
+    {
+        if ($this->subAppointmentRepository->hasGlobalCollision($resourceId, $start, $end, $excludeId)) {
+            throw new BadRequestHttpException('Resource collision: another sub-appointment exists for this resource in the specified time range.');
+        }
+    }
+
+    private function adjustParentEndDate(Appointment $appointment, SubAppointment $sub): void
+    {
+        $subEnd = $sub->getEnd();
+        if (!$subEnd) {
+            return;
+        }
+
+        foreach ($appointment->getDimensionContents() as $content) {
+            $parentEnd = $content->getEnd();
+            if (!$parentEnd || $subEnd > $parentEnd) {
+                $content->setEnd(clone $subEnd);
+            }
+        }
+    }
+
+    private function hydrateDateTime(?string $value): ?\DateTime
+    {
+        if (!$value) {
+            return null;
+        }
+        try {
+            return new DateTime($value);
+        } catch (\Exception) {
+            return null;
+        }
+    }
+}

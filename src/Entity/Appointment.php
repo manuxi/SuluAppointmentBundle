@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
 use Sulu\Content\Domain\Model\ContentRichEntityTrait;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -25,10 +27,14 @@ class Appointment implements ContentRichEntityInterface
 
     protected string $uuid;
 
+    /** @var Collection<int, SubAppointment> */
+    protected Collection $subAppointments;
+
     public function __construct(?string $uuid = null)
     {
         $this->uuid = $uuid ?: Uuid::v7()->toRfc4122();
         $this->initializeDimensionContents();
+        $this->subAppointments = new ArrayCollection();
     }
 
     public function getId(): string
@@ -45,5 +51,65 @@ class Appointment implements ContentRichEntityInterface
     public function createDimensionContent(): DimensionContentInterface
     {
         return new AppointmentDimensionContent($this);
+    }
+
+    /**
+     * @return Collection<int, SubAppointment>
+     */
+    public function getSubAppointments(): Collection
+    {
+        return $this->subAppointments;
+    }
+
+    public function addSubAppointment(SubAppointment $subAppointment): self
+    {
+        if (!$this->subAppointments->contains($subAppointment)) {
+            $this->subAppointments->add($subAppointment);
+            $subAppointment->setAppointment($this);
+        }
+        return $this;
+    }
+
+    public function removeSubAppointment(SubAppointment $subAppointment): self
+    {
+        $this->subAppointments->removeElement($subAppointment);
+        return $this;
+    }
+
+    public function getSubAppointmentCount(): int
+    {
+        return $this->subAppointments->count();
+    }
+
+    public function getSubAppointmentCompletedCount(): int
+    {
+        return $this->subAppointments->filter(
+            fn(SubAppointment $sub) => $sub->isCompleted()
+        )->count();
+    }
+
+    public function getSubAppointmentProgress(): int
+    {
+        $total = $this->subAppointments->count();
+        if ($total === 0) {
+            return 0;
+        }
+        return (int) round(($this->getSubAppointmentCompletedCount() / $total) * 100);
+    }
+
+    public function shiftSubAppointments(\DateInterval $delta, bool $positive = true): void
+    {
+        foreach ($this->subAppointments as $sub) {
+            if ($sub->getStart()) {
+                $newStart = clone $sub->getStart();
+                $positive ? $newStart->add($delta) : $newStart->sub($delta);
+                $sub->setStart($newStart);
+            }
+            if ($sub->getEnd()) {
+                $newEnd = clone $sub->getEnd();
+                $positive ? $newEnd->add($delta) : $newEnd->sub($delta);
+                $sub->setEnd($newEnd);
+            }
+        }
     }
 }

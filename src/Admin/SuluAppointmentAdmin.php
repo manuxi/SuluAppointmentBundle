@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Manuxi\SuluAppointmentBundle\Admin;
 
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
+use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
 use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
@@ -24,6 +25,12 @@ class SuluAppointmentAdmin extends Admin
     public const DAY_VIEW = 'sulu_appointment.day_appointments';
     public const ADD_FORM_VIEW = 'sulu_appointment.appointment.add_form';
     public const EDIT_FORM_VIEW = 'sulu_appointment.appointment.edit_form';
+
+    public const SUB_LIST_VIEW = 'sulu_appointment.sub_appointment.list';
+    public const SUB_ADD_FORM_VIEW = 'sulu_appointment.sub_appointment.add_form';
+    public const SUB_ADD_FORM_DETAILS_VIEW = 'sulu_appointment.sub_appointment.add_form.details';
+    public const SUB_EDIT_FORM_VIEW = 'sulu_appointment.sub_appointment.edit_form';
+    public const SUB_EDIT_FORM_DETAILS_VIEW = 'sulu_appointment.sub_appointment.edit_form.details';
 
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
@@ -69,7 +76,7 @@ class SuluAppointmentAdmin extends Admin
                 ->setOption('addRoute', static::ADD_FORM_VIEW)
         );
 
-        // Add Form - Custom View with prefill support
+        // Add Form
         $viewCollection->add(
             $this->viewBuilderFactory
                 ->createViewBuilder(static::ADD_FORM_VIEW, '/appointments/:locale/add', 'sulu_appointment.add_appointment')
@@ -77,7 +84,7 @@ class SuluAppointmentAdmin extends Admin
                 ->setOption('resourceKey', Appointment::RESOURCE_KEY)
         );
 
-        // Edit Form
+        // Edit Form (ResourceTabView = container for tabs)
         $viewCollection->add(
             $this->viewBuilderFactory
                 ->createResourceTabViewBuilder(static::EDIT_FORM_VIEW, '/appointments/:locale/:id')
@@ -88,6 +95,7 @@ class SuluAppointmentAdmin extends Admin
                 ->setTitleProperty('title')
         );
 
+        // --- Appointment Toolbar Actions ---
         $formToolbarActions = [];
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
@@ -114,7 +122,7 @@ class SuluAppointmentAdmin extends Admin
             $formToolbarActions[] = new ToolbarAction('sulu_admin.delete');
         }
 
-        // Edit Form Details Tab
+        // Tab 1: Details
         $viewCollection->add(
             $this->viewBuilderFactory
                 ->createFormViewBuilder(static::EDIT_FORM_VIEW . '.details', '/details')
@@ -124,6 +132,110 @@ class SuluAppointmentAdmin extends Admin
                 ->addToolbarActions($formToolbarActions)
                 ->setParent(static::EDIT_FORM_VIEW)
         );
+
+        // =========================================================
+        // Tab 2: Sub-Appointments
+        // =========================================================
+        $this->configureSubAppointmentViews($viewCollection);
+    }
+
+    private function configureSubAppointmentViews(ViewCollection $viewCollection): void
+    {
+        if (!$this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::VIEW)) {
+            return;
+        }
+
+        $subListToolbarActions = [];
+        $subFormToolbarActions = [];
+
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::ADD)) {
+            $subListToolbarActions[] = new ToolbarAction('sulu_admin.add');
+        }
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            $subFormToolbarActions[] = new ToolbarAction('sulu_admin.save');
+        }
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
+            $subListToolbarActions[] = new ToolbarAction('sulu_admin.delete');
+            $subFormToolbarActions[] = new ToolbarAction('sulu_admin.delete');
+        }
+
+        // Sub-Appointments List Tab (sibling of "Details")
+        /*$viewCollection->add(
+            $this->viewBuilderFactory
+                ->createListViewBuilder(static::SUB_LIST_VIEW, '/sub-appointments')
+                ->setResourceKey(SubAppointment::RESOURCE_KEY)
+                ->setListKey('sub_appointments')
+                ->addListAdapters(['table'])
+                ->addToolbarActions($subListToolbarActions)
+                ->addRouterAttributesToListRequest(['id' => 'appointmentId'])
+                ->setAddView(static::SUB_ADD_FORM_VIEW)
+                ->setEditView(static::SUB_EDIT_FORM_VIEW)
+                ->setTabTitle('sulu_appointment.sub_appointments')
+                ->setTabOrder(30)
+                ->setParent(static::EDIT_FORM_VIEW)
+        );*/
+
+        // Sub-Appointment Add Form
+        /*$viewCollection->add(
+            $this->viewBuilderFactory
+                ->createResourceTabViewBuilder(static::SUB_ADD_FORM_VIEW, '/sub-appointments/add')
+                ->setResourceKey(SubAppointment::RESOURCE_KEY)
+                ->setBackView(static::SUB_LIST_VIEW)
+                ->setParent(static::SUB_LIST_VIEW)
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::SUB_ADD_FORM_DETAILS_VIEW, '/details')
+                ->setResourceKey(SubAppointment::RESOURCE_KEY)
+                ->setFormKey('sub_appointment_details')
+                ->setTabTitle('sulu_admin.details')
+                ->setEditView(static::SUB_EDIT_FORM_VIEW)
+                ->addToolbarActions($subFormToolbarActions)
+                ->addRouterAttributesToFormRequest(['id' => 'appointmentId'])
+                ->setParent(static::SUB_ADD_FORM_VIEW)
+        );*/
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormOverlayListViewBuilder(
+                    static::EDIT_FORM_VIEW . '.sub_appointments',
+                    '/sub-appointments'
+                )
+                ->setResourceKey('sub_appointments')
+                ->setListKey('sub_appointments')
+                ->setFormKey('sub_appointment_details')
+                ->addListAdapters(['table'])
+                ->addRouterAttributesToListRequest(['id' => 'appointmentId'])
+                ->addRouterAttributesToFormRequest(['id' => 'appointmentId'])
+                ->setTabTitle('sulu_appointment.sub_appointments')
+                ->setTabOrder(30)
+                ->addToolbarActions([
+                    new ToolbarAction('sulu_admin.add'),
+                    new ToolbarAction('sulu_admin.delete'),
+                ])
+                ->setParent(static::EDIT_FORM_VIEW)
+        );
+
+        // Sub-Appointment Edit Form
+        /*$viewCollection->add(
+            $this->viewBuilderFactory
+                ->createResourceTabViewBuilder(static::SUB_EDIT_FORM_VIEW, '/sub-appointments/:id')
+                ->setResourceKey(SubAppointment::RESOURCE_KEY)
+                ->setBackView(static::SUB_LIST_VIEW)
+                ->setParent(static::SUB_LIST_VIEW)
+        );
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::SUB_EDIT_FORM_DETAILS_VIEW, '/details')
+                ->setResourceKey(SubAppointment::RESOURCE_KEY)
+                ->setFormKey('sub_appointment_details')
+                ->setTabTitle('sulu_admin.details')
+                ->addToolbarActions($subFormToolbarActions)
+                ->addRouterAttributesToFormRequest(['id' => 'appointmentId'])
+                ->setParent(static::SUB_EDIT_FORM_VIEW)
+        );*/
     }
 
     public function getSecurityContexts(): array

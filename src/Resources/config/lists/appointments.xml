@@ -49,6 +49,17 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
+        <property name="subProgress" visibility="yes" translation="sulu_appointment.sub_appointment.progress">
+            <field-name>subProgress</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Appointment</entity-name>
+            <transformer type="percent_bar"/>
+        </property>
+
+        <property name="subCount" visibility="no" translation="sulu_appointment.sub_appointments">
+            <field-name>subCount</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Appointment</entity-name>
+        </property>
+
         <property name="resourceDisplay" visibility="yes" translation="sulu_appointment.resource_name">
             <field-name>resourceDisplay</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>

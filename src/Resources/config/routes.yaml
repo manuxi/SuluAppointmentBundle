@@ -15,3 +15,9 @@ sulu_appointment_settings_api:
     type: attribute
     options:
         expose: true
+
+sulu_sub_appointment_api:
+    resource: Manuxi\SuluAppointmentBundle\Controller\Admin\SubAppointmentController
+    type: attribute
+    options:
+        expose: true

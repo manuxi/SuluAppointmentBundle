@@ -11,6 +11,7 @@ import dayAppointmentsStyles from './dayAppointments.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
 import type { IObservableValue } from 'mobx/lib/mobx';
 import DropdownOverlay from '../../components/DropdownOverlay';
+import SubAppointmentDrawer from '../../components/SubAppointmentDrawer/SubAppointmentDrawer';
 
 const CALENDAR_ROUTE = 'sulu_appointment.calendar_overview';
 const EDIT_ROUTE = 'sulu_appointment.appointment.edit_form';
@@ -27,6 +28,13 @@ class DayAppointments extends React.Component<ViewProps> {
     date: IObservableValue<string> = observable.box();
     showCompleted: IObservableValue<boolean> = observable.box(false);
     @observable listStore: ListStore;
+    @observable drawerOpen: boolean = false;
+    @observable drawerAppointmentId: ?string = null;
+    @observable drawerAppointmentTitle: ?string = null;
+    @observable drawerAppointmentStatus: ?string = null;
+    @observable drawerAppointmentStart: ?string = null;
+    @observable drawerAppointmentEnd: ?string = null;
+    @observable drawerStatusColor: ?string = null;
     refreshInterval: ?IntervalID = null;
 
     static remountViewOnLogin = true;
@@ -162,6 +170,46 @@ class DayAppointments extends React.Component<ViewProps> {
         this.isDropdownOpen = false;
     };
 
+    @action
+    handleOpenDrawer = (id: string | number) => {
+        const data = this.listStore.data;
+        const item = data.find(d => d.id === id || d.id === String(id));
+
+        this.drawerAppointmentId = String(id);
+        this.drawerAppointmentTitle = item?.title || null;
+        this.drawerAppointmentStatus = item?.status || null;
+        this.drawerAppointmentStart = item?.start || null;
+        this.drawerAppointmentEnd = item?.end || null;
+        this.drawerStatusColor = item?.statusColor || null;
+        this.drawerOpen = true;
+    };
+
+    @action
+    handleCloseDrawer = () => {
+        this.drawerOpen = false;
+    };
+
+    handleNavigateToSubDetail = (appointmentId: string, subId: number) => {
+        const { router } = this.props;
+        router.navigate(
+            'sulu_appointment.sub_appointment.edit_form',
+            {
+                id: subId,
+                locale: this.locale.get(),
+            }
+        );
+    };
+
+    handleNavigateToSubAdd = (appointmentId: string) => {
+        const { router } = this.props;
+        router.navigate(
+            'sulu_appointment.sub_appointment.add_form',
+            {
+                locale: this.locale.get(),
+            }
+        );
+    };
+
     handleBulkStatus = (status: string) => {
         const selectedIds = this.listStore.selectionIds;
         if (selectedIds.length === 0) {
@@ -204,6 +252,22 @@ class DayAppointments extends React.Component<ViewProps> {
                 </h2>
                 <List
                     adapters={['table']}
+                    itemActionsProvider={(item) => {
+                        if (!item) return [];
+
+                        const subCount = item.subCount || 0;
+                        const hasSubAppointments = subCount > 0;
+                        return [
+                            {
+                                type: 'button',
+                                icon: 'su-process',
+                                onClick: (id) => this.handleOpenDrawer(id),
+                                label: hasSubAppointments
+                                    ? `${item.subProgress || 0}%`
+                                    : '',
+                            },
+                        ];
+                    }}
                     onItemClick={this.handleItemClick}
                     searchable={false}
                     selectable={true}
@@ -215,6 +279,36 @@ class DayAppointments extends React.Component<ViewProps> {
                         onClose={this.closeDropdown}
                     />
                 )}
+                <SubAppointmentDrawer
+                    appointmentId={this.drawerAppointmentId}
+                    appointmentTitle={this.drawerAppointmentTitle}
+                    appointmentStatus={this.drawerAppointmentStatus}
+                    appointmentStart={this.drawerAppointmentStart}
+                    appointmentEnd={this.drawerAppointmentEnd}
+                    onClose={this.handleCloseDrawer}
+                    onNavigateToAdd={(appointmentId) => {
+                        const {router} = this.props;
+                        router.navigate(
+                            'sulu_appointment.appointment.edit_form.sub_appointments',
+                            {
+                                id: appointmentId,
+                                locale: this.locale.get(),
+                            }
+                        );
+                    }}
+                    onNavigateToDetail={(appointmentId, subId) => {
+                        const {router} = this.props;
+                        router.navigate(
+                            'sulu_appointment.appointment.edit_form.sub_appointments',
+                            {
+                                id: appointmentId,
+                                locale: this.locale.get(),
+                            }
+                        );
+                    }}
+                    open={this.drawerOpen}
+                    statusColor={this.drawerStatusColor}
+                />
             </div>
         );
     }

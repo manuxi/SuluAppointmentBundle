@@ -121,3 +121,24 @@ services:
             - '@translator'
         tags:
             - { name: kernel.event_subscriber }
+
+    # Sub-Appointment Repository
+    Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository:
+        class: Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository
+        arguments:
+            - '@doctrine'
+        public: true
+        tags:
+            - { name: doctrine.repository_service }
+
+    # Sub-Appointment Controller
+    Manuxi\SuluAppointmentBundle\Controller\Admin\SubAppointmentController:
+        class: Manuxi\SuluAppointmentBundle\Controller\Admin\SubAppointmentController
+        arguments:
+            - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
+            - '@Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository'
+            - '@sulu_security.security_checker'
+            - '@doctrine.orm.entity_manager'
+        public: true
+        tags:
+            - { name: controller.service_arguments }
