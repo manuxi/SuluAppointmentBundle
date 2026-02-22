@@ -116,7 +116,13 @@
     -webkit-overflow-scrolling: touch;
 }
 
-.loadingIndicator,
+.loadingIndicator {
+    padding: 40px 20px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
 .emptyState {
     padding: 40px 20px;
     text-align: center;

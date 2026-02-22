@@ -7,6 +7,7 @@ import Requester from 'sulu-admin-bundle/services/Requester';
 import ResourceStore from 'sulu-admin-bundle/stores/ResourceStore';
 import { resourceFormStoreFactory } from 'sulu-admin-bundle/containers/Form';
 import FormOverlay from 'sulu-admin-bundle/containers/FormOverlay';
+import Loader from 'sulu-admin-bundle/components/Loader';
 import styles from './subAppointmentDrawer.scss';
 
 const RESOURCE_KEY = 'sub_appointments';
@@ -83,6 +84,9 @@ class SubAppointmentDrawer extends React.Component<Props> {
     componentDidMount() {
         document.addEventListener('keydown', this.handleEscape);
         document.addEventListener('click', this.handleDocumentClick);
+        if (this.props.open && this.props.appointmentId) {
+            this.loadSubAppointments();
+        }
     }
 
     componentWillUnmount() {
@@ -94,7 +98,10 @@ class SubAppointmentDrawer extends React.Component<Props> {
     componentDidUpdate(prevProps: Props) {
         if (this.props.open && !prevProps.open && this.props.appointmentId) {
             this.loadSubAppointments();
+        } else if (this.props.open && prevProps.open && this.props.appointmentId !== prevProps.appointmentId) {
+            this.loadSubAppointments();
         }
+
         if (!this.props.open && prevProps.open) {
             this.resetState();
         }
@@ -516,7 +523,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                     <div className={styles.subList}>
                         {this.loading && (
                             <div className={styles.loadingIndicator}>
-                                {translate('sulu_appointment.sub_appointment.loading')}
+                                <Loader />
                             </div>
                         )}
                         {!this.loading && this.subAppointments.length === 0 && (
