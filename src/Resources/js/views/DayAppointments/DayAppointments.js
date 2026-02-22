@@ -11,10 +11,10 @@ import dayAppointmentsStyles from './dayAppointments.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
 import type { IObservableValue } from 'mobx/lib/mobx';
 import DropdownOverlay from '../../components/DropdownOverlay';
-import SubAppointmentDrawer from '../../components/SubAppointmentDrawer/SubAppointmentDrawer';
 
 const CALENDAR_ROUTE = 'sulu_appointment.calendar_overview';
 const EDIT_ROUTE = 'sulu_appointment.appointment.edit_form';
+const ADD_FORM_ROUTE = 'sulu_appointment.appointment.add_form';
 const RESOURCE_KEY = 'appointments';
 const LIST_KEY = 'appointments';
 const USER_SETTINGS_KEY = 'day_appointments';
@@ -28,13 +28,6 @@ class DayAppointments extends React.Component<ViewProps> {
     date: IObservableValue<string> = observable.box();
     showCompleted: IObservableValue<boolean> = observable.box(false);
     @observable listStore: ListStore;
-    @observable drawerOpen: boolean = false;
-    @observable drawerAppointmentId: ?string = null;
-    @observable drawerAppointmentTitle: ?string = null;
-    @observable drawerAppointmentStatus: ?string = null;
-    @observable drawerAppointmentStart: ?string = null;
-    @observable drawerAppointmentEnd: ?string = null;
-    @observable drawerStatusColor: ?string = null;
     refreshInterval: ?IntervalID = null;
 
     static remountViewOnLogin = true;
@@ -175,18 +168,33 @@ class DayAppointments extends React.Component<ViewProps> {
         const data = this.listStore.data;
         const item = data.find(d => d.id === id || d.id === String(id));
 
-        this.drawerAppointmentId = String(id);
-        this.drawerAppointmentTitle = item?.title || null;
-        this.drawerAppointmentStatus = item?.status || null;
-        this.drawerAppointmentStart = item?.start || null;
-        this.drawerAppointmentEnd = item?.end || null;
-        this.drawerStatusColor = item?.typeColor || null;
-        this.drawerOpen = true;
+        if (window.suluAdminExtras && window.suluAdminExtras.drawerStore) {
+            window.suluAdminExtras.drawerStore.openDrawer('appointment_sub_appointments', {
+                appointmentId: String(id),
+                appointmentTitle: item?.title || null,
+                appointmentStatus: item?.status || null,
+                appointmentStart: item?.start || null,
+                appointmentEnd: item?.end || null,
+                statusColor: item?.typeColor || null,
+            });
+        }
     };
 
     @action
-    handleCloseDrawer = () => {
-        this.drawerOpen = false;
+    handleOpenWizard = () => {
+        if (window.suluAdminExtras && window.suluAdminExtras.drawerStore) {
+            window.suluAdminExtras.drawerStore.openDrawer('appointment_availability_wizard', {
+                onBookSlot: (dateStr, timeStr, duration) => {
+                    const { router } = this.props;
+                    router.navigate(ADD_FORM_ROUTE, {
+                        locale: this.locale.get(),
+                        date: dateStr,
+                        time: timeStr,
+                        duration: duration
+                    });
+                }
+            });
+        }
     };
 
     handleNavigateToSubDetail = (appointmentId: string, subId: number) => {
@@ -245,6 +253,11 @@ class DayAppointments extends React.Component<ViewProps> {
             },
         ];
 
+        let GlobalDrawer = null;
+        if (window.suluAdminExtras && window.suluAdminExtras.Drawer) {
+            GlobalDrawer = window.suluAdminExtras.Drawer;
+        }
+
         return (
             <div className={dayAppointmentsStyles.container}>
                 <h2 className={dayAppointmentsStyles.dateHeader}>
@@ -285,16 +298,7 @@ class DayAppointments extends React.Component<ViewProps> {
                         onClose={this.closeDropdown}
                     />
                 )}
-                <SubAppointmentDrawer
-                    appointmentId={this.drawerAppointmentId}
-                    appointmentTitle={this.drawerAppointmentTitle}
-                    appointmentStatus={this.drawerAppointmentStatus}
-                    appointmentStart={this.drawerAppointmentStart}
-                    appointmentEnd={this.drawerAppointmentEnd}
-                    onClose={this.handleCloseDrawer}
-                    open={this.drawerOpen}
-                    statusColor={this.drawerStatusColor}
-                />
+                {GlobalDrawer && <GlobalDrawer />}
             </div>
         );
     }
@@ -342,6 +346,13 @@ export default withToolbar(DayAppointments, function () {
             type: 'button',
         });
     }
+
+    items.push({
+        icon: 'su-search',
+        label: 'Termin finden',
+        onClick: this.handleOpenWizard,
+        type: 'button',
+    });
 
     items.push({
         icon: this.showCompleted.get() ? 'su-eye' : 'su-hide',

@@ -1,67 +1,7 @@
 @import "sulu-admin-bundle/containers/Application/colors.scss";
 
-$drawerWidth: 512px;
-$animDuration: 0.28s;
+/* SubAppointmentDrawer content styles */
 
-/*z-index: below Sulu overlays (FormOverlay etc.)*/
-$drawerBackdropZ: 21;
-$drawerZ: 22;
-
-/*Sulu-like dark header*/
-$headerBg: $ebonyClay;
-$headerText: $white;
-
-.backdrop {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.18);
-    z-index: $drawerBackdropZ;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity $animDuration ease;
-}
-
-.backdropVisible {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.drawer {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: $drawerWidth;
-    background: $white;
-    z-index: $drawerZ;
-    box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12);
-    transform: translateX(100%);
-    transition: transform $animDuration cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
-    font-family: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    font-size: 13px;
-    color: $mineShaft;
-}
-
-.drawerOpen {
-    transform: translateX(0);
-}
-
-/*Header — dark Sulu-style*/
-.header {
-    padding: 14px 20px;
-    background: $headerBg;
-    color: $headerText;
-    flex-shrink: 0;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-}
 
 .headerContent {
     flex: 1;
@@ -108,29 +48,7 @@ $headerText: $white;
     gap: 3px;
 }
 
-.closeButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    margin-top: -2px;
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 4px;
-    color: $frenchGray;
-    cursor: pointer;
-    font-size: 16px;
-    line-height: 1;
-    flex-shrink: 0;
-    padding: 0 0 4px 0;
-    transition: all 0.15s ease;
 
-    &:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: $white;
-    }
-}
 
 /*Progress — compact bar below header*/
 .progressSection {
@@ -419,7 +337,8 @@ $headerText: $white;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding: 0 20px 6px 56px; /*aligned with resource display*/
+    padding: 0 20px 6px 56px;
+    /*aligned with resource display*/
     margin-top: -4px;
     border-bottom: 1px solid $mercury;
 }
@@ -430,6 +349,7 @@ $headerText: $white;
         opacity: 0;
         transform: translateY(-4px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);

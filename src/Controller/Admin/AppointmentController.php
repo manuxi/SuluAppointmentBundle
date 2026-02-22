@@ -245,12 +245,177 @@ class AppointmentController implements CollisionCheckInterface
         $defaultResource = $this->em->getRepository(Resource::class)->findOneBy(['isDefault' => true, 'active' => true]);
         $defaultResourceId = $defaultResource ? $defaultResource->getId() : null;
 
+        $timeParam = $request->query->get('time');
+        if ($timeParam) {
+            $start = new DateTime($date->format('Y-m-d') . ' ' . $timeParam);
+            $end = clone $start;
+            $end->modify("+{$slotDuration} minutes");
+
+            return new JsonResponse([
+                'start' => $start->format('c'),
+                'end' => $end->format('c'),
+                'defaultResource' => $defaultResourceId,
+            ]);
+        }
+
         $nextSlot = $this->findNextFreeSlot($date, $settings, $locale, $slotDuration);
 
         return new JsonResponse([
             'start' => $nextSlot ? $nextSlot['start']->format('c') : null,
             'end' => $nextSlot ? $nextSlot['end']->format('c') : null,
             'defaultResource' => $defaultResourceId,
+        ]);
+    }
+
+    #[Route('/appointments/available-slots', name: 'sulu_appointment.get_available_slots', methods: ['GET'], priority: 10)]
+    public function getAvailableSlots(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        $dateParam = $request->query->get('startDate');
+        $locale = $request->query->get('locale', 'de');
+        $durationMinutes = (int) $request->query->get('duration', 60);
+        $daysParam = $request->query->get('days', '1,2,3,4,5');
+        $activeDays = array_map('intval', explode(',', $daysParam));
+
+        if (!$dateParam) {
+            $baseDate = new DateTime();
+        } else {
+            $baseDate = $this->hydrateDateTime($dateParam);
+            if (!$baseDate) {
+                $baseDate = new DateTime();
+            }
+        }
+        $baseDate->setTime(0, 0, 0);
+
+        $settings = $this->em->getRepository(AppointmentSettings::class)->findOneBy([]);
+
+        $results = [];
+        $daysChecked = 0;
+
+        $currentDate = clone $baseDate;
+
+        while (count($results) < 5 && $daysChecked < 30) {
+            $daysChecked++;
+
+            $dayOfWeek = (int) $currentDate->format('N');
+            if (!in_array($dayOfWeek, $activeDays)) {
+                $currentDate->modify('+1 day');
+                continue;
+            }
+
+            $businessHours = $this->availableTimeService->getAvailablePeriodsForDay($currentDate, $settings);
+            if (empty($businessHours)) {
+                $currentDate->modify('+1 day');
+                continue;
+            }
+
+            $dayStart = (clone $currentDate)->setTime(0, 0, 0);
+            $dayEnd = (clone $currentDate)->setTime(23, 59, 59);
+
+            $existingAppointments = $this->repository->findForCalendar($locale, $dayStart, $dayEnd);
+            $bookedSlots = [];
+
+            foreach ($existingAppointments as $appointment) {
+                $content = $this->findBestContent($appointment, $locale);
+                if ($content && $content->getStart() && $content->getEnd()) {
+                    if (in_array($content->getStatus(), ['cancelled', 'deleted'])) {
+                        continue;
+                    }
+                    $bookedSlots[] = [
+                        'start' => $content->getStart(),
+                        'end' => $content->getEnd(),
+                    ];
+                }
+            }
+
+            $now = new DateTime();
+            $isToday = $currentDate->format('Y-m-d') === $now->format('Y-m-d');
+
+            $daySlots = [];
+
+            foreach ($businessHours as $period) {
+                $periodStart = (clone $currentDate)->setTime(
+                    (int) explode(':', $period['start'])[0],
+                    (int) explode(':', $period['start'])[1]
+                );
+                $periodEnd = (clone $currentDate)->setTime(
+                    (int) explode(':', $period['end'])[0],
+                    (int) explode(':', $period['end'])[1]
+                );
+
+                $slotStart = clone $periodStart;
+
+                if ($isToday && $slotStart < $now) {
+                    $minutes = (int) $now->format('i');
+                    $roundedMinutes = (int) (ceil($minutes / 15) * 15);
+                    if ($roundedMinutes >= 60) {
+                        $slotStart = (clone $now)->setTime((int) $now->format('H') + 1, 0, 0);
+                    } else {
+                        $slotStart = (clone $now)->setTime((int) $now->format('H'), $roundedMinutes, 0);
+                    }
+
+                    if ($slotStart < $periodStart) {
+                        $slotStart = clone $periodStart;
+                    }
+                }
+
+                while ($slotStart < $periodEnd) {
+                    $slotEnd = (clone $slotStart)->modify("+{$durationMinutes} minutes");
+
+                    if ($slotEnd > $periodEnd) {
+                        break;
+                    }
+
+                    $hasConflict = false;
+                    foreach ($bookedSlots as $booked) {
+                        if ($slotStart < $booked['end'] && $slotEnd > $booked['start']) {
+                            $hasConflict = true;
+
+                            $slotStart = new DateTime($booked['end']->format('Y-m-d H:i:s'));
+
+                            $minutes = (int) $slotStart->format('i');
+                            if ($minutes % 15 !== 0) {
+                                $roundedMinutes = (int) (ceil($minutes / 15) * 15);
+                                if ($roundedMinutes >= 60) {
+                                    $slotStart->setTime((int) $slotStart->format('H') + 1, 0, 0);
+                                } else {
+                                    $slotStart->setTime((int) $slotStart->format('H'), $roundedMinutes, 0);
+                                }
+                            }
+                            break;
+                        }
+                    }
+
+                    if (!$hasConflict) {
+                        $daySlots[] = $slotStart->format('H:i');
+                        $slotStart->modify("+15 minutes"); // Step by 15 mins
+                    }
+                }
+            }
+
+            if (!empty($daySlots)) {
+                $fmt = new \IntlDateFormatter(
+                    $locale . '_' . strtoupper($locale),
+                    \IntlDateFormatter::FULL,
+                    \IntlDateFormatter::NONE,
+                    'Europe/Berlin',
+                    \IntlDateFormatter::GREGORIAN,
+                    'EEEE, dd. MMM'
+                );
+
+                $results[] = [
+                    'date' => $currentDate->format('Y-m-d'),
+                    'displayDate' => $fmt->format($currentDate),
+                    'slots' => $daySlots
+                ];
+            }
+
+            $currentDate->modify('+1 day');
+        }
+
+        return new JsonResponse([
+            'results' => $results
         ]);
     }
 

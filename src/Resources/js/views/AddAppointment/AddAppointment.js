@@ -1,13 +1,13 @@
 // @flow
 import React from 'react';
-import {action, observable, computed} from 'mobx';
-import {observer} from 'mobx-react';
-import {Form, withToolbar, resourceFormStoreFactory} from 'sulu-admin-bundle/containers';
-import {ResourceStore} from 'sulu-admin-bundle/stores';
-import {Requester} from 'sulu-admin-bundle/services';
-import {translate} from 'sulu-admin-bundle/utils';
-import type {ViewProps} from 'sulu-admin-bundle/containers';
-import type {IObservableValue} from 'mobx/lib/mobx';
+import { action, observable, computed } from 'mobx';
+import { observer } from 'mobx-react';
+import { Form, withToolbar, resourceFormStoreFactory } from 'sulu-admin-bundle/containers';
+import { ResourceStore } from 'sulu-admin-bundle/stores';
+import { Requester } from 'sulu-admin-bundle/services';
+import { translate } from 'sulu-admin-bundle/utils';
+import type { ViewProps } from 'sulu-admin-bundle/containers';
+import type { IObservableValue } from 'mobx/lib/mobx';
 
 const RESOURCE_KEY = 'appointments';
 const FORM_KEY = 'appointment_details';
@@ -28,7 +28,7 @@ class AddAppointment extends React.Component<ViewProps> {
     constructor(props: ViewProps) {
         super(props);
 
-        const {router} = this.props;
+        const { router } = this.props;
 
         router.bind('locale', this.locale);
         router.bind('date', this.date);
@@ -53,7 +53,7 @@ class AddAppointment extends React.Component<ViewProps> {
         this.resourceStore = new ResourceStore(
             RESOURCE_KEY,
             undefined,
-            {locale: this.locale},
+            { locale: this.locale },
             initialData
         );
 
@@ -81,6 +81,8 @@ class AddAppointment extends React.Component<ViewProps> {
         }
 
         const locale = this.locale.get();
+        const timeParam = this.props.router.attributes.time;
+        const durationParam = this.props.router.attributes.duration;
 
         if (dateParam) {
             const d = new Date(dateParam);
@@ -91,7 +93,11 @@ class AddAppointment extends React.Component<ViewProps> {
                 dateParam = `${year}-${month}-${day}`;
             }
 
-            Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateParam) + '&locale=' + (locale || 'de'))
+            let query = '?date=' + encodeURIComponent(dateParam) + '&locale=' + (locale || 'de');
+            if (timeParam) query += '&time=' + encodeURIComponent(timeParam);
+            if (durationParam) query += '&duration=' + encodeURIComponent(durationParam);
+
+            Requester.get('/admin/api/appointments/defaults' + query)
                 .then(action((items) => {
                     this.resourceFormStore.change('start', items.start);
                     this.resourceFormStore.change('end', items.end);
@@ -130,10 +136,10 @@ class AddAppointment extends React.Component<ViewProps> {
     }
 
     handleSubmit = () => {
-        const {router} = this.props;
+        const { router } = this.props;
         const dateParam = router.attributes.date;
 
-        this.resourceFormStore.save({action: 'publish'})
+        this.resourceFormStore.save({ action: 'publish' })
             .then(action((response) => {
                 router.navigate(EDIT_ROUTE, {
                     id: response.id,
@@ -169,8 +175,8 @@ class AddAppointment extends React.Component<ViewProps> {
     }
 }
 
-export default withToolbar(AddAppointment, function(this: typeof AddAppointment) {
-    const {router} = this.props;
+export default withToolbar(AddAppointment, function (this: typeof AddAppointment) {
+    const { router } = this.props;
     const locale = this.locale.get();
 
     return {
@@ -193,7 +199,7 @@ export default withToolbar(AddAppointment, function(this: typeof AddAppointment)
                         date: dateParam,
                     });
                 } else {
-                    router.navigate(CALENDAR_ROUTE, {locale: locale});
+                    router.navigate(CALENDAR_ROUTE, { locale: locale });
                 }
             },
         },

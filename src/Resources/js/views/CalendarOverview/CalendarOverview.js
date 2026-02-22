@@ -1,11 +1,11 @@
 // @flow
 import React from 'react';
-import {action, observable, decorate} from 'mobx';
-import {observer} from 'mobx-react';
-import {userStore} from 'sulu-admin-bundle/stores';
-import {withToolbar} from 'sulu-admin-bundle/containers';
-import {Requester} from 'sulu-admin-bundle/services';
-import {translate} from 'sulu-admin-bundle/utils';
+import { action, observable, decorate } from 'mobx';
+import { observer } from 'mobx-react';
+import { userStore } from 'sulu-admin-bundle/stores';
+import { withToolbar } from 'sulu-admin-bundle/containers';
+import { Requester } from 'sulu-admin-bundle/services';
+import { translate } from 'sulu-admin-bundle/utils';
 import FullCalendar from '@fullcalendar/react';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -13,8 +13,7 @@ import interactionPlugin from '@fullcalendar/interaction';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import deLocale from '@fullcalendar/core/locales/de';
 import calendarOverviewStyles from './calendarOverview.scss';
-import type {ViewProps} from 'sulu-admin-bundle/containers';
-import SubAppointmentDrawer from '../../components/SubAppointmentDrawer';
+import type { ViewProps } from 'sulu-admin-bundle/containers';
 
 const STORAGE_KEY_VIEW = 'sulu_appointment_calendar_view';
 const STORAGE_KEY_DATE = 'sulu_appointment_calendar_date';
@@ -53,7 +52,7 @@ const getStatusColorFromSettings = (status, settings) => {
     }
 };
 
-const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) => {
+const AppointmentTooltip = ({ event, anchor, resources, settings, containerRef }) => {
     if (!event || !anchor) return null;
 
     let offsetX = 0;
@@ -87,13 +86,13 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
     const statusColor = getStatusColorFromSettings(status, settings);
 
     const startTime = event.start
-        ? event.start.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
+        ? event.start.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : '';
     const endTime = event.end
-        ? event.end.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})
+        ? event.end.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         : '';
     const startDate = event.start
-        ? event.start.toLocaleDateString('de-DE', {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'})
+        ? event.start.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
         : '';
 
     let resourceName = null;
@@ -112,11 +111,11 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
     }
 
     return (
-        <div className={calendarOverviewStyles.tooltip} style={{top, left}}>
-            <div className={calendarOverviewStyles.tooltipHeader} style={{borderLeftColor: statusColor}}>
+        <div className={calendarOverviewStyles.tooltip} style={{ top, left }}>
+            <div className={calendarOverviewStyles.tooltipHeader} style={{ borderLeftColor: statusColor }}>
                 <div className={calendarOverviewStyles.tooltipTitle}>{event.title}</div>
                 <div className={calendarOverviewStyles.tooltipStatus}>
-                    <span className={calendarOverviewStyles.statusDot} style={{backgroundColor: statusColor}} />
+                    <span className={calendarOverviewStyles.statusDot} style={{ backgroundColor: statusColor }} />
                     {translate('sulu_appointment.status.' + status)}
                 </div>
             </div>
@@ -141,7 +140,7 @@ const AppointmentTooltip = ({event, anchor, resources, settings, containerRef}) 
                             {resourceColor && (
                                 <span
                                     className={calendarOverviewStyles.resourceDot}
-                                    style={{backgroundColor: resourceColor}}
+                                    style={{ backgroundColor: resourceColor }}
                                 />
                             )}
                         </span>
@@ -180,13 +179,6 @@ class CalendarOverview extends React.Component<ViewProps> {
     tooltipData = null;
     calendarRef = null;
     containerRef = null;
-    drawerOpen = false;
-    drawerAppointmentId = null;
-    drawerAppointmentTitle = null;
-    drawerAppointmentStatus = null;
-    drawerAppointmentStart = null;
-    drawerAppointmentEnd = null;
-    drawerStatusColor = null;
 
     constructor(props: ViewProps) {
         super(props);
@@ -279,7 +271,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleDateClick = (info: Object) => {
-        const {router} = this.props;
+        const { router } = this.props;
         router.navigate(DAY_APPOINTMENTS_ROUTE, {
             date: info.dateStr,
             locale: this.locale.get(),
@@ -287,7 +279,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleEventClick = (info: Object) => {
-        const {router} = this.props;
+        const { router } = this.props;
         const eventDate = info.event.startStr.split('T')[0];
         router.navigate('sulu_appointment.appointment.edit_form', {
             id: info.event.id,
@@ -311,7 +303,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleAdd = () => {
-        const {router} = this.props;
+        const { router } = this.props;
         const now = new Date();
         const dateStr = now.toISOString().split('T')[0];
 
@@ -332,10 +324,10 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleEventMouseEnter = (info) => {
-        const {jsEvent} = info;
+        const { jsEvent } = info;
         this.tooltipData = {
             event: info.event,
-            anchor: {x: jsEvent.clientX, y: jsEvent.clientY},
+            anchor: { x: jsEvent.clientX, y: jsEvent.clientY },
         };
     };
 
@@ -344,21 +336,36 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleOpenDrawer = (eventData) => {
-        this.drawerAppointmentId = eventData.id;
-        this.drawerAppointmentTitle = eventData.title;
-        this.drawerAppointmentStatus = eventData.extendedProps?.status || null;
-        this.drawerAppointmentStart = eventData.startStr;
-        this.drawerAppointmentEnd = eventData.endStr;
-        this.drawerStatusColor = this.getStatusColor(eventData.extendedProps?.status);
-        this.drawerOpen = true;
+        if (window.suluAdminExtras && window.suluAdminExtras.drawerStore) {
+            window.suluAdminExtras.drawerStore.openDrawer('appointment_sub_appointments', {
+                appointmentId: eventData.id,
+                appointmentTitle: eventData.title,
+                appointmentStatus: eventData.extendedProps?.status || null,
+                appointmentStart: eventData.startStr,
+                appointmentEnd: eventData.endStr,
+                statusColor: this.getStatusColor(eventData.extendedProps?.status),
+            });
+        }
     };
 
-    handleCloseDrawer = () => {
-        this.drawerOpen = false;
+    handleOpenWizard = () => {
+        if (window.suluAdminExtras && window.suluAdminExtras.drawerStore) {
+            window.suluAdminExtras.drawerStore.openDrawer('appointment_availability_wizard', {
+                onBookSlot: (dateStr, timeStr, duration) => {
+                    const { router } = this.props;
+                    router.navigate(ADD_FORM_ROUTE, {
+                        locale: this.locale.get(),
+                        date: dateStr,
+                        time: timeStr,
+                        duration: duration
+                    });
+                }
+            });
+        }
     };
 
     renderEventContent = (eventInfo) => {
-        const {settings} = this;
+        const { settings } = this;
         const eventDisplay = settings.eventDisplay || 'auto';
         const isMonthView = eventInfo.view.type === 'dayGridMonth';
         const showTime = settings.showCalendarEventTime !== false;
@@ -396,7 +403,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     render() {
-        const {settings} = this;
+        const { settings } = this;
 
         if (!settings || Object.keys(settings).length === 0) {
             return null;
@@ -455,6 +462,11 @@ class CalendarOverview extends React.Component<ViewProps> {
 
         const multiMonthDuration = settings.multiMonthDuration ? parseInt(settings.multiMonthDuration) : 3;
 
+        let GlobalDrawer = null;
+        if (window.suluAdminExtras && window.suluAdminExtras.Drawer) {
+            GlobalDrawer = window.suluAdminExtras.Drawer;
+        }
+
         return (
             <div className={calendarOverviewStyles.calendarOverview}>
                 <div className={calendarOverviewStyles.calendarContainer} ref={this.containerRef}>
@@ -481,7 +493,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                             },
                             multiMonthThreeMonth: {
                                 type: 'multiMonthYear',
-                                duration: {months: multiMonthDuration},
+                                duration: { months: multiMonthDuration },
                                 buttonText: multiMonthDuration + ' ' + translate('sulu_appointment.views.months'),
                                 multiMonthMaxColumns: 3,
                                 eventDisplay: eventDisplay === 'auto' ? 'list-item' : undefined,
@@ -570,16 +582,7 @@ class CalendarOverview extends React.Component<ViewProps> {
                         />
                     )}
                 </div>
-                <SubAppointmentDrawer
-                    appointmentId={this.drawerAppointmentId}
-                    appointmentTitle={this.drawerAppointmentTitle}
-                    appointmentStatus={this.drawerAppointmentStatus}
-                    appointmentStart={this.drawerAppointmentStart}
-                    appointmentEnd={this.drawerAppointmentEnd}
-                    onClose={this.handleCloseDrawer}
-                    open={this.drawerOpen}
-                    statusColor={this.drawerStatusColor}
-                />
+                {GlobalDrawer && <GlobalDrawer />}
             </div>
         );
     }
@@ -599,22 +602,15 @@ decorate(CalendarOverview, {
     tooltipData: observable,
     handleEventMouseEnter: action,
     handleEventMouseLeave: action,
-    drawerOpen: observable,
-    drawerAppointmentId: observable,
-    drawerAppointmentTitle: observable,
-    drawerAppointmentStatus: observable,
-    drawerAppointmentStart: observable,
-    drawerAppointmentEnd: observable,
-    drawerStatusColor: observable,
     handleOpenDrawer: action,
-    handleCloseDrawer: action,
+    handleOpenWizard: action,
 });
 
 const ObservedCalendarOverview = observer(CalendarOverview);
 
 export default withToolbar(ObservedCalendarOverview, function () {
-    const {router} = this.props;
-    const {route: {options: {locales}}} = router;
+    const { router } = this.props;
+    const { route: { options: { locales } } } = router;
 
     return {
         locale: locales
@@ -637,6 +633,13 @@ export default withToolbar(ObservedCalendarOverview, function () {
                 label: translate('sulu_admin.add'),
                 showText: true,
                 onClick: this.handleAdd,
+            },
+            {
+                type: 'button',
+                icon: 'su-search',
+                label: 'Termin finden',
+                showText: true,
+                onClick: this.handleOpenWizard,
             },
             {
                 type: 'button',

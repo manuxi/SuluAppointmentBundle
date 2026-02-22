@@ -1,6 +1,5 @@
 // @flow
 import React from 'react';
-import ReactDOM from 'react-dom';
 import { action, observable } from 'mobx';
 import { observer } from 'mobx-react';
 import { translate } from 'sulu-admin-bundle/utils';
@@ -34,13 +33,13 @@ type SubAppointmentData = {
 
 type Props = {|
     appointmentId: ?string,
-    appointmentTitle: ?string,
-    appointmentStatus: ?string,
-    appointmentStart: ?string,
-    appointmentEnd: ?string,
-    statusColor: ?string,
-    open: boolean,
-    onClose: () => void,
+        appointmentTitle: ?string,
+            appointmentStatus: ?string,
+                appointmentStart: ?string,
+                    appointmentEnd: ?string,
+                        statusColor: ?string,
+                            open: boolean,
+                                onClose: () => void,
 |};
 
 /**
@@ -427,57 +426,64 @@ class SubAppointmentDrawer extends React.Component<Props> {
 
         const progressColor = this.progress >= 100 ? '#6ac86b' : '#52b6ca';
 
-        const drawerVisible = open && !this.editOverlayOpen;
-        const drawerAnimClasses = [styles.drawer];
-        if (drawerVisible) drawerAnimClasses.push(styles.drawerOpen);
+        // Find Drawer.Header
+        let DrawerHeader = null;
+        if (window.suluAdminExtras && window.suluAdminExtras.Drawer && window.suluAdminExtras.Drawer.Header) {
+            DrawerHeader = window.suluAdminExtras.Drawer.Header;
+        }
 
-        const backdropClasses = [styles.backdrop];
-        if (drawerVisible) backdropClasses.push(styles.backdropVisible);
+        const handleCloseClick = () => {
+            if (!this.editOverlayOpen) {
+                onClose();
+            }
+        };
 
-        const drawer = (
-            <div>
-                <div
-                    className={backdropClasses.join(' ')}
-                    onClick={() => {
-                        if (!this.editOverlayOpen) {
-                            onClose();
-                        }
-                    }}
-                />
-                <div className={drawerAnimClasses.join(' ')}>
+        const headerInnerContent = (
+            <div className={styles.headerContent}>
+                <div className={styles.headerTitle}>
+                    {appointmentTitle || translate('sulu_appointment.sub_appointments')}
+                </div>
+                <div className={styles.headerMeta}>
+                    {appointmentStatus && (
+                        <span className={styles.headerStatus}>
+                            <span
+                                className={styles.statusDot}
+                                style={{ backgroundColor: statusColor || '#52b6ca' }}
+                            />
+                            {translate('sulu_appointment.status.' + appointmentStatus)}
+                        </span>
+                    )}
+                    {appointmentStart && (
+                        <span className={styles.headerTime}>
+                            {new Date(appointmentStart).toLocaleDateString('de', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                            {', '}
+                            {new Date(appointmentStart).toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })}
+                            {appointmentEnd && (
+                                <span>
+                                    {' \u2013 '}
+                                    {new Date(appointmentEnd).toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                            )}
+                        </span>
+                    )}
+                </div>
+            </div>
+        );
+
+        return (
+            <>
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     {/* Header */}
-                    <div className={styles.header}>
-                        <div className={styles.headerContent}>
-                            <div className={styles.headerTitle}>
-                                {appointmentTitle || translate('sulu_appointment.sub_appointments')}
-                            </div>
-                            <div className={styles.headerMeta}>
-                                {appointmentStatus && (
-                                    <span className={styles.headerStatus}>
-                                        <span
-                                            className={styles.statusDot}
-                                            style={{ backgroundColor: statusColor || '#52b6ca' }}
-                                        />
-                                        {translate('sulu_appointment.status.' + appointmentStatus)}
-                                    </span>
-                                )}
-                                {appointmentStart && (
-                                    <span className={styles.headerTime}>
-                                        {new Date(appointmentStart).toLocaleDateString('de', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                                        {', '}
-                                        {new Date(appointmentStart).toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })}
-                                        {appointmentEnd && (
-                                            <span>
-                                                {' \u2013 '}
-                                                {new Date(appointmentEnd).toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })}
-                                            </span>
-                                        )}
-                                    </span>
-                                )}
-                            </div>
+                    {DrawerHeader ? (
+                        <DrawerHeader onClose={handleCloseClick}>
+                            {headerInnerContent}
+                        </DrawerHeader>
+                    ) : (
+                        <div className={styles.header}>
+                            {headerInnerContent}
+                            <button className={styles.closeButton} onClick={handleCloseClick}>{'\u00D7'}</button>
                         </div>
-                        <button className={styles.closeButton} onClick={onClose}>{'\u00D7'}</button>
-                    </div>
+                    )}
 
                     {/* Progress */}
                     <div className={styles.progressSection}>
@@ -540,10 +546,8 @@ class SubAppointmentDrawer extends React.Component<Props> {
                         }
                     />
                 )}
-            </div>
+            </>
         );
-
-        return ReactDOM.createPortal(drawer, document.body);
     }
 }
 
