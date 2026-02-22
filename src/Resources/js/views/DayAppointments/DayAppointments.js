@@ -180,7 +180,7 @@ class DayAppointments extends React.Component<ViewProps> {
         this.drawerAppointmentStatus = item?.status || null;
         this.drawerAppointmentStart = item?.start || null;
         this.drawerAppointmentEnd = item?.end || null;
-        this.drawerStatusColor = item?.statusColor || null;
+        this.drawerStatusColor = item?.typeColor || null;
         this.drawerOpen = true;
     };
 

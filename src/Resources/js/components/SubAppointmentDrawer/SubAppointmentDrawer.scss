@@ -58,7 +58,7 @@ $headerText: $white;
     color: $headerText;
     flex-shrink: 0;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
 }
@@ -259,7 +259,8 @@ $headerText: $white;
     width: 20px;
     height: 20px;
     background: $concrete;
-    border-radius: 50%;
+    border: 1px solid $mercury;
+    border-radius: 3px;
     font-size: 10px;
     font-weight: 700;
     color: $doveGray;
@@ -283,7 +284,7 @@ $headerText: $white;
 
 .resourceName {
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 400;
     color: $mineShaft;
     white-space: nowrap;
     overflow: hidden;
@@ -301,6 +302,7 @@ $headerText: $white;
 .statusBadgeWrap {
     position: relative;
     flex-shrink: 0;
+    width: 120px;
 }
 
 .statusBadge {
@@ -311,7 +313,7 @@ $headerText: $white;
     font-size: 11px;
     font-weight: 600;
     border-radius: 3px;
-    border: none;
+    border: 1px solid $mercury;
     cursor: pointer;
     background: transparent;
     transition: background 0.12s ease;

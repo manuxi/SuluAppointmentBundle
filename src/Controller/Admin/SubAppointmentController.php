@@ -112,11 +112,32 @@ class SubAppointmentController
 
         $appointment = $this->findAppointmentOrFail($appointmentId);
 
-        if (empty($data['resource'])) {
-            throw new BadRequestHttpException('Resource is required for sub-appointments.');
+        $resourceId = !empty($data['resource']) ? (int) $data['resource'] : null;
+
+        if (!$resourceId) {
+            $parentResourceId = null;
+            foreach ($appointment->getDimensionContents() as $content) {
+                $resId = $content->getResourceId();
+                if ($resId) {
+                    $parentResourceId = $resId;
+                    break;
+                }
+            }
+
+            if ($parentResourceId) {
+                $resourceId = $parentResourceId;
+            } else {
+                $defaultResource = $this->em->getRepository(Resource::class)
+                    ->findOneBy(['isDefault' => true, 'active' => true]);
+                $resourceId = $defaultResource?->getId();
+            }
+
+            if (!$resourceId) {
+                throw new BadRequestHttpException('Resource is required for sub-appointments.');
+            }
         }
 
-        $resource = $this->em->getRepository(Resource::class)->find((int) $data['resource']);
+        $resource = $this->em->getRepository(Resource::class)->find($resourceId);
         if (!$resource) {
             throw new NotFoundHttpException('Resource not found.');
         }
@@ -129,7 +150,7 @@ class SubAppointmentController
         }
 
         if ($start && $end) {
-            $this->checkCollision((int) $data['resource'], $start, $end);
+            $this->checkCollision($resourceId, $start, $end);
         }
 
         $sub = new SubAppointment($appointment, $resource);
@@ -281,7 +302,8 @@ class SubAppointmentController
         $start = $this->hydrateDateTime($request->query->get('start'));
         $end = $this->hydrateDateTime($request->query->get('end'));
         $resourceId = $request->query->getInt('resource', 0);
-        $excludeId = $request->query->getInt('exclude', 0);
+        $excludeRaw = $request->query->get('exclude', '');
+        $excludeId = ($excludeRaw !== '' && $excludeRaw !== null) ? (int) $excludeRaw : 0;
 
         if (!$start || !$end || !$resourceId) {
             return new JsonResponse(['collision' => false]);
