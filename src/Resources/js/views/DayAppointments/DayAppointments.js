@@ -264,14 +264,13 @@ class DayAppointments extends React.Component<ViewProps> {
                         }
 
                         const subCount = item.subCount || 0;
-                        const subProgress = item.subProgress || 0;
 
                         return [
                             {
                                 type: 'button',
                                 icon: 'su-process',
                                 onClick: (id) => this.handleOpenDrawer(id),
-                                label: subCount > 0 ? `${subProgress}%` : '',
+                                label: subCount > 0 ? String(subCount) : '',
                             },
                         ];
                     }}

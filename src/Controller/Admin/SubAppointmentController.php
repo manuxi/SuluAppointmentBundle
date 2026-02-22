@@ -67,6 +67,11 @@ class SubAppointmentController
             }
         }
 
+        $statusColors = [];
+        foreach (['scheduled', 'waiting', 'in_treatment', 'paused', 'completed', 'cancelled'] as $key) {
+            $statusColors[$key] = $this->statusSelect->getColor($key);
+        }
+
         return new JsonResponse([
             '_embedded' => [
                 'sub_appointments' => array_map([$this, 'serialize'], $subs),
@@ -76,6 +81,7 @@ class SubAppointmentController
             'progress' => $appointment->getSubAppointmentProgress(),
             'defaultResource' => $defaultResource ? $defaultResource->getId() : null,
             'parentResource' => $parentResourceId,
+            'statusColors' => $statusColors,
         ]);
     }
 

@@ -1,6 +1,6 @@
 @import "sulu-admin-bundle/containers/Application/colors.scss";
 
-$drawerWidth: 460px;
+$drawerWidth: 512px;
 $animDuration: 0.28s;
 
 /*z-index: below Sulu overlays (FormOverlay etc.)*/
@@ -337,7 +337,7 @@ $headerText: $white;
 /*Status dropdown menu*/
 .statusMenu {
     position: absolute;
-    right: 0;
+    left: 0;
     top: 100%;
     margin-top: 2px;
     background: $white;

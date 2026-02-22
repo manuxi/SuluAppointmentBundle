@@ -48,7 +48,7 @@
                         <param name="step" value="15"/>
                         <param name="settings_resource_key" value="appointment_settings"/>
                         <param name="default_duration" value="15"/>
-                        <param name="auto_update" value="empty"/>
+                        <param name="auto_update" value="initial"/>
                         <param name="end_date_field" value="end"/>
                     </params>
                 </property>

@@ -43,6 +43,28 @@ type Props = {|
     onClose: () => void,
 |};
 
+/**
+ * Strip timezone from ISO/DATE_ATOM string to match datetime field format.
+ * "2026-02-22T08:00:00+01:00" -> "2026-02-22T08:00:00"
+ */
+function formatForField(isoString: ?string): ?string {
+    if (!isoString) return null;
+    return isoString.substring(0, 19);
+}
+
+/**
+ * Add minutes to a 'YYYY-MM-DDTHH:mm:ss' string via pure string math.
+ */
+function addMinutesToFieldValue(fieldValue: string, minutes: number): string {
+    const [datePart, timePart] = fieldValue.split('T');
+    const [h, m, s] = timePart.split(':').map(Number);
+    const total = h * 60 + m + minutes;
+    const newH = Math.floor(total / 60) % 24;
+    const newM = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return datePart + 'T' + pad(newH) + ':' + pad(newM) + ':' + pad(s || 0);
+}
+
 @observer
 class SubAppointmentDrawer extends React.Component<Props> {
     @observable subAppointments: SubAppointmentData[] = [];
@@ -57,6 +79,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
     @observable editOverlayOpen: boolean = false;
     @observable defaultResourceId: ?number = null;
     @observable parentResourceId: ?number = null;
+    @observable statusColors: {[string]: string} = {};
 
     componentDidMount() {
         document.addEventListener('keydown', this.handleEscape);
@@ -114,6 +137,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                 this.progress = response.progress || 0;
                 this.defaultResourceId = response.defaultResource || null;
                 this.parentResourceId = response.parentResource || null;
+                this.statusColors = response.statusColors || {};
                 this.loading = false;
             }))
             .catch(action(() => {
@@ -122,9 +146,9 @@ class SubAppointmentDrawer extends React.Component<Props> {
             }));
     }
 
-    // =========================================================
-    // Embedded FormOverlay
-    // =========================================================
+    /* =========================================================
+       Embedded FormOverlay
+       ========================================================= */
 
     @action openFormOverlay = (subId: ?number) => {
         const {appointmentId, appointmentStart} = this.props;
@@ -140,10 +164,12 @@ class SubAppointmentDrawer extends React.Component<Props> {
             const lastSub = this.subAppointments.length > 0
                 ? this.subAppointments[this.subAppointments.length - 1]
                 : null;
-            const nextStart = lastSub?.end || appointmentStart || null;
+
+            const rawStart = lastSub?.end || appointmentStart || null;
+            const nextStart = formatForField(rawStart);
 
             if (nextStart) {
-                const nextEnd = new Date(new Date(nextStart).getTime() + 15 * 60 * 1000).toISOString();
+                const nextEnd = addMinutesToFieldValue(nextStart, 15);
                 this.resourceStore.set('start', nextStart);
                 this.resourceStore.set('end', nextEnd);
             }
@@ -193,9 +219,9 @@ class SubAppointmentDrawer extends React.Component<Props> {
         this.openFormOverlay(null);
     };
 
-    // =========================================================
-    // Status change
-    // =========================================================
+    /* =========================================================
+       Status change
+       ========================================================= */
 
     @action handleStatusChange = (subId: number, newStatus: string) => {
         this.openStatusMenuId = null;
@@ -232,9 +258,9 @@ class SubAppointmentDrawer extends React.Component<Props> {
         this.progress = Math.round((completed / total) * 100);
     }
 
-    // =========================================================
-    // Drag and drop
-    // =========================================================
+    /* =========================================================
+       Drag and drop
+       ========================================================= */
 
     @action handleDragStart = (index: number) => {
         this.dragIndex = index;
@@ -273,9 +299,13 @@ class SubAppointmentDrawer extends React.Component<Props> {
         this.dragOverIndex = null;
     };
 
-    // =========================================================
-    // Helpers
-    // =========================================================
+    /* =========================================================
+       Helpers
+       ========================================================= */
+
+    getColorForStatus(statusKey: string): string {
+        return this.statusColors[statusKey] || '#999';
+    }
 
     formatTime(start: ?string, end: ?string): string {
         const parts = [];
@@ -284,12 +314,12 @@ class SubAppointmentDrawer extends React.Component<Props> {
         return parts.join(' \u2013 ');
     }
 
-    // =========================================================
-    // Render helpers
-    // =========================================================
+    /* =========================================================
+       Render helpers
+       ========================================================= */
 
     renderStatusBadge(sub: SubAppointmentData) {
-        const color = sub.typeColor || '#999';
+        const color = this.getColorForStatus(sub.status);
         const label = sub.typeName || translate('sulu_appointment.sub_status.' + sub.status);
 
         return (
@@ -328,7 +358,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                         >
                             <span
                                 className={styles.statusMenuDot}
-                                style={{backgroundColor: sub.typeColor || '#999'}}
+                                style={{backgroundColor: this.getColorForStatus(key)}}
                             />
                             <span>{translate('sulu_appointment.sub_status.' + key)}</span>
                         </button>
@@ -359,6 +389,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                 >
                     <div className={styles.dragHandle} title="Drag to reorder">{'\u2807'}</div>
                     <div className={styles.orderNumber}>{index + 1}</div>
+                    {this.renderStatusBadge(sub)}
                     <div className={styles.resourceDisplay}>
                         {sub.resourceIcon && (
                             <span
@@ -375,7 +406,6 @@ class SubAppointmentDrawer extends React.Component<Props> {
                     <span className={styles.timeRange}>
                         {this.formatTime(sub.startTime, sub.endTime)}
                     </span>
-                    {this.renderStatusBadge(sub)}
                     <button
                         className={styles.editButton}
                         onClick={(e) => {
