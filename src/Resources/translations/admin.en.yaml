@@ -61,12 +61,24 @@ sulu_appointment:
         no_sub_appointments: "No sub-appointments available"
         collision_warning: "Resource collision: Another sub-appointment already exists for this resource in the specified time range."
         none: "none"
+        loading: "Loading..."
 
     settings:
         title: "Settings"
         tab_basic: "Basic Settings"
         tab_visual: "Visual Settings"
         tab_work_week: "Work Hours"
+        section_appointment_colors: "Appointment Status"
+        section_sub_status_colors: "Sub-Appointment Status"
+
+        sub_status_colors: "Sub-Appointment Status Colors"
+        sub_status_color:
+            scheduled: "Color: Scheduled"
+            waiting: "Color: Waiting"
+            in_treatment: "Color: In Treatment"
+            paused: "Color: Paused"
+            completed: "Color: Completed"
+            cancelled: "Color: Cancelled"
 
         view_options: "View Options"
         allow_view_change: "Allow View Change"
@@ -138,6 +150,7 @@ sulu_appointment:
         day_list_refresh_interval_info: "Interval in seconds for automatically refreshing the day list. 0 = disabled."
 
     sub_status:
+        scheduled: "Scheduled"
         waiting: "Waiting"
         in_treatment: "In Treatment"
         completed: "Completed"

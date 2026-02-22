@@ -8,6 +8,7 @@ class SubAppointment
 {
     public const RESOURCE_KEY = 'sub_appointments';
 
+    public const STATUS_SCHEDULED = 'scheduled';
     public const STATUS_WAITING = 'waiting';
     public const STATUS_IN_TREATMENT = 'in_treatment';
     public const STATUS_COMPLETED = 'completed';
@@ -15,6 +16,7 @@ class SubAppointment
     public const STATUS_PAUSED = 'paused';
 
     public const VALID_STATUSES = [
+        self::STATUS_SCHEDULED,
         self::STATUS_WAITING,
         self::STATUS_IN_TREATMENT,
         self::STATUS_COMPLETED,
@@ -32,7 +34,7 @@ class SubAppointment
 
     private ?\DateTimeInterface $end = null;
 
-    private string $status = self::STATUS_WAITING;
+    private string $status = self::STATUS_SCHEDULED;
 
     private int $sortOrder = 0;
 

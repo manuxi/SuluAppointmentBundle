@@ -34,6 +34,17 @@ services:
         alias: Manuxi\SuluAppointmentBundle\Service\AppointmentDefaults
         public: true
 
+    Manuxi\SuluAppointmentBundle\Service\SubAppointmentStatusSelect:
+        class: Manuxi\SuluAppointmentBundle\Service\SubAppointmentStatusSelect
+        arguments:
+            - '@doctrine.orm.entity_manager'
+            - '@translator.default'
+        public: true
+
+    sulu_appointment.sub_status_select:
+        alias: Manuxi\SuluAppointmentBundle\Service\SubAppointmentStatusSelect
+        public: true
+
     # Repository
     Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository:
         class: Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository
@@ -139,6 +150,9 @@ services:
             - '@Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository'
             - '@sulu_security.security_checker'
             - '@doctrine.orm.entity_manager'
+            - '@Manuxi\SuluAppointmentBundle\Service\SubAppointmentStatusSelect'
+            - '@translator.default'
+            - '@sulu_media.media_manager'
         public: true
         tags:
             - { name: controller.service_arguments }

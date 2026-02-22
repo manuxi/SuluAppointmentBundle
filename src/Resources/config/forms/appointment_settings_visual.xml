@@ -60,6 +60,15 @@
                     </params>
                 </property>
 
+            </properties>
+        </section>
+
+        <section name="appointment-status-colors">
+            <meta>
+                <title>sulu_appointment.settings.section_appointment_colors</title>
+            </meta>
+            <properties>
+
                 <property name="statusScheduledColor" type="color" colspan="4">
                     <meta>
                         <title>sulu_appointment.settings.status_color.scheduled</title>
@@ -95,6 +104,52 @@
                         <title>sulu_appointment.settings.status_color.did_not_show</title>
                     </meta>
                 </property>
+
+            </properties>
+        </section>
+
+        <section name="sub-status-colors">
+            <meta>
+                <title>sulu_appointment.settings.section_sub_status_colors</title>
+            </meta>
+            <properties>
+
+                <property name="subStatusScheduledColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.sub_status_color.scheduled</title>
+                    </meta>
+                </property>
+
+                <property name="subStatusWaitingColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.sub_status_color.waiting</title>
+                    </meta>
+                </property>
+
+                <property name="subStatusInTreatmentColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.sub_status_color.in_treatment</title>
+                    </meta>
+                </property>
+
+                <property name="subStatusPausedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.sub_status_color.paused</title>
+                    </meta>
+                </property>
+
+                <property name="subStatusCompletedColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.sub_status_color.completed</title>
+                    </meta>
+                </property>
+
+                <property name="subStatusCancelledColor" type="color" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.sub_status_color.cancelled</title>
+                    </meta>
+                </property>
+
             </properties>
         </section>
     </properties>

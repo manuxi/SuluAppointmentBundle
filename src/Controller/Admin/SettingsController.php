@@ -131,6 +131,13 @@ class SettingsController extends AbstractRestController
             'statusCancelledColor' => $entity->getStatusCancelledColor(),
             'statusCompletedColor' => $entity->getStatusCompletedColor(),
 
+            'subStatusScheduledColor' => $entity->getSubStatusScheduledColor(),
+            'subStatusWaitingColor' => $entity->getSubStatusWaitingColor(),
+            'subStatusInTreatmentColor' => $entity->getSubStatusInTreatmentColor(),
+            'subStatusPausedColor' => $entity->getSubStatusPausedColor(),
+            'subStatusCompletedColor' => $entity->getSubStatusCompletedColor(),
+            'subStatusCancelledColor' => $entity->getSubStatusCancelledColor(),
+
             'dayListRefreshInterval' => $entity->getDayListRefreshInterval(),
         ];
     }
@@ -172,6 +179,13 @@ class SettingsController extends AbstractRestController
         $entity->setStatusArrivedColor(isset($data['statusArrivedColor']) ? (string) $data['statusArrivedColor'] : null);
         $entity->setStatusCancelledColor(isset($data['statusCancelledColor']) ? (string) $data['statusCancelledColor'] : null);
         $entity->setStatusCompletedColor(isset($data['statusCompletedColor']) ? (string) $data['statusCompletedColor'] : null);
+
+        $entity->setSubStatusScheduledColor(isset($data['subStatusScheduledColor']) ? (string) $data['subStatusScheduledColor'] : null);
+        $entity->setSubStatusWaitingColor(isset($data['subStatusWaitingColor']) ? (string) $data['subStatusWaitingColor'] : null);
+        $entity->setSubStatusInTreatmentColor(isset($data['subStatusInTreatmentColor']) ? (string) $data['subStatusInTreatmentColor'] : null);
+        $entity->setSubStatusPausedColor(isset($data['subStatusPausedColor']) ? (string) $data['subStatusPausedColor'] : null);
+        $entity->setSubStatusCompletedColor(isset($data['subStatusCompletedColor']) ? (string) $data['subStatusCompletedColor'] : null);
+        $entity->setSubStatusCancelledColor(isset($data['subStatusCancelledColor']) ? (string) $data['subStatusCancelledColor'] : null);
 
         $entity->setDayListRefreshInterval(isset($data['dayListRefreshInterval']) ? (int) $data['dayListRefreshInterval'] : 30);
     }

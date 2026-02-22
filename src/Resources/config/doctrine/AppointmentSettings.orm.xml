@@ -103,6 +103,37 @@
             </options>
         </field>
 
+        <field name="subStatusScheduledColor" type="string" nullable="true" column="sub_status_scheduled_color">
+            <options>
+                <option name="default">#2196f3</option>
+            </options>
+        </field>
+        <field name="subStatusWaitingColor" type="string" nullable="true" column="sub_status_waiting_color">
+            <options>
+                <option name="default">#90caf9</option>
+            </options>
+        </field>
+        <field name="subStatusInTreatmentColor" type="string" nullable="true" column="sub_status_in_treatment_color">
+            <options>
+                <option name="default">#ff9800</option>
+            </options>
+        </field>
+        <field name="subStatusPausedColor" type="string" nullable="true" column="sub_status_paused_color">
+            <options>
+                <option name="default">#9c27b0</option>
+            </options>
+        </field>
+        <field name="subStatusCompletedColor" type="string" nullable="true" column="sub_status_completed_color">
+            <options>
+                <option name="default">#4caf50</option>
+            </options>
+        </field>
+        <field name="subStatusCancelledColor" type="string" nullable="true" column="sub_status_cancelled_color">
+            <options>
+                <option name="default">#f44336</option>
+            </options>
+        </field>
+
         <field name="dayListRefreshInterval" type="integer" nullable="true" column="day_list_refresh_interval">
             <options>
                 <option name="default">30</option>

@@ -11,12 +11,15 @@ use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository;
+use Manuxi\SuluAppointmentBundle\Service\SubAppointmentStatusSelect;
+use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/admin/api')]
 class SubAppointmentController
@@ -26,6 +29,9 @@ class SubAppointmentController
         private SubAppointmentRepository $subAppointmentRepository,
         private SecurityCheckerInterface $securityChecker,
         private EntityManagerInterface $em,
+        private SubAppointmentStatusSelect $statusSelect,
+        private TranslatorInterface $translator,
+        private MediaManagerInterface $mediaManager,
     ) {
     }
 
@@ -49,6 +55,18 @@ class SubAppointmentController
         $appointment = $this->findAppointmentOrFail($appointmentId);
         $subs = $this->subAppointmentRepository->findByAppointment($appointmentId);
 
+        $defaultResource = $this->em->getRepository(Resource::class)
+            ->findOneBy(['isDefault' => true, 'active' => true]);
+
+        $parentResourceId = null;
+        foreach ($appointment->getDimensionContents() as $content) {
+            $resId = $content->getResourceId();
+            if ($resId) {
+                $parentResourceId = $resId;
+                break;
+            }
+        }
+
         return new JsonResponse([
             '_embedded' => [
                 'sub_appointments' => array_map([$this, 'serialize'], $subs),
@@ -56,6 +74,8 @@ class SubAppointmentController
             'total' => count($subs),
             'parentId' => $appointmentId,
             'progress' => $appointment->getSubAppointmentProgress(),
+            'defaultResource' => $defaultResource ? $defaultResource->getId() : null,
+            'parentResource' => $parentResourceId,
         ]);
     }
 
@@ -114,8 +134,11 @@ class SubAppointmentController
         if (isset($data['notes'])) {
             $sub->setNotes($data['notes']);
         }
-        if (isset($data['status']) && in_array($data['status'], SubAppointment::VALID_STATUSES, true)) {
-            $sub->setStatus($data['status']);
+        if (isset($data['status'])) {
+            $statusKey = SubAppointmentStatusSelect::fromFormValue($data['status']);
+            if ($statusKey && in_array($statusKey, SubAppointment::VALID_STATUSES, true)) {
+                $sub->setStatus($statusKey);
+            }
         }
 
         $appointment->addSubAppointment($sub);
@@ -167,8 +190,11 @@ class SubAppointmentController
         if (isset($data['notes'])) {
             $sub->setNotes($data['notes']);
         }
-        if (isset($data['status']) && in_array($data['status'], SubAppointment::VALID_STATUSES, true)) {
-            $sub->setStatus($data['status']);
+        if (isset($data['status'])) {
+            $statusKey = SubAppointmentStatusSelect::fromFormValue($data['status']);
+            if ($statusKey && in_array($statusKey, SubAppointment::VALID_STATUSES, true)) {
+                $sub->setStatus($statusKey);
+            }
         }
         if (isset($data['sortOrder'])) {
             $sub->setSortOrder((int) $data['sortOrder']);
@@ -272,15 +298,25 @@ class SubAppointmentController
     private function serialize(SubAppointment $sub): array
     {
         $resource = $sub->getResource();
+        $resourceIcon = $resource->getIcon();
+        $resourceName = $resource->getTitle();
+        $resourceDisplay = $resourceIcon
+            ? $resourceIcon . ' ' . $resourceName
+            : $resourceName;
 
         return [
             'id' => $sub->getId(),
             'appointmentId' => $sub->getAppointment()->getId(),
             'resource' => $resource->getId(),
-            'resourceName' => $resource->getTitle(),
+            'resourceName' => $resourceName,
             'resourceType' => $resource->getType(),
             'resourceColor' => $resource->getColor(),
-            'resourceIcon' => $resource->getIcon(),
+            'resourceIcon' => $resourceIcon,
+            'resourceDisplay' => $resourceDisplay,
+            'thumbnails' => $this->getResourceThumbnails($resource),
+            'typeColor' => $this->statusSelect->getColor($sub->getStatus()),
+            'typeName' => $this->translator->trans('sulu_appointment.sub_status.' . $sub->getStatus(), [], 'admin'),
+            'typeRaw' => $sub->getStatus(),
             'start' => $sub->getStart()?->format(\DATE_ATOM),
             'end' => $sub->getEnd()?->format(\DATE_ATOM),
             'startTime' => $sub->getStart()?->format('H:i'),
@@ -291,6 +327,20 @@ class SubAppointmentController
             'created' => $sub->getCreated()->format(\DATE_ATOM),
             'changed' => $sub->getChanged()->format(\DATE_ATOM),
         ];
+    }
+
+    private function getResourceThumbnails(Resource $resource): ?array
+    {
+        $image = $resource->getImage();
+        if (!$image) {
+            return null;
+        }
+
+        try {
+            return $this->mediaManager->getById($image->getId(), 'en')->getThumbnails();
+        } catch (\Exception) {
+            return null;
+        }
     }
 
     private function findAppointmentOrFail(string $uuid): Appointment

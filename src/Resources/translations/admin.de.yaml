@@ -61,12 +61,24 @@ sulu_appointment:
         no_sub_appointments: "Keine Untertermine vorhanden"
         collision_warning: "Ressourcen-Kollision: Ein anderer Untertermin existiert bereits für diese Ressource im angegebenen Zeitraum."
         none: "Keine"
+        loading: "Laden..."
 
     settings:
         title: "Einstellungen"
         tab_basic: "Basis-Einstellungen"
         tab_visual: "Visuelle Einstellungen"
         tab_work_week: "Arbeitszeiten"
+        section_appointment_colors: "Termin-Status"
+        section_sub_status_colors: "Untertermin-Status"
+
+        sub_status_colors: "Untertermin Status-Farben"
+        sub_status_color:
+            scheduled: "Farbe: Geplant"
+            waiting: "Farbe: Wartend"
+            in_treatment: "Farbe: In Behandlung"
+            paused: "Farbe: Pausiert"
+            completed: "Farbe: Abgeschlossen"
+            cancelled: "Farbe: Abgesagt"
 
         view_options: "Anzeigeoptionen"
         allow_view_change: "Wechsel der Ansicht erlauben"
@@ -138,6 +150,7 @@ sulu_appointment:
         day_list_refresh_interval_info: "Intervall in Sekunden, in dem die Tagesliste automatisch aktualisiert wird. 0 = deaktiviert."
 
     sub_status:
+        scheduled: "Geplant"
         waiting: "Wartend"
         in_treatment: "In Behandlung"
         completed: "Abgeschlossen"

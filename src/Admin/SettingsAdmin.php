@@ -24,7 +24,6 @@ class SettingsAdmin extends Admin
     public const SETTINGS_FORM_KEY_VISUAL = 'appointment_settings_visual';
     public const SETTINGS_FORM_VIEW_WORK_WEEK = 'sulu_appointment.settings.work_week';
     public const SETTINGS_FORM_KEY_WORK_WEEK = 'appointment_settings_work_week';
-
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
         private SecurityCheckerInterface $securityChecker,
@@ -93,6 +92,7 @@ class SettingsAdmin extends Admin
                 ->addToolbarActions($formToolbarActions)
                 ->setParent(static::SETTINGS_VIEW)
         );
+
     }
 
     public function getSecurityContexts(): array

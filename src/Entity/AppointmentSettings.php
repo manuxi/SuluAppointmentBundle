@@ -44,6 +44,14 @@ class AppointmentSettings implements AuditableInterface
     private ?string $statusCompletedColor = '#9e9e9e'; // Grey
     private ?string $statusDidNotShowColor = '#795548';
 
+    // Sub-Appointment Status Colors
+    private ?string $subStatusScheduledColor = '#2196f3';
+    private ?string $subStatusWaitingColor = '#90caf9';
+    private ?string $subStatusInTreatmentColor = '#ff9800';
+    private ?string $subStatusPausedColor = '#9c27b0';
+    private ?string $subStatusCompletedColor = '#4caf50';
+    private ?string $subStatusCancelledColor = '#f44336';
+
     // Day List Settings
     private ?int $dayListRefreshInterval = 30; // seconds
 
@@ -318,5 +326,65 @@ class AppointmentSettings implements AuditableInterface
     public function setMultiMonthDuration(?int $multiMonthDuration): void
     {
         $this->multiMonthDuration = $multiMonthDuration;
+    }
+
+    public function getSubStatusScheduledColor(): ?string
+    {
+        return $this->subStatusScheduledColor;
+    }
+
+    public function setSubStatusScheduledColor(?string $color): void
+    {
+        $this->subStatusScheduledColor = $color;
+    }
+
+    public function getSubStatusWaitingColor(): ?string
+    {
+        return $this->subStatusWaitingColor;
+    }
+
+    public function setSubStatusWaitingColor(?string $color): void
+    {
+        $this->subStatusWaitingColor = $color;
+    }
+
+    public function getSubStatusInTreatmentColor(): ?string
+    {
+        return $this->subStatusInTreatmentColor;
+    }
+
+    public function setSubStatusInTreatmentColor(?string $color): void
+    {
+        $this->subStatusInTreatmentColor = $color;
+    }
+
+    public function getSubStatusPausedColor(): ?string
+    {
+        return $this->subStatusPausedColor;
+    }
+
+    public function setSubStatusPausedColor(?string $color): void
+    {
+        $this->subStatusPausedColor = $color;
+    }
+
+    public function getSubStatusCompletedColor(): ?string
+    {
+        return $this->subStatusCompletedColor;
+    }
+
+    public function setSubStatusCompletedColor(?string $color): void
+    {
+        $this->subStatusCompletedColor = $color;
+    }
+
+    public function getSubStatusCancelledColor(): ?string
+    {
+        return $this->subStatusCancelledColor;
+    }
+
+    public function setSubStatusCancelledColor(?string $color): void
+    {
+        $this->subStatusCancelledColor = $color;
     }
 }

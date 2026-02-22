@@ -18,39 +18,17 @@
                     </meta>
                 </property>
 
-                <property name="status" type="single_select" colspan="6">
+                <property name="status" type="color_select" colspan="6">
                     <meta>
                         <title>sulu_appointment.status.label</title>
                     </meta>
                     <params>
-                        <param name="default_value" value="waiting"/>
-                        <param name="values" type="collection">
-                            <param name="waiting">
-                                <meta>
-                                    <title>sulu_appointment.sub_status.waiting</title>
-                                </meta>
-                            </param>
-                            <param name="in_treatment">
-                                <meta>
-                                    <title>sulu_appointment.sub_status.in_treatment</title>
-                                </meta>
-                            </param>
-                            <param name="paused">
-                                <meta>
-                                    <title>sulu_appointment.sub_status.paused</title>
-                                </meta>
-                            </param>
-                            <param name="completed">
-                                <meta>
-                                    <title>sulu_appointment.sub_status.completed</title>
-                                </meta>
-                            </param>
-                            <param name="cancelled">
-                                <meta>
-                                    <title>sulu_appointment.sub_status.cancelled</title>
-                                </meta>
-                            </param>
-                        </param>
+                        <param name="default_value"
+                               type="expression"
+                               value="service('sulu_appointment.sub_status_select').getDefaultValue()"/>
+                        <param name="values"
+                               type="expression"
+                               value="service('sulu_appointment.sub_status_select').getValues(locale)"/>
                     </params>
                 </property>
             </properties>
@@ -70,7 +48,7 @@
                         <param name="step" value="15"/>
                         <param name="settings_resource_key" value="appointment_settings"/>
                         <param name="default_duration" value="15"/>
-                        <param name="auto_update" value="always"/>
+                        <param name="auto_update" value="empty"/>
                         <param name="end_date_field" value="end"/>
                     </params>
                 </property>
