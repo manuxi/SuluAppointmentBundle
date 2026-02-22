@@ -333,6 +333,7 @@ class AppointmentController implements CollisionCheckInterface
         return [
             'id' => $appointment->getId(),
             'title' => $content->getTitle(),
+            'titleWithDate' => $this->buildTitleWithDate($content),
             'description' => $content->getDescription(),
             'notes' => $content->getNotes(),
             'start' => $content->getStart() ? $content->getStart()->format(DATE_ATOM) : null,
@@ -775,5 +776,25 @@ class AppointmentController implements CollisionCheckInterface
         }
 
         return false;
+    }
+
+    private function buildTitleWithDate(AppointmentDimensionContent $content): string
+    {
+        $title = $content->getTitle() ?? '';
+        $start = $content->getStart();
+        $end = $content->getEnd();
+
+        if (!$start) {
+            return $title;
+        }
+
+        $datePart = $start->format('d.m.Y');
+        $timePart = $start->format('H:i');
+
+        if ($end) {
+            $timePart .= ' - ' . $end->format('H:i');
+        }
+
+        return $title . ' (' . $datePart . ', ' . $timePart . ')';
     }
 }

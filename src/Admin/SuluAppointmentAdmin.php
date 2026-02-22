@@ -92,7 +92,7 @@ class SuluAppointmentAdmin extends Admin
                 ->addLocales($locales)
                 ->setBackView(static::DAY_VIEW)
                 ->addRouterAttributesToBackView(['date', 'locale'])
-                ->setTitleProperty('title')
+                ->setTitleProperty('titleWithDate')
         );
 
         // --- Appointment Toolbar Actions ---

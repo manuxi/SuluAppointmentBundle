@@ -1,12 +1,12 @@
 // @flow
 import React from 'react';
 import ReactDOM from 'react-dom';
-import {action, observable} from 'mobx';
-import {observer} from 'mobx-react';
-import {translate} from 'sulu-admin-bundle/utils';
+import { action, observable } from 'mobx';
+import { observer } from 'mobx-react';
+import { translate } from 'sulu-admin-bundle/utils';
 import Requester from 'sulu-admin-bundle/services/Requester';
 import ResourceStore from 'sulu-admin-bundle/stores/ResourceStore';
-import {resourceFormStoreFactory} from 'sulu-admin-bundle/containers/Form';
+import { resourceFormStoreFactory } from 'sulu-admin-bundle/containers/Form';
 import FormOverlay from 'sulu-admin-bundle/containers/FormOverlay';
 import styles from './subAppointmentDrawer.scss';
 
@@ -79,7 +79,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
     @observable editOverlayOpen: boolean = false;
     @observable defaultResourceId: ?number = null;
     @observable parentResourceId: ?number = null;
-    @observable statusColors: {[string]: string} = {};
+    @observable statusColors: { [string]: string } = {};
 
     componentDidMount() {
         document.addEventListener('keydown', this.handleEscape);
@@ -127,7 +127,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
     }
 
     @action loadSubAppointments() {
-        const {appointmentId} = this.props;
+        const { appointmentId } = this.props;
         if (!appointmentId) return;
 
         this.loading = true;
@@ -146,17 +146,15 @@ class SubAppointmentDrawer extends React.Component<Props> {
             }));
     }
 
-    /* =========================================================
-       Embedded FormOverlay
-       ========================================================= */
+    /* Embedded FormOverlay */
 
     @action openFormOverlay = (subId: ?number) => {
-        const {appointmentId, appointmentStart} = this.props;
+        const { appointmentId, appointmentStart } = this.props;
         if (!appointmentId) return;
 
         this.destroyFormStore();
 
-        const options = {appointmentId};
+        const options = { appointmentId };
 
         this.resourceStore = new ResourceStore(RESOURCE_KEY, subId || undefined, {}, options);
 
@@ -219,16 +217,14 @@ class SubAppointmentDrawer extends React.Component<Props> {
         this.openFormOverlay(null);
     };
 
-    /* =========================================================
-       Status change
-       ========================================================= */
+    /* Status change */
 
     @action handleStatusChange = (subId: number, newStatus: string) => {
         this.openStatusMenuId = null;
 
         Requester.patch(
             `/admin/api/sub-appointments/${subId}/status`,
-            {status: newStatus}
+            { status: newStatus }
         ).then(action((updatedSub) => {
             const idx = this.subAppointments.findIndex(s => s.id === subId);
             if (idx !== -1) {
@@ -258,9 +254,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
         this.progress = Math.round((completed / total) * 100);
     }
 
-    /* =========================================================
-       Drag and drop
-       ========================================================= */
+    /* Drag and drop */
 
     @action handleDragStart = (index: number) => {
         this.dragIndex = index;
@@ -272,7 +266,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
     };
 
     @action handleDrop = (index: number) => {
-        const {appointmentId} = this.props;
+        const { appointmentId } = this.props;
         if (this.dragIndex === null || this.dragIndex === index || !appointmentId) {
             this.dragIndex = null;
             this.dragOverIndex = null;
@@ -290,7 +284,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
         const ids = items.map(s => s.id);
         Requester.put(
             `/admin/api/sub-appointments/reorder`,
-            {ids, appointmentId}
+            { ids, appointmentId }
         );
     };
 
@@ -299,9 +293,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
         this.dragOverIndex = null;
     };
 
-    /* =========================================================
-       Helpers
-       ========================================================= */
+    /* Helpers */
 
     getColorForStatus(statusKey: string): string {
         return this.statusColors[statusKey] || '#999';
@@ -314,9 +306,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
         return parts.join(' \u2013 ');
     }
 
-    /* =========================================================
-       Render helpers
-       ========================================================= */
+    /* Render helpers */
 
     renderStatusBadge(sub: SubAppointmentData) {
         const color = this.getColorForStatus(sub.status);
@@ -329,7 +319,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                     onClick={(e) => this.toggleStatusMenu(sub.id, e)}
                     title={label}
                 >
-                    <span className={styles.statusBadgeDot} style={{backgroundColor: color}} />
+                    <span className={styles.statusBadgeDot} style={{ backgroundColor: color }} />
                     <span className={styles.statusBadgeText}>{label}</span>
                 </button>
                 {this.openStatusMenuId === sub.id && this.renderStatusMenu(sub)}
@@ -358,7 +348,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                         >
                             <span
                                 className={styles.statusMenuDot}
-                                style={{backgroundColor: this.getColorForStatus(key)}}
+                                style={{ backgroundColor: this.getColorForStatus(key) }}
                             />
                             <span>{translate('sulu_appointment.sub_status.' + key)}</span>
                         </button>
@@ -394,7 +384,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                         {sub.resourceIcon && (
                             <span
                                 className={styles.resourceIcon}
-                                style={{color: sub.resourceColor || '#666'}}
+                                style={{ color: sub.resourceColor || '#666' }}
                             >
                                 {sub.resourceIcon}
                             </span>
@@ -466,18 +456,20 @@ class SubAppointmentDrawer extends React.Component<Props> {
                                     <span className={styles.headerStatus}>
                                         <span
                                             className={styles.statusDot}
-                                            style={{backgroundColor: statusColor || '#52b6ca'}}
+                                            style={{ backgroundColor: statusColor || '#52b6ca' }}
                                         />
                                         {translate('sulu_appointment.status.' + appointmentStatus)}
                                     </span>
                                 )}
                                 {appointmentStart && (
                                     <span className={styles.headerTime}>
-                                        {new Date(appointmentStart).toLocaleTimeString('de', {hour: '2-digit', minute: '2-digit'})}
+                                        {new Date(appointmentStart).toLocaleDateString('de', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                        {', '}
+                                        {new Date(appointmentStart).toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })}
                                         {appointmentEnd && (
                                             <span>
                                                 {' \u2013 '}
-                                                {new Date(appointmentEnd).toLocaleTimeString('de', {hour: '2-digit', minute: '2-digit'})}
+                                                {new Date(appointmentEnd).toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' })}
                                             </span>
                                         )}
                                     </span>
