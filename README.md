@@ -17,6 +17,8 @@ A Sulu CMS bundle for appointment management with an integrated **calendar view*
 - 🏥 **Flexible Resources**: Doctor, room, device with JSON metadata
 - 💡 **View Persistence**: Calendar remembers last view and date (localStorage)
 - 🖱️ **Rich Tooltips**: Detailed appointment info on hover
+- 🗂️ **Sub-Appointments**: Break appointments into multiple time slots with individual resources, statuses, and drag-and-drop reordering via a side drawer UI
+- ⏱️ **Smart Time Suggestions**: Automatic next-slot detection respecting business hours, holidays, and existing bookings
 
 ---
 
@@ -137,6 +139,7 @@ The bundle creates the following tables:
 | `app_appointment_resources` | Resources (doctor, room, device with color + metadata) |
 | `app_appointment_settings` | Calendar and display settings |
 | `app_appointment_status_log` | Status change audit trail |
+| `app_sub_appointments` | Sub-appointments with resource assignment and status |
 
 ---
 
@@ -174,6 +177,12 @@ Resources represent entities that appointments are assigned to (doctors, rooms, 
 
 See [Resources Documentation](docs/resources.en.md) for details.
 
+### Sub-Appointments
+
+Appointments can be broken down into individual time slots (sub-appointments), each assigned to a specific resource with its own status and time range. A side drawer provides a visual management interface with drag-and-drop reordering and progress tracking.
+
+See [Sub-Appointments Documentation](docs/sub-appointments.en.md) for details.
+
 ---
 
 ## Troubleshooting
@@ -204,3 +213,4 @@ Appointments must be in LIVE stage. The calendar only shows published appointmen
 - [Calendar Feature](docs/calendar.en.md)
 - [Settings](docs/settings.en.md)
 - [Resources](docs/resources.en.md)
+- [Sub-Appointments](docs/sub-appointments.en.md)

@@ -16,7 +16,9 @@ Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** 
 - 📝 **Status-Audit-Log**: Jede Statusänderung wird mit Zeitstempel und Benutzer protokolliert
 - 🏥 **Flexible Ressourcen**: Arzt, Raum, Gerät mit JSON-Metadaten
 - 💡 **Ansicht-Persistenz**: Kalender merkt sich letzte Ansicht und Datum (localStorage)
-- 🖱️ **Detailierte Tooltips**: Ausführliche Termininfos bei Hover
+- 🖱️ **Detaillierte Tooltips**: Ausführliche Termininfos bei Hover
+- 🗂️ **Unter-Termine**: Termine in mehrere Zeitfenster mit eigenen Ressourcen, Status und Drag-and-Drop-Sortierung uber einen seitlichen Drawer aufteilen
+- ⏱️ **Intelligente Zeitvorschläge**: Automatische Erkennung des nächsten freien Zeitfensters unter Berücksichtigung von Geschäftszeiten, Feiertagen und bestehenden Buchungen
 
 ---
 
@@ -137,6 +139,7 @@ Das Bundle erstellt folgende Tabellen:
 | `app_appointment_resources` | Ressourcen (Arzt, Raum, Gerät mit Farbe + Metadaten) |
 | `app_appointment_settings` | Kalender- und Anzeige-Einstellungen |
 | `app_appointment_status_log` | Statusänderungs-Audit-Trail |
+| `app_sub_appointments` | Unter-Termine mit Ressourcenzuweisung und Status |
 
 ---
 
@@ -174,6 +177,12 @@ Ressourcen repräsentieren die Einheiten, denen Termine zugeordnet werden (Ärzt
 
 Siehe [Ressourcen-Dokumentation](docs/resources.de.md) für Details.
 
+### Unter-Termine
+
+Termine können in einzelne Zeitfenster (Unter-Termine) aufgeteilt werden, die jeweils einer bestimmten Ressource mit eigenem Status und Zeitbereich zugewiesen werden. Ein seitlicher Drawer bietet eine visuelle Verwaltungsoberfläche mit Drag-and-Drop-Sortierung und Fortschrittsverfolgung.
+
+Siehe [Unter-Termine-Dokumentation](docs/sub-appointments.de.md) für Details.
+
 ---
 
 ## Fehlerbehebung
@@ -204,3 +213,4 @@ Termine müssen im LIVE-Stage sein. Der Kalender zeigt nur veröffentlichte Term
 - [Kalender-Feature](docs/calendar.de.md)
 - [Einstellungen](docs/settings.de.md)
 - [Ressourcen](docs/resources.de.md)
+- [Unter-Termine](docs/sub-appointments.de.md)
