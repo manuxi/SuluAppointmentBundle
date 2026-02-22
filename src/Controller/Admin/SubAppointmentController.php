@@ -98,6 +98,96 @@ class SubAppointmentController
         return new JsonResponse($this->serialize($sub));
     }
 
+    #[Route('/sub-appointments/defaults', name: 'sulu_appointment.get_sub_appointment_defaults', methods: ['GET'], priority: 10)]
+    public function getDefaults(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        $appointmentId = $request->query->get('appointmentId');
+        $durationMinutes = (int) $request->query->get('duration', 15);
+        $locale = $request->query->get('locale', 'de');
+
+        if (!$appointmentId) {
+            $defaultStart = new DateTime();
+            $defaultStart->setTime((int) $defaultStart->format('H'), (int) (ceil((int) $defaultStart->format('i') / 15) * 15), 0);
+
+            $defaultResource = $this->em->getRepository(Resource::class)
+                ->findOneBy(['isDefault' => true, 'active' => true]);
+
+            return new JsonResponse([
+                'start' => $defaultStart->format('c'),
+                'end' => (clone $defaultStart)->modify("+{$durationMinutes} minutes")->format('c'),
+                'defaultResource' => $defaultResource?->getId(),
+            ]);
+        }
+
+        $appointment = $this->findAppointmentOrFail($appointmentId);
+
+        // Determine the resource: prefer parent's resource, fallback to system default
+        $parentResourceId = null;
+        foreach ($appointment->getDimensionContents() as $content) {
+            $resId = $content->getResourceId();
+            if ($resId) {
+                $parentResourceId = $resId;
+                break;
+            }
+        }
+        if (!$parentResourceId) {
+            $defaultResource = $this->em->getRepository(Resource::class)
+                ->findOneBy(['isDefault' => true, 'active' => true]);
+            $parentResourceId = $defaultResource?->getId();
+        }
+
+        $subs = $appointment->getSubAppointments();
+
+        $candidateStart = null;
+
+        if (count($subs) === 0) {
+            $content = $this->findBestContent($appointment, $locale);
+            if ($content && $content->getStart()) {
+                $candidateStart = clone $content->getStart();
+            }
+        } else {
+            $latestEnd = null;
+            foreach ($subs as $sub) {
+                if (!$latestEnd || $sub->getEnd() > $latestEnd) {
+                    $latestEnd = clone $sub->getEnd();
+                }
+            }
+            if ($latestEnd) {
+                $candidateStart = clone $latestEnd;
+            }
+        }
+
+        if (!$candidateStart) {
+            $candidateStart = new DateTime();
+            $candidateStart->setTime((int) $candidateStart->format('H'), (int) (ceil((int) $candidateStart->format('i') / 15) * 15), 0);
+        }
+
+        $candidateEnd = (clone $candidateStart)->modify("+{$durationMinutes} minutes");
+
+        return new JsonResponse([
+            'start' => $candidateStart->format('c'),
+            'end' => $candidateEnd->format('c'),
+            'defaultResource' => $parentResourceId,
+        ]);
+    }
+
+    private function findBestContent(Appointment $appointment, string $locale)
+    {
+        $draft = $appointment->getDimensionContents()->filter(function ($c) use ($locale) {
+            return $c->getLocale() === $locale && $c->getStage() === 'draft';
+        })->first() ?: null;
+
+        if ($draft) {
+            return $draft;
+        }
+
+        return $appointment->getDimensionContents()->filter(function ($c) use ($locale) {
+            return $c->getLocale() === $locale && $c->getStage() === 'live';
+        })->first() ?: null;
+    }
+
     #[Route('/sub-appointments', name: 'sulu_appointment.post_sub-appointment', methods: ['POST'])]
     public function createAction(Request $request): JsonResponse
     {

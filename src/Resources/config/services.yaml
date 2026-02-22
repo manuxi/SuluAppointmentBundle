@@ -30,6 +30,12 @@ services:
             - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
         public: true
 
+    Manuxi\SuluAppointmentBundle\Service\AvailableTimeService:
+        class: Manuxi\SuluAppointmentBundle\Service\AvailableTimeService
+        arguments:
+            - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
+        public: true
+
     sulu_appointment.defaults:
         alias: Manuxi\SuluAppointmentBundle\Service\AppointmentDefaults
         public: true
@@ -64,6 +70,7 @@ services:
             - '@sulu_appointment.status_select'
             - '@sulu_activity.domain_event_collector'
             - '@sulu_trash.trash_manager'
+            - '@Manuxi\SuluAppointmentBundle\Service\AvailableTimeService'
         public: true
         tags:
             - { name: controller.service_arguments }
@@ -116,6 +123,13 @@ services:
         arguments:
             - '%sulu_appointment.resource_types%'
             - '@translator'
+        tags:
+            - { name: sulu_admin.form_metadata_visitor }
+
+    # Sub-Appointment Form Metadata Visitor (default resource)
+    Manuxi\SuluAppointmentBundle\Metadata\SubAppointmentFormMetadataVisitor:
+        arguments:
+            - '@doctrine.orm.entity_manager'
         tags:
             - { name: sulu_admin.form_metadata_visitor }
 

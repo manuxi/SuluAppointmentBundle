@@ -53,12 +53,12 @@ $headerText: $white;
 
 /*Header — dark Sulu-style*/
 .header {
-    padding: 14px 20px 12px;
+    padding: 14px 20px;
     background: $headerBg;
     color: $headerText;
     flex-shrink: 0;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
 }
@@ -114,14 +114,16 @@ $headerText: $white;
     justify-content: center;
     width: 28px;
     height: 28px;
+    margin-top: -2px;
     background: transparent;
     border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: 4px;
     color: $frenchGray;
     cursor: pointer;
-    font-size: 18px;
+    font-size: 16px;
     line-height: 1;
     flex-shrink: 0;
+    padding: 0 0 4px 0;
     transition: all 0.15s ease;
 
     &:hover {
@@ -256,8 +258,8 @@ $headerText: $white;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     background: $concrete;
     border: 1px solid $mercury;
     border-radius: 3px;
@@ -265,6 +267,7 @@ $headerText: $white;
     font-weight: 700;
     color: $doveGray;
     flex-shrink: 0;
+    box-sizing: border-box;
 }
 
 .resourceDisplay {
@@ -309,7 +312,8 @@ $headerText: $white;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 3px 8px;
+    height: 22px;
+    padding: 0 8px;
     font-size: 11px;
     font-weight: 600;
     border-radius: 3px;
@@ -318,6 +322,7 @@ $headerText: $white;
     background: transparent;
     transition: background 0.12s ease;
     white-space: nowrap;
+    box-sizing: border-box;
 
     &:hover {
         background: $concrete;

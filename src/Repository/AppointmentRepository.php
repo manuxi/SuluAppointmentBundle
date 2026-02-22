@@ -75,9 +75,11 @@ class AppointmentRepository extends ServiceEntityRepository
             ->where('dc.resource = :resourceId')
             ->andWhere('dc.start < :end')
             ->andWhere('dc.end > :start')
+            ->andWhere('dc.status NOT IN (:excludedStatuses) OR dc.status IS NULL')
             ->setParameter('resourceId', $resourceId)
             ->setParameter('start', $start)
-            ->setParameter('end', $end);
+            ->setParameter('end', $end)
+            ->setParameter('excludedStatuses', ['cancelled', 'deleted']);
 
         if ($excludeUuid) {
             $qb->leftJoin('dc.appointment', 'a')

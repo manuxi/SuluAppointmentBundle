@@ -31,14 +31,14 @@ use Symfony\Component\Routing\Attribute\Route;
 class AppointmentController implements CollisionCheckInterface
 {
     public function __construct(
-        private AppointmentRepository         $repository,
-        private SecurityCheckerInterface      $securityChecker,
-        private EntityManagerInterface        $em,
-        private AppointmentStatusSelect       $statusSelect,
+        private AppointmentRepository $repository,
+        private SecurityCheckerInterface $securityChecker,
+        private EntityManagerInterface $em,
+        private AppointmentStatusSelect $statusSelect,
         private DomainEventCollectorInterface $domainEventCollector,
-        private TrashManagerInterface         $trashManager,
-    )
-    {
+        private TrashManagerInterface $trashManager,
+        private \Manuxi\SuluAppointmentBundle\Service\AvailableTimeService $availableTimeService
+    ) {
     }
 
     #[Route('/appointments/next-slot', name: 'sulu_appointment.get_next_slot', methods: ['GET'], priority: 10)]
@@ -48,7 +48,7 @@ class AppointmentController implements CollisionCheckInterface
 
         $dateParam = $request->query->get('date');
         $locale = $request->query->get('locale', 'de');
-        $slotDuration = (int)$request->query->get('duration', 15);
+        $slotDuration = (int) $request->query->get('duration', 15);
 
         if (!$dateParam) {
             $date = new DateTime();
@@ -64,39 +64,11 @@ class AppointmentController implements CollisionCheckInterface
         $defaultResource = $this->em->getRepository(Resource::class)->findOneBy(['isDefault' => true, 'active' => true]);
         $defaultResourceId = $defaultResource ? $defaultResource->getId() : null;
 
-        $dayOfWeek = strtolower($date->format('l'));
-        $businessHours = $this->getBusinessHoursForDay($settings, $dayOfWeek);
-
-        if (empty($businessHours)) {
-            return new JsonResponse([
-                'start' => $date->format('Y-m-d') . 'T09:00:00',
-                'end' => $date->format('Y-m-d') . 'T09:15:00',
-                'message' => 'No business hours configured for this day',
-                'defaultResource' => $defaultResourceId,
-            ]);
-        }
-
-        $dayStart = (clone $date)->setTime(0, 0, 0);
-        $dayEnd = (clone $date)->setTime(23, 59, 59);
-
-        $existingAppointments = $this->repository->findForCalendar($locale, $dayStart, $dayEnd);
-        $bookedSlots = [];
-
-        foreach ($existingAppointments as $appointment) {
-            $content = $this->findBestContent($appointment, $locale);
-            if ($content && $content->getStart() && $content->getEnd()) {
-                $bookedSlots[] = [
-                    'start' => $content->getStart(),
-                    'end' => $content->getEnd(),
-                ];
-            }
-        }
-
-        $nextSlot = $this->findNextFreeSlot($date, $businessHours, $bookedSlots, $slotDuration);
+        $nextSlot = $this->findNextFreeSlot($date, $settings, $locale, $slotDuration);
 
         return new JsonResponse([
-            'start' => $nextSlot['start']->format('c'),
-            'end' => $nextSlot['end']->format('c'),
+            'start' => $nextSlot ? $nextSlot['start']->format('c') : null,
+            'end' => $nextSlot ? $nextSlot['end']->format('c') : null,
             'defaultResource' => $defaultResourceId,
         ]);
     }
@@ -126,27 +98,7 @@ class AppointmentController implements CollisionCheckInterface
         }
     }
 
-    private function getBusinessHoursForDay(?AppointmentSettings $settings, string $dayOfWeek): array
-    {
-        $fallback = [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
 
-        if (!$settings) {
-            return $fallback;
-        }
-
-        $businessHours = $settings->getBusinessHours();
-        if (!$businessHours || !isset($businessHours[$dayOfWeek])) {
-            return $fallback;
-        }
-
-        $dayConfig = $businessHours[$dayOfWeek];
-
-        if (!($dayConfig['enabled'] ?? false)) {
-            return [];
-        }
-
-        return $dayConfig['slots'] ?? $fallback;
-    }
 
     private function findBestContent(Appointment $appointment, string $locale): ?AppointmentDimensionContent
     {
@@ -165,30 +117,64 @@ class AppointmentController implements CollisionCheckInterface
         })->first() ?: null;
     }
 
-    private function findNextFreeSlot(DateTime $date, array $businessHours, array $bookedSlots, int $durationMinutes): array
+    private function findNextFreeSlot(DateTime $date, ?AppointmentSettings $settings, string $locale, int $durationMinutes, int $attempts = 0): ?array
     {
+        // Prevent infinite loop if settings are utterly broken
+        if ($attempts > 60) {
+            return null; // Could not find a slot within 60 days
+        }
+
+        $businessHours = $this->availableTimeService->getAvailablePeriodsForDay($date, $settings);
+
+        // If no business hours (e.g. weekend, holiday, disabled day), try next day
+        if (empty($businessHours)) {
+            $nextDay = (clone $date)->modify('+1 day')->setTime(0, 0, 0);
+            return $this->findNextFreeSlot($nextDay, $settings, $locale, $durationMinutes, $attempts + 1);
+        }
+
+        $dayStart = (clone $date)->setTime(0, 0, 0);
+        $dayEnd = (clone $date)->setTime(23, 59, 59);
+
+        // Exclude cancelled and deleted appointments
+        $existingAppointments = $this->repository->findForCalendar($locale, $dayStart, $dayEnd);
+        $bookedSlots = [];
+
+        foreach ($existingAppointments as $appointment) {
+            $content = $this->findBestContent($appointment, $locale);
+            if ($content && $content->getStart() && $content->getEnd()) {
+                if (in_array($content->getStatus(), ['cancelled', 'deleted'])) {
+                    continue; // Skip these, slot is free
+                }
+                $bookedSlots[] = [
+                    'start' => $content->getStart(),
+                    'end' => $content->getEnd(),
+                ];
+            }
+        }
+
         $now = new DateTime();
         $isToday = $date->format('Y-m-d') === $now->format('Y-m-d');
 
         foreach ($businessHours as $period) {
             $periodStart = (clone $date)->setTime(
-                (int)explode(':', $period['start'])[0],
-                (int)explode(':', $period['start'])[1]
+                (int) explode(':', $period['start'])[0],
+                (int) explode(':', $period['start'])[1]
             );
             $periodEnd = (clone $date)->setTime(
-                (int)explode(':', $period['end'])[0],
-                (int)explode(':', $period['end'])[1]
+                (int) explode(':', $period['end'])[0],
+                (int) explode(':', $period['end'])[1]
             );
 
             $slotStart = clone $periodStart;
 
             if ($isToday && $slotStart < $now) {
-                $minutes = (int)$now->format('i');
-                $roundedMinutes = (int)(ceil($minutes / 15) * 15);
+                // Adjust start time to the next 15 min block past "now"
+                $minutes = (int) $now->format('i');
+                $roundedMinutes = (int) (ceil($minutes / 15) * 15);
                 if ($roundedMinutes >= 60) {
-                    $slotStart = (clone $now)->setTime((int)$now->format('H') + 1, 0, 0);
+                    $slotStart = (clone $now)->setTime((int) $now->format('H') + 1, 0, 0);
                 } else {
-                    $slotStart = (clone $now)->setTime((int)$now->format('H'), $roundedMinutes, 0);
+                    $slotStart = (clone $now)->setTime((int) $now->format('H'), $roundedMinutes, 0);
                 }
 
                 if ($slotStart < $periodStart) {
@@ -207,7 +193,20 @@ class AppointmentController implements CollisionCheckInterface
                 foreach ($bookedSlots as $booked) {
                     if ($slotStart < $booked['end'] && $slotEnd > $booked['start']) {
                         $hasConflict = true;
-                        $slotStart = clone $booked['end'];
+
+                        // Push slotStart to the end of the booked appointment
+                        $slotStart = new DateTime($booked['end']->format('Y-m-d H:i:s'));
+
+                        // Round UP to the next 15-minute grid to maintain clean scheduling
+                        $minutes = (int) $slotStart->format('i');
+                        if ($minutes % 15 !== 0) {
+                            $roundedMinutes = (int) (ceil($minutes / 15) * 15);
+                            if ($roundedMinutes >= 60) {
+                                $slotStart->setTime((int) $slotStart->format('H') + 1, 0, 0);
+                            } else {
+                                $slotStart->setTime((int) $slotStart->format('H'), $roundedMinutes, 0);
+                            }
+                        }
                         break;
                     }
                 }
@@ -218,15 +217,9 @@ class AppointmentController implements CollisionCheckInterface
             }
         }
 
-        $fallbackStart = (clone $date)->setTime(
-            (int)explode(':', $businessHours[0]['start'])[0],
-            (int)explode(':', $businessHours[0]['start'])[1]
-        );
-
-        return [
-            'start' => $fallbackStart,
-            'end' => (clone $fallbackStart)->modify("+{$durationMinutes} minutes"),
-        ];
+        // If we reach here, the day is full. Jump to next day.
+        $nextDay = (clone $date)->modify('+1 day')->setTime(0, 0, 0);
+        return $this->findNextFreeSlot($nextDay, $settings, $locale, $durationMinutes, $attempts + 1);
     }
 
     #[Route('/appointments/defaults', name: 'sulu_appointment.get_defaults', methods: ['GET'], priority: 10)]
@@ -236,7 +229,7 @@ class AppointmentController implements CollisionCheckInterface
 
         $dateParam = $request->query->get('date');
         $locale = $request->query->get('locale', 'de');
-        $slotDuration = (int)$request->query->get('duration', 15);
+        $slotDuration = (int) $request->query->get('duration', 15);
 
         if (!$dateParam) {
             $date = new DateTime();
@@ -249,42 +242,14 @@ class AppointmentController implements CollisionCheckInterface
 
         $settings = $this->em->getRepository(AppointmentSettings::class)->findOneBy([]);
 
-        $dayOfWeek = strtolower($date->format('l'));
-        $businessHours = $this->getBusinessHoursForDay($settings, $dayOfWeek);
-
         $defaultResource = $this->em->getRepository(Resource::class)->findOneBy(['isDefault' => true, 'active' => true]);
         $defaultResourceId = $defaultResource ? $defaultResource->getId() : null;
 
-        if (empty($businessHours)) {
-            $fallbackStart = (clone $date)->setTime(9, 0, 0);
-            return new JsonResponse([
-                'start' => $fallbackStart->format('c'),
-                'end' => (clone $fallbackStart)->modify("+{$slotDuration} minutes")->format('c'),
-                'defaultResource' => $defaultResourceId,
-            ]);
-        }
-
-        $dayStart = (clone $date)->setTime(0, 0, 0);
-        $dayEnd = (clone $date)->setTime(23, 59, 59);
-
-        $existingAppointments = $this->repository->findForCalendar($locale, $dayStart, $dayEnd);
-        $bookedSlots = [];
-
-        foreach ($existingAppointments as $appointment) {
-            $content = $this->findBestContent($appointment, $locale);
-            if ($content && $content->getStart() && $content->getEnd()) {
-                $bookedSlots[] = [
-                    'start' => $content->getStart(),
-                    'end' => $content->getEnd(),
-                ];
-            }
-        }
-
-        $nextSlot = $this->findNextFreeSlot($date, $businessHours, $bookedSlots, $slotDuration);
+        $nextSlot = $this->findNextFreeSlot($date, $settings, $locale, $slotDuration);
 
         return new JsonResponse([
-            'start' => $nextSlot['start']->format('c'),
-            'end' => $nextSlot['end']->format('c'),
+            'start' => $nextSlot ? $nextSlot['start']->format('c') : null,
+            'end' => $nextSlot ? $nextSlot['end']->format('c') : null,
             'defaultResource' => $defaultResourceId,
         ]);
     }
@@ -445,7 +410,7 @@ class AppointmentController implements CollisionCheckInterface
         $updated = [];
 
         foreach ($ids as $id) {
-            $appointment = $this->repository->findOneByUuid((string)$id);
+            $appointment = $this->repository->findOneByUuid((string) $id);
             if (!$appointment) {
                 continue;
             }
@@ -482,7 +447,7 @@ class AppointmentController implements CollisionCheckInterface
         $updated = [];
 
         foreach ($ids as $id) {
-            $appointment = $this->repository->findOneByUuid((string)$id);
+            $appointment = $this->repository->findOneByUuid((string) $id);
             if (!$appointment) {
                 continue;
             }
@@ -556,6 +521,10 @@ class AppointmentController implements CollisionCheckInterface
 
     private function hasCollision(array $data, ?string $excludeUuid = null): bool
     {
+        if (isset($data['status']) && in_array($data['status'], ['cancelled', 'deleted'])) {
+            return false;
+        }
+
         if (empty($data['resource'])) {
             return false;
         }
@@ -564,7 +533,7 @@ class AppointmentController implements CollisionCheckInterface
             return false;
         }
 
-        $resourceId = (int)$data['resource'];
+        $resourceId = (int) $data['resource'];
         $start = $this->hydrateDateTime($data['start']);
 
         if (!$start) {
