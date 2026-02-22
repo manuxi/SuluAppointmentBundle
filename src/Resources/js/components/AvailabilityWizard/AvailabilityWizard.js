@@ -50,21 +50,28 @@ class AvailabilityWizard extends React.Component<Props> {
 
             this.allowedDays = allowed.length > 0 ? allowed : ['1', '2', '3', '4', '5'];
 
+            const newDaysConfig = {};
             this.allowedDays.forEach(day => {
-                this.daysConfig[day] = true;
+                newDaysConfig[day] = true;
             });
+            this.daysConfig = newDaysConfig;
             this.loadingSettings = false;
             this.fetchSlots();
         })).catch(action(() => {
             this.allowedDays = ['1', '2', '3', '4', '5'];
-            this.allowedDays.forEach(day => this.daysConfig[day] = true);
+            const newDaysConfig = {};
+            this.allowedDays.forEach(day => newDaysConfig[day] = true);
+            this.daysConfig = newDaysConfig;
             this.loadingSettings = false;
             this.fetchSlots();
         }));
     }
 
     @action toggleDay = (dayStr: string) => {
-        this.daysConfig[dayStr] = !this.daysConfig[dayStr];
+        this.daysConfig = {
+            ...this.daysConfig,
+            [dayStr]: !this.daysConfig[dayStr]
+        };
     };
 
     @action setDuration = (value: number) => {
