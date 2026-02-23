@@ -140,5 +140,11 @@
             </options>
         </field>
 
+        <field name="strictBusinessHours" type="boolean" nullable="true" column="strict_business_hours">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+
     </entity>
 </doctrine-mapping>

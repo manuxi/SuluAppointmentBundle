@@ -139,6 +139,7 @@ class SettingsController extends AbstractRestController
             'subStatusCancelledColor' => $entity->getSubStatusCancelledColor(),
 
             'dayListRefreshInterval' => $entity->getDayListRefreshInterval(),
+            'strictBusinessHours' => $entity->getStrictBusinessHours(),
         ];
     }
 
@@ -188,5 +189,6 @@ class SettingsController extends AbstractRestController
         $entity->setSubStatusCancelledColor(isset($data['subStatusCancelledColor']) ? (string) $data['subStatusCancelledColor'] : null);
 
         $entity->setDayListRefreshInterval(isset($data['dayListRefreshInterval']) ? (int) $data['dayListRefreshInterval'] : 30);
+        $entity->setStrictBusinessHours(isset($data['strictBusinessHours']) ? (bool) $data['strictBusinessHours'] : false);
     }
 }

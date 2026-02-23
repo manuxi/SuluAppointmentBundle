@@ -55,6 +55,9 @@ class AppointmentSettings implements AuditableInterface
     // Day List Settings
     private ?int $dayListRefreshInterval = 30; // seconds
 
+    // Validation
+    private ?bool $strictBusinessHours = false;
+
     // View Configuration
     private ?bool $allowViewChange = true;
     private ?array $allowedViews = ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'multiMonthThreeMonth'];
@@ -386,5 +389,15 @@ class AppointmentSettings implements AuditableInterface
     public function setSubStatusCancelledColor(?string $color): void
     {
         $this->subStatusCancelledColor = $color;
+    }
+
+    public function getStrictBusinessHours(): ?bool
+    {
+        return $this->strictBusinessHours;
+    }
+
+    public function setStrictBusinessHours(?bool $strict): void
+    {
+        $this->strictBusinessHours = $strict;
     }
 }

@@ -51,6 +51,7 @@
                         <param name="default_duration" value="15"/>
                         <param name="auto_update" value="initial"/>
                         <param name="end_date_field" value="end"/>
+                        <param name="validate_time_url" value="/admin/api/appointments/validate-time"/>
                     </params>
                 </property>
 

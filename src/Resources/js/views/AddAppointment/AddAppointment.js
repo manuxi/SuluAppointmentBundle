@@ -8,6 +8,7 @@ import { Requester } from 'sulu-admin-bundle/services';
 import { translate } from 'sulu-admin-bundle/utils';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
 import type { IObservableValue } from 'mobx/lib/mobx';
+import formStyles from 'sulu-admin-bundle/views/Form/form.scss';
 
 const RESOURCE_KEY = 'appointments';
 const FORM_KEY = 'appointment_details';
@@ -166,11 +167,13 @@ class AddAppointment extends React.Component<ViewProps> {
         }
 
         return (
-            <Form
-                onSubmit={this.handleSubmit}
-                ref={this.setFormRef}
-                store={this.resourceFormStore}
-            />
+            <div className={formStyles.form}>
+                <Form
+                    onSubmit={this.handleSubmit}
+                    ref={this.setFormRef}
+                    store={this.resourceFormStore}
+                />
+            </div>
         );
     }
 }

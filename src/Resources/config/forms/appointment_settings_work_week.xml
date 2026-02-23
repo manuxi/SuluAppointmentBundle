@@ -12,6 +12,19 @@
                 <title lang="en">Work Week</title>
             </meta>
             <properties>
+                <property name="strictBusinessHours" type="checkbox" colspan="12">
+                    <meta>
+                        <title lang="de">Strikte Arbeitszeiten</title>
+                        <title lang="en">Strictly business hours</title>
+                        <info_text lang="de">Strikte Arbeitszeiten erzwingen (Speichern blockieren)</info_text>
+                        <info_text lang="en">Strictly enforce business hours (block saving)</info_text>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                        <param name="default_value" value="true"/>
+                    </params>
+                </property>
+
                 <property name="businessHours" type="business_hours" colspan="12">
                     <meta>
                         <title lang="de">Arbeitszeiten</title>

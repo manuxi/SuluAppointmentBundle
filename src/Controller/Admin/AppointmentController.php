@@ -970,6 +970,52 @@ class AppointmentController implements CollisionCheckInterface
         return new JsonResponse(['collision' => $collision]);
     }
 
+    #[Route('/appointments/validate-time', name: 'sulu_appointment.validate_time', methods: ['GET'], priority: 10)]
+    public function validateTime(Request $request): JsonResponse
+    {
+        $datetimeParam = $request->query->get('datetime');
+
+        if (!$datetimeParam) {
+            return new JsonResponse(['valid' => true, 'reason' => null, 'strict' => false]);
+        }
+
+        $datetime = $this->hydrateDateTime($datetimeParam);
+        if (!$datetime) {
+            return new JsonResponse(['valid' => false, 'reason' => 'invalid_datetime', 'strict' => false]);
+        }
+
+        $settings = $this->em->getRepository(AppointmentSettings::class)->findOneBy([]);
+        $strict = $settings ? (bool) $settings->getStrictBusinessHours() : false;
+
+        // Check if the day is a holiday or vacation
+        if ($settings && $this->availableTimeService->isNonWorkingDay($datetime, $settings)) {
+            return new JsonResponse(['valid' => false, 'reason' => 'holiday', 'strict' => $strict]);
+        }
+
+        // Check if the time falls within business hours
+        $periods = $this->availableTimeService->getAvailablePeriodsForDay($datetime, $settings);
+
+        if (empty($periods)) {
+            return new JsonResponse(['valid' => false, 'reason' => 'outside_business_hours', 'strict' => $strict]);
+        }
+
+        $timeMinutes = (int) $datetime->format('H') * 60 + (int) $datetime->format('i');
+
+        foreach ($periods as $period) {
+            $startParts = explode(':', $period['start']);
+            $endParts = explode(':', $period['end']);
+
+            $startMins = (int) $startParts[0] * 60 + (int) ($startParts[1] ?? 0);
+            $endMins = (int) $endParts[0] * 60 + (int) ($endParts[1] ?? 0);
+
+            if ($timeMinutes >= $startMins && $timeMinutes < $endMins) {
+                return new JsonResponse(['valid' => true, 'reason' => null, 'strict' => $strict]);
+            }
+        }
+
+        return new JsonResponse(['valid' => false, 'reason' => 'outside_business_hours', 'strict' => $strict]);
+    }
+
     private function isNonWorkingDay(DateTime $date, ?AppointmentSettings $settings): bool
     {
         if (!$settings) {

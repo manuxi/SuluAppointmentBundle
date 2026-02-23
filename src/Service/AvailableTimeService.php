@@ -41,7 +41,16 @@ class AvailableTimeService
             return $this->cache[$dateStr];
         }
 
+        // Weekday check: 6 = Saturday, 0/7 = Sunday
+        $phpDayOfWeek = (int) $date->format('w'); // 0=Sun, 6=Sat
+        $isWeekend = ($phpDayOfWeek === 0 || $phpDayOfWeek === 6);
+
         if (!$settings) {
+            // No settings at all: only return fallback for weekdays
+            if ($isWeekend) {
+                $this->cache[$dateStr] = [];
+                return [];
+            }
             $fallback = [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
             $this->cache[$dateStr] = $fallback;
             return $fallback;
@@ -56,6 +65,11 @@ class AvailableTimeService
         $businessHours = $settings->getBusinessHours();
 
         if (!$businessHours || !isset($businessHours[$dayOfWeek])) {
+            // No business hours configured: only return fallback for weekdays
+            if ($isWeekend) {
+                $this->cache[$dateStr] = [];
+                return [];
+            }
             $fallback = [['start' => '08:00', 'end' => '12:00'], ['start' => '13:00', 'end' => '17:00']];
             $this->cache[$dateStr] = $fallback;
             return $fallback;
