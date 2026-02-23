@@ -1,0 +1,33 @@
+<?xml version="1.0" ?>
+<list xmlns="http://schemas.sulu.io/list-builder/list">
+    <key>appointment_resources_versions</key>
+
+    <joins name="dimensionContent">
+        <join>
+            <entity-name>dimensionContent</entity-name>
+            <field-name>Manuxi\SuluAppointmentBundle\Entity\Resource.dimensionContents</field-name>
+            <method>INNER</method>
+            <condition>dimensionContent.locale = :locale AND dimensionContent.stage = 'draft' AND dimensionContent.version > 0 AND Manuxi\SuluAppointmentBundle\Entity\Resource.id = :resourceId</condition>
+        </join>
+    </joins>
+
+    <properties>
+        <property name="id" translation="sulu_admin.id" visibility="never">
+            <field-name>id</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
+        </property>
+
+        <property name="title" translation="sulu_admin.title" visibility="always" sortable="false">
+            <field-name>title</field-name>
+            <entity-name>dimensionContent</entity-name>
+            <joins ref="dimensionContent"/>
+            <transformer type="title"/>
+        </property>
+        
+        <property name="version" translation="sulu_admin.published" visibility="always" sortable="false">
+            <field-name>version</field-name>
+            <entity-name>dimensionContent</entity-name>
+            <transformer type="datetime"/>
+        </property>
+    </properties>
+</list>

@@ -47,6 +47,42 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
             );
         }
 
+        if ($container->hasExtension('sulu_seo')) {
+            $container->prependExtensionConfig(
+                'sulu_seo',
+                [
+                    'content' => [
+                        'types' => [
+                            Resource::TEMPLATE_TYPE => [
+                                'template_driver' => true,
+                            ],
+                            Appointment::TEMPLATE_TYPE => [
+                                'template_driver' => true,
+                            ],
+                        ],
+                    ],
+                ]
+            );
+        }
+
+        if ($container->hasExtension('sulu_excerpt')) {
+            $container->prependExtensionConfig(
+                'sulu_excerpt',
+                [
+                    'content' => [
+                        'types' => [
+                            Resource::TEMPLATE_TYPE => [
+                                'template_driver' => true,
+                            ],
+                            Appointment::TEMPLATE_TYPE => [
+                                'template_driver' => true,
+                            ],
+                        ],
+                    ],
+                ]
+            );
+        }
+
         if ($container->hasExtension('sulu_media')) {
             $container->prependExtensionConfig(
                 'sulu_media',

@@ -64,7 +64,7 @@ class AppointmentRepository extends ServiceEntityRepository
     }
 
     public function hasCollision(
-        int $resourceId,
+        string $resourceId,
         \DateTimeInterface $start,
         \DateTimeInterface $end,
         ?string $excludeUuid = null

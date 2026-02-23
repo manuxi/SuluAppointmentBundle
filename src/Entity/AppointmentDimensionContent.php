@@ -7,10 +7,16 @@ namespace Manuxi\SuluAppointmentBundle\Entity;
 use Sulu\Bundle\ContactBundle\Entity\ContactInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\DimensionContentTrait;
+use Sulu\Content\Domain\Model\ExcerptInterface;
+use Sulu\Content\Domain\Model\ExcerptTrait;
+use Sulu\Content\Domain\Model\TaxonomyInterface;
+use Sulu\Content\Domain\Model\TaxonomyTrait;
 
-class AppointmentDimensionContent implements DimensionContentInterface
+class AppointmentDimensionContent implements DimensionContentInterface, ExcerptInterface, TaxonomyInterface
 {
     use DimensionContentTrait;
+    use ExcerptTrait;
+    use TaxonomyTrait;
 
     protected ?int $id = null;
 
@@ -143,7 +149,7 @@ class AppointmentDimensionContent implements DimensionContentInterface
         return $this;
     }
 
-    public function getResourceId(): ?int
+    public function getResourceId(): ?string
     {
         return $this->resource ? $this->resource->getId() : null;
     }
@@ -192,10 +198,27 @@ class AppointmentDimensionContent implements DimensionContentInterface
         return $this;
     }
 
-    public static function getTemplateType(): string
+    public function copyAttributesFrom(DimensionContentInterface $dimensionContent): void
     {
-        return Appointment::TEMPLATE_TYPE;
+        if (!$dimensionContent instanceof self) {
+            return;
+        }
+
+        $this->title = $dimensionContent->title;
+        $this->description = $dimensionContent->description;
+        $this->notes = $dimensionContent->notes;
+        $this->start = $dimensionContent->start;
+        $this->end = $dimensionContent->end;
+        $this->arrivedAt = $dimensionContent->arrivedAt;
+        $this->status = $dimensionContent->status;
+        $this->resource = $dimensionContent->resource;
+        $this->customerName = $dimensionContent->customerName;
+        $this->customerEmail = $dimensionContent->customerEmail;
+        $this->customerPhone = $dimensionContent->customerPhone;
+        $this->suluContact = $dimensionContent->suluContact;
     }
+
+
 
     public static function getResourceKey(): string
     {

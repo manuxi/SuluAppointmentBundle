@@ -7,6 +7,8 @@ use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Content\Domain\Repository\DimensionContentRepositoryInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -17,7 +19,7 @@ class ResourceController
     public function __construct(
         private EntityManagerInterface $em,
         private SecurityCheckerInterface $securityChecker,
-        private MediaManagerInterface $mediaManager,
+        private MediaManagerInterface $mediaManager
     ) {
     }
 
@@ -27,17 +29,20 @@ class ResourceController
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
 
         $resources = $this->em->getRepository(Resource::class)->findAll();
+        $locale = $request->query->get('locale', 'de');
 
         return new JsonResponse([
             '_embedded' => [
-                'appointment_resources' => array_map([$this, 'resolveToArray'], $resources),
+                'appointment_resources' => array_map(function ($r) use ($locale) {
+                    return $this->serializeResource($r, $locale);
+                }, $resources),
             ],
             'total' => count($resources),
         ]);
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.get_resource', methods: ['GET'])]
-    public function get(int $id, Request $request): JsonResponse
+    public function get(string $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
 
@@ -47,7 +52,7 @@ class ResourceController
             throw new NotFoundHttpException('Resource not found');
         }
 
-        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')));
+        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale', 'en')));
     }
 
     #[Route('/admin/api/appointment-resources', name: 'sulu_appointment.post_resource', methods: ['POST'])]
@@ -58,20 +63,23 @@ class ResourceController
         $data = json_decode($request->getContent(), true);
 
         $resource = new Resource();
-        $this->mapDataToResource($resource, $data);
+        $this->em->persist($resource);
+
+        $dimensionContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'en'));
+
+        $this->mapDataToResource($resource, $dimensionContent, $data);
 
         if ($resource->isDefault()) {
             $this->clearOtherDefaults(null);
         }
 
-        $this->em->persist($resource);
         $this->em->flush();
 
         return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')), 201);
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.put_resource', methods: ['PUT'])]
-    public function update(int $id, Request $request): JsonResponse
+    public function update(string $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
 
@@ -82,7 +90,10 @@ class ResourceController
         }
 
         $data = json_decode($request->getContent(), true);
-        $this->mapDataToResource($resource, $data);
+
+        $dimensionContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'en'));
+
+        $this->mapDataToResource($resource, $dimensionContent, $data);
 
         if ($resource->isDefault()) {
             $this->clearOtherDefaults($resource->getId());
@@ -94,7 +105,7 @@ class ResourceController
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.delete_resource', methods: ['DELETE'])]
-    public function delete(int $id): JsonResponse
+    public function delete(string $id): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'delete');
 
@@ -110,7 +121,22 @@ class ResourceController
         return new JsonResponse(null, 204);
     }
 
-    private function clearOtherDefaults(?int $excludeId): void
+    #[Route('/admin/api/appointment-resources/{id}/versions', name: 'sulu_appointment.get_resource_versions', methods: ['GET'])]
+    public function getVersions(string $id, Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        // Return empty data for versions to prevent Insights tab from loading infinitely
+        return new JsonResponse([
+            '_embedded' => ['appointment_resources_versions' => []],
+            'total' => 0,
+            'page' => 1,
+            'pages' => 1,
+            'limit' => 10,
+        ]);
+    }
+
+    private function clearOtherDefaults(?string $excludeId): void
     {
         $qb = $this->em->createQueryBuilder()
             ->update(Resource::class, 'r')
@@ -126,52 +152,36 @@ class ResourceController
 
     private function resolveToArray(Resource $resource): array
     {
-        $icon = $resource->getIcon();
-        $display = $icon
-            ? $icon . ' ' . $resource->getTitle()
-            : $resource->getTitle();
-
-        $imageData = null;
-        $thumbnails = null;
-        if ($resource->getImage()) {
-            $mediaId = $resource->getImage()->getId();
-            try {
-                $apiMedia = $this->mediaManager->getById($mediaId, 'en');
-                $imageData = $apiMedia;
-                $thumbnails = $apiMedia->getThumbnails();
-            } catch (\Exception $e) {
-                $imageData = ['id' => $mediaId];
-            }
-        }
-
-        return [
-            'id' => $resource->getId(),
-            'title' => $resource->getTitle(),
-            'display' => $display,
-            'type' => $resource->getType(),
-            'color' => $resource->getColor(),
-            'icon' => $icon,
-            'image' => $imageData,
-            'thumbnails' => $thumbnails,
-            'description' => $resource->getDescription(),
-            'active' => $resource->isActive(),
-            'isDefault' => $resource->isDefault(),
-            'capacity' => $resource->getCapacity(),
-            'building' => $resource->getBuilding(),
-            'features' => $resource->getFeatures(),
-        ];
+        return $this->serializeResource($resource, 'en');
     }
 
     private function serializeResource(Resource $resource, ?string $locale): array
     {
+        $dimensionContent = $this->getOrCreateDimensionContent($resource, $locale ?? 'de');
+
+        $title = $dimensionContent && method_exists($dimensionContent, 'getTitle') ? $dimensionContent->getTitle() : '';
+
+        if (empty($title)) {
+            foreach ($resource->getDimensionContents() as $dc) {
+                if ($dc->getStage() === DimensionContentInterface::STAGE_DRAFT && method_exists($dc, 'getTitle') && !empty($dc->getTitle())) {
+                    $dimensionContent = $dc;
+                    $title = $dc->getTitle();
+                    break;
+                }
+            }
+        }
+
+        $description = $dimensionContent && method_exists($dimensionContent, 'getDescription') ? $dimensionContent->getDescription() : null;
+        $image = $dimensionContent && method_exists($dimensionContent, 'getImage') ? $dimensionContent->getImage() : null;
+
         $icon = $resource->getIcon();
         $display = $icon
-            ? $icon . ' ' . $resource->getTitle()
-            : $resource->getTitle();
+            ? $icon . ' ' . $title
+            : $title;
 
         $imageData = null;
-        if ($resource->getImage()) {
-            $mediaId = $resource->getImage()->getId();
+        if ($image) {
+            $mediaId = $image->getId();
             try {
                 $apiMedia = $this->mediaManager->getById($mediaId, $locale ?? 'en');
                 $imageData = [
@@ -190,13 +200,14 @@ class ResourceController
 
         return [
             'id' => $resource->getId(),
-            'title' => $resource->getTitle(),
+            'title' => $title,
             'display' => $display,
             'type' => $resource->getType(),
             'color' => $resource->getColor(),
             'icon' => $icon,
             'image' => $imageData,
-            'description' => $resource->getDescription(),
+            'thumbnails' => $imageData['thumbnails'] ?? null,
+            'description' => $description,
             'active' => $resource->isActive(),
             'isDefault' => $resource->isDefault(),
             'capacity' => $resource->getCapacity(),
@@ -206,10 +217,10 @@ class ResourceController
 
     }
 
-    private function mapDataToResource(Resource $resource, array $data): void
+    private function mapDataToResource(Resource $resource, DimensionContentInterface $dimensionContent, array $data): void
     {
-        if (array_key_exists('title', $data)) {
-            $resource->setTitle($data['title']);
+        if (array_key_exists('title', $data) && method_exists($dimensionContent, 'setTitle')) {
+            $dimensionContent->setTitle($data['title']);
         }
         if (array_key_exists('type', $data)) {
             $resource->setType($data['type']);
@@ -225,10 +236,10 @@ class ResourceController
             $resource->setIcon($icon ?: null);
         }
         if (array_key_exists('image', $data)) {
-            $this->handleImage($resource, $data['image']);
+            $this->handleImage($dimensionContent, $data['image']);
         }
-        if (array_key_exists('description', $data)) {
-            $resource->setDescription($data['description']);
+        if (array_key_exists('description', $data) && method_exists($dimensionContent, 'setDescription')) {
+            $dimensionContent->setDescription($data['description']);
         }
         if (array_key_exists('active', $data)) {
             $resource->setActive((bool) $data['active']);
@@ -247,10 +258,14 @@ class ResourceController
         }
     }
 
-    private function handleImage(Resource $resource, mixed $imageData): void
+    private function handleImage(DimensionContentInterface $dimensionContent, mixed $imageData): void
     {
+        if (!method_exists($dimensionContent, 'setImage')) {
+            return;
+        }
+
         if (empty($imageData)) {
-            $resource->setImage(null);
+            $dimensionContent->setImage(null);
             return;
         }
 
@@ -262,12 +277,12 @@ class ResourceController
         }
 
         if (!$mediaId) {
-            $resource->setImage(null);
+            $dimensionContent->setImage(null);
             return;
         }
 
         $media = $this->em->getReference(MediaInterface::class, $mediaId);
-        $resource->setImage($media);
+        $dimensionContent->setImage($media);
     }
 
     /**
@@ -301,5 +316,22 @@ class ResourceController
         }
 
         return '';
+    }
+
+    private function getOrCreateDimensionContent(Resource $resource, string $locale): DimensionContentInterface
+    {
+        foreach ($resource->getDimensionContents() as $dc) {
+            if ($dc->getLocale() === $locale && $dc->getStage() === DimensionContentInterface::STAGE_DRAFT) {
+                return $dc;
+            }
+        }
+
+        $dimensionContent = $resource->createDimensionContent();
+        $dimensionContent->setLocale($locale);
+        $dimensionContent->setStage(DimensionContentInterface::STAGE_DRAFT);
+        $resource->addDimensionContent($dimensionContent);
+        $this->em->persist($dimensionContent);
+
+        return $dimensionContent;
     }
 }

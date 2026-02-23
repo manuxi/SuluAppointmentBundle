@@ -202,7 +202,7 @@ class SubAppointmentController
 
         $appointment = $this->findAppointmentOrFail($appointmentId);
 
-        $resourceId = !empty($data['resource']) ? (int) $data['resource'] : null;
+        $resourceId = !empty($data['resource']) ? (string) $data['resource'] : null;
 
         if (!$resourceId) {
             $parentResourceId = null;
@@ -281,7 +281,7 @@ class SubAppointmentController
         $data = json_decode($request->getContent(), true);
 
         if (array_key_exists('resource', $data)) {
-            $resource = $this->em->getRepository(Resource::class)->find((int) $data['resource']);
+            $resource = $this->em->getRepository(Resource::class)->find((string) $data['resource']);
             if (!$resource) {
                 throw new NotFoundHttpException('Resource not found.');
             }
@@ -391,7 +391,8 @@ class SubAppointmentController
 
         $start = $this->hydrateDateTime($request->query->get('start'));
         $end = $this->hydrateDateTime($request->query->get('end'));
-        $resourceId = $request->query->getInt('resource', 0);
+        $resourceParam = $request->query->all()['resource'] ?? null;
+        $resourceId = is_array($resourceParam) ? (string) ($resourceParam['id'] ?? current($resourceParam) ?? '') : (string) $resourceParam;
         $excludeRaw = $request->query->get('exclude', '');
         $excludeId = ($excludeRaw !== '' && $excludeRaw !== null) ? (int) $excludeRaw : 0;
 
@@ -417,7 +418,10 @@ class SubAppointmentController
     {
         $resource = $sub->getResource();
         $resourceIcon = $resource->getIcon();
-        $resourceName = $resource->getTitle();
+
+        $resourceDim = $resource ? $resource->getDimensionContents()->first() : null;
+        $resourceName = $resourceDim ? $resourceDim->getTitle() : '';
+
         $resourceDisplay = $resourceIcon
             ? $resourceIcon . ' ' . $resourceName
             : $resourceName;
@@ -449,7 +453,8 @@ class SubAppointmentController
 
     private function getResourceThumbnails(Resource $resource): ?array
     {
-        $image = $resource->getImage();
+        $resourceDim = $resource->getDimensionContents()->first();
+        $image = $resourceDim ? $resourceDim->getImage() : null;
         if (!$image) {
             return null;
         }
@@ -470,7 +475,7 @@ class SubAppointmentController
         return $appointment;
     }
 
-    private function checkCollision(int $resourceId, \DateTimeInterface $start, \DateTimeInterface $end, ?int $excludeId = null): void
+    private function checkCollision(string $resourceId, \DateTimeInterface $start, \DateTimeInterface $end, ?int $excludeId = null): void
     {
         if ($this->subAppointmentRepository->hasGlobalCollision($resourceId, $start, $end, $excludeId)) {
             throw new BadRequestHttpException('Resource collision: another sub-appointment exists for this resource in the specified time range.');

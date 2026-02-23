@@ -2,53 +2,65 @@
 
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use JMS\Serializer\Annotation as Serializer;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
+use Sulu\Content\Domain\Model\ContentRichEntityInterface;
+use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Symfony\Component\Uid\Uuid;
 
-class Resource
+class Resource implements ContentRichEntityInterface
 {
     public const RESOURCE_KEY = 'appointment_resources';
     public const LIST_KEY = 'resources';
     public const FORM_KEY = 'resource_details';
+    public const SECURITY_CONTEXT = 'sulu.appointments.resources';
+    public const TEMPLATE_TYPE = 'resource';
 
-    private ?int $id = null;
-
-    private string $title = '';
+    private ?string $id = null;
 
     private string $type = 'doctor';
-
     private string $color = '#3788d8';
-
     private ?string $icon = null;
-
-    private ?MediaInterface $image = null;
-
-    private ?string $description = null;
-
     private bool $active = true;
-
     private bool $isDefault = false;
 
     private ?int $capacity = null;
-
     private ?string $building = null;
-
     private ?array $features = [];
 
-    public function getId(): ?int
+    /**
+     * @var Collection<int, DimensionContentInterface>
+     */
+    #[Serializer\Exclude]
+    private Collection $dimensionContents;
+
+    public function __construct()
+    {
+        $this->id = Uuid::v4()->toString();
+        $this->dimensionContents = new ArrayCollection();
+    }
+
+    public function getId(): ?string
     {
         return $this->id;
     }
 
-    public function getTitle(): string
+    // Locale-specific getters proxying the default representation (rarely used except for basic forms)
+    /**
+     * @return DimensionContentInterface[]
+     */
+    public function cloneDimensionContentsTo(ContentRichEntityInterface $resource): void
     {
-        return $this->title;
-    }
+        if (!$resource instanceof self) {
+            return;
+        }
 
-    public function setTitle(string $title): self
-    {
-        $this->title = $title;
-        return $this;
+        foreach ($this->dimensionContents as $dimensionContent) {
+            $clonedDimensionContent = clone $dimensionContent;
+            $resource->addDimensionContent($clonedDimensionContent);
+        }
     }
 
     public function getType(): string
@@ -81,38 +93,6 @@ class Resource
     public function setIcon(?string $icon): self
     {
         $this->icon = $icon;
-        return $this;
-    }
-
-    #[Serializer\Groups(['default', 'admin', 'resources', 'resource_details'])]
-    public function getImage(): ?MediaInterface
-    {
-        return $this->image;
-    }
-
-    public function setImage(?MediaInterface $image): self
-    {
-        $this->image = $image;
-        return $this;
-    }
-
-    public function getImageData(): ?array
-    {
-        if (!$this->image) {
-            return null;
-        }
-
-        return ['id' => $this->image->getId()];
-    }
-
-    public function getDescription(): ?string
-    {
-        return $this->description;
-    }
-
-    public function setDescription(?string $description): self
-    {
-        $this->description = $description;
         return $this;
     }
 
@@ -169,5 +149,28 @@ class Resource
     {
         $this->features = $features;
         return $this;
+    }
+
+    public function addDimensionContent(DimensionContentInterface $dimensionContent): void
+    {
+        $this->dimensionContents->add($dimensionContent);
+    }
+
+    public function removeDimensionContent(DimensionContentInterface $dimensionContent): void
+    {
+        $this->dimensionContents->removeElement($dimensionContent);
+    }
+
+    /**
+     * @return Collection<int, DimensionContentInterface>
+     */
+    public function getDimensionContents(): Collection
+    {
+        return $this->dimensionContents;
+    }
+
+    public function createDimensionContent(): DimensionContentInterface
+    {
+        return new ResourceDimensionContent($this);
     }
 }

@@ -15,6 +15,7 @@ use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Bundle\AdminBundle\Exception\NavigationItemNotFoundException;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Content\Infrastructure\Sulu\Admin\ContentViewBuilderFactoryInterface;
 
 class ResourceAdmin extends Admin
 {
@@ -28,7 +29,8 @@ class ResourceAdmin extends Admin
 
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
-        private SecurityCheckerInterface $securityChecker
+        private SecurityCheckerInterface $securityChecker,
+        private ContentViewBuilderFactoryInterface $contentViewBuilderFactory
     ) {
     }
 
@@ -113,6 +115,19 @@ class ResourceAdmin extends Admin
                     ->addToolbarActions($formToolbarActions)
                     ->setParent(static::EDIT_FORM_VIEW)
             );
+
+            // Content Views (Excerpts, SEO, etc.)
+            $viewBuilders = $this->contentViewBuilderFactory->createViews(
+                Resource::class,
+                static::EDIT_FORM_VIEW,
+                static::ADD_FORM_VIEW,
+                Appointment::SECURITY_CONTEXT,
+                $formToolbarActions
+            );
+
+            foreach ($viewBuilders as $viewBuilder) {
+                $viewCollection->add($viewBuilder);
+            }
         }
     }
 }

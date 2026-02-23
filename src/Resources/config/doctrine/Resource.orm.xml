@@ -7,11 +7,9 @@
     <entity name="Manuxi\SuluAppointmentBundle\Entity\Resource"
             table="app_appointment_resources">
 
-        <id name="id" type="integer" column="id">
-            <generator strategy="AUTO"/>
+        <id name="id" type="string" column="id" length="36">
+            <generator strategy="NONE"/>
         </id>
-
-        <field name="title" type="string" length="255" nullable="false" column="title"/>
         <field name="type" type="string" length="50" nullable="false" column="type">
             <options>
                 <option name="default">doctor</option>
@@ -24,11 +22,6 @@
         </field>
         <field name="icon" type="string" length="16" nullable="true" column="icon"/>
 
-        <many-to-one field="image" target-entity="Sulu\Bundle\MediaBundle\Entity\MediaInterface">
-            <join-column name="image_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>
-        </many-to-one>
-
-        <field name="description" type="text" nullable="true" column="description"/>
         <field name="active" type="boolean" nullable="false" column="active">
             <options>
                 <option name="default">1</option>
@@ -43,5 +36,14 @@
         <field name="capacity" type="integer" nullable="true" column="capacity"/>
         <field name="building" type="string" length="255" nullable="true" column="building"/>
         <field name="features" type="json" nullable="true" column="features"/>
+
+        <one-to-many field="dimensionContents"
+                     target-entity="Manuxi\SuluAppointmentBundle\Entity\ResourceDimensionContent"
+                     mapped-by="resource"
+                     orphan-removal="true">
+            <cascade>
+                <cascade-persist/>
+            </cascade>
+        </one-to-many>
     </entity>
 </doctrine-mapping>

@@ -487,7 +487,8 @@ class AppointmentController implements CollisionCheckInterface
         $resource = $content->getAppointmentResource();
 
         $resourceIcon = $resource ? $resource->getIcon() : null;
-        $resourceName = $resource ? $resource->getTitle() : null;
+        $resourceDim = $resource ? $resource->getDimensionContents()->first() : null;
+        $resourceName = $resourceDim ? $resourceDim->getTitle() : null;
         $resourceDisplay = null;
         if ($resourceName) {
             $resourceDisplay = $resourceIcon
@@ -728,7 +729,7 @@ class AppointmentController implements CollisionCheckInterface
             return false;
         }
 
-        $resourceId = (int) $data['resource'];
+        $resourceId = (string) $data['resource'];
         $start = $this->hydrateDateTime($data['start']);
 
         if (!$start) {
@@ -949,7 +950,10 @@ class AppointmentController implements CollisionCheckInterface
     {
         $start = $this->hydrateDateTime($request->query->get('start'));
         $end = $this->hydrateDateTime($request->query->get('end'));
-        $resourceId = $request->query->getInt('resource', 0);
+
+        $resourceParam = $request->query->all()['resource'] ?? null;
+        $resourceId = is_array($resourceParam) ? (string) ($resourceParam['id'] ?? current($resourceParam) ?? '') : (string) $resourceParam;
+
         $excludeUuid = $request->query->get('exclude');
 
         if (!$start || !$end || !$resourceId) {
@@ -1123,5 +1127,20 @@ class AppointmentController implements CollisionCheckInterface
                 }
             }
         }
+    }
+
+    #[Route('/admin/api/appointments/{id}/versions', name: 'sulu_appointment.get_appointment_versions', methods: ['GET'])]
+    public function getVersions(string $id, Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+
+        // Return empty data for versions to prevent Insights tab from loading infinitely
+        return new JsonResponse([
+            '_embedded' => ['appointments_versions' => []],
+            'total' => 0,
+            'page' => 1,
+            'pages' => 1,
+            'limit' => 10,
+        ]);
     }
 }

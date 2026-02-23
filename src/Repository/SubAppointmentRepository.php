@@ -31,7 +31,7 @@ class SubAppointmentRepository extends ServiceEntityRepository
     }
 
     public function hasCollision(
-        int $resourceId,
+        string $resourceId,
         \DateTimeInterface $start,
         \DateTimeInterface $end,
         ?int $excludeId = null,
@@ -63,7 +63,7 @@ class SubAppointmentRepository extends ServiceEntityRepository
     }
 
     public function hasGlobalCollision(
-        int $resourceId,
+        string $resourceId,
         \DateTimeInterface $start,
         \DateTimeInterface $end,
         ?int $excludeId = null

@@ -16,6 +16,7 @@ use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Component\Localization\Manager\LocalizationManagerInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Content\Infrastructure\Sulu\Admin\ContentViewBuilderFactoryInterface;
 
 class SuluAppointmentAdmin extends Admin
 {
@@ -36,6 +37,7 @@ class SuluAppointmentAdmin extends Admin
         private ViewBuilderFactoryInterface $viewBuilderFactory,
         private SecurityCheckerInterface $securityChecker,
         private LocalizationManagerInterface $localizationManager,
+        private ContentViewBuilderFactoryInterface $contentViewBuilderFactory
     ) {
     }
 
@@ -132,6 +134,19 @@ class SuluAppointmentAdmin extends Admin
                 ->addToolbarActions($formToolbarActions)
                 ->setParent(static::EDIT_FORM_VIEW)
         );
+
+        // Content Views (Excerpts, SEO, etc.)
+        $viewBuilders = $this->contentViewBuilderFactory->createViews(
+            Appointment::class,
+            static::EDIT_FORM_VIEW,
+            null,
+            Appointment::SECURITY_CONTEXT,
+            $formToolbarActions
+        );
+
+        foreach ($viewBuilders as $viewBuilder) {
+            $viewCollection->add($viewBuilder);
+        }
 
         // =========================================================
         // Tab 2: Sub-Appointments

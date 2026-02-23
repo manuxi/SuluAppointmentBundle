@@ -11,8 +11,16 @@
             <generator strategy="AUTO"/>
         </id>
 
+        <!-- DIMENSION CONTENT TRAIT FIELDS -->
         <field name="stage" type="string" length="16" nullable="false" column="stage"/>
         <field name="locale" type="string" length="5" nullable="true" column="locale"/>
+        <field name="version" type="integer" nullable="false" column="version">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
+        <field name="ghostLocale" type="string" length="5" nullable="true" column="ghost_locale"/>
+        <field name="availableLocales" type="json" nullable="true" column="available_locales"/>
 
         <many-to-one field="appointment" target-entity="Manuxi\SuluAppointmentBundle\Entity\Appointment" inversed-by="dimensionContents">
             <join-columns>
@@ -42,5 +50,10 @@
                 <join-column name="sulu_contact_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>
             </join-columns>
         </many-to-one>
+
+        <!-- UNIQUE CONSTRAINT FOR DIMENSIONS -->
+        <unique-constraints>
+            <unique-constraint name="unique_appointment_dimension" columns="appointment_uuid,stage,locale,version"/>
+        </unique-constraints>
     </entity>
 </doctrine-mapping>
