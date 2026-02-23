@@ -33,6 +33,7 @@
                         <property name="title" type="text_line" mandatory="true" colspan="12">
                             <meta>
                                 <title>sulu_admin.title</title>
+                                <info_text>sulu_appointment.title_info</info_text>
                             </meta>
                             <params>
                                 <param name="headline" value="true"/>
@@ -42,11 +43,29 @@
                         <property name="type" type="single_select" mandatory="true" colspan="4">
                             <meta>
                                 <title>sulu_appointment.resource_type.label</title>
+                                <info_text>sulu_appointment.resource_type.label_info</info_text>
                             </meta>
                         </property>
-                        <property name="active" type="checkbox" colspan="2">
+                        <property name="color" type="color" mandatory="true" colspan="4">
+                            <meta>
+                                <title>sulu_appointment.color</title>
+                                <info_text>sulu_appointment.color_info</info_text>
+                            </meta>
+                            <params>
+                                <param name="default_value" value="#3788d8"/>
+                            </params>
+                        </property>
+                        <property name="icon" type="text_line" colspan="4">
+                            <meta>
+                                <title>sulu_appointment.icon</title>
+                                <info_text>sulu_appointment.icon_info</info_text>
+                            </meta>
+                        </property>
+
+                        <property name="active" type="checkbox" colspan="6">
                             <meta>
                                 <title>sulu_appointment.active</title>
+                                <info_text>sulu_appointment.active_info</info_text>
                             </meta>
                             <params>
                                 <param name="type" value="toggler"/>
@@ -61,22 +80,6 @@
                             <params>
                                 <param name="type" value="toggler"/>
                             </params>
-                        </property>
-
-                        <property name="color" type="color" mandatory="true" colspan="4">
-                            <meta>
-                                <title>sulu_appointment.color</title>
-                            </meta>
-                            <params>
-                                <param name="default_value" value="#3788d8"/>
-                            </params>
-                        </property>
-
-                        <property name="icon" type="text_line" colspan="4">
-                            <meta>
-                                <title>sulu_appointment.icon</title>
-                                <info_text>sulu_appointment.icon_info</info_text>
-                            </meta>
                         </property>
 
                     </properties>
@@ -108,18 +111,21 @@
                 <property name="capacity" type="number" colspan="4" visibleCondition="type == 'room'">
                     <meta>
                         <title>sulu_appointment.capacity</title>
+                        <info_text>sulu_appointment.capacity_info</info_text>
                     </meta>
                 </property>
 
                 <property name="building" type="text_line" colspan="8" visibleCondition="type == 'room'">
                     <meta>
                         <title>sulu_appointment.building</title>
+                        <info_text>sulu_appointment.building_info</info_text>
                     </meta>
                 </property>
 
                 <property name="features" type="text_area" colspan="12" visibleCondition="type == 'room'">
                     <meta>
                         <title>sulu_appointment.features</title>
+                        <info_text>sulu_appointment.features_info</info_text>
                     </meta>
                 </property>
             </properties>
