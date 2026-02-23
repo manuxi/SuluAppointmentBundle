@@ -29,6 +29,12 @@ class Resource
 
     private bool $isDefault = false;
 
+    private ?int $capacity = null;
+
+    private ?string $building = null;
+
+    private ?array $features = [];
+
     public function getId(): ?int
     {
         return $this->id;
@@ -129,6 +135,39 @@ class Resource
     public function setIsDefault(bool $isDefault): self
     {
         $this->isDefault = $isDefault;
+        return $this;
+    }
+
+    public function getCapacity(): ?int
+    {
+        return $this->capacity;
+    }
+
+    public function setCapacity(?int $capacity): self
+    {
+        $this->capacity = $capacity;
+        return $this;
+    }
+
+    public function getBuilding(): ?string
+    {
+        return $this->building;
+    }
+
+    public function setBuilding(?string $building): self
+    {
+        $this->building = $building;
+        return $this;
+    }
+
+    public function getFeatures(): ?array
+    {
+        return $this->features;
+    }
+
+    public function setFeatures(?array $features): self
+    {
+        $this->features = $features;
         return $this;
     }
 }

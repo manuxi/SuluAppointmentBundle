@@ -80,6 +80,35 @@
             </properties>
         </section>
 
+        <section name="appointment_customer">
+            <meta>
+                <title lang="de">Kunde / Kontakt</title>
+                <title lang="en">Customer / Contact</title>
+            </meta>
+            <properties>
+                <property name="suluContact" type="single_contact_selection" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.contact</title>
+                    </meta>
+                </property>
+                <property name="customerName" type="text_line" colspan="12">
+                    <meta>
+                        <title>sulu_appointment.customer_name</title>
+                    </meta>
+                </property>
+                <property name="customerEmail" type="email" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.customer_email</title>
+                    </meta>
+                </property>
+                <property name="customerPhone" type="phone" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.customer_phone</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+
         <section name="appointment_content">
             <meta>
                 <title lang="de">Beschreibung &amp; Notizen</title>

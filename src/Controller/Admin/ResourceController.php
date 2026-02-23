@@ -156,6 +156,9 @@ class ResourceController
             'description' => $resource->getDescription(),
             'active' => $resource->isActive(),
             'isDefault' => $resource->isDefault(),
+            'capacity' => $resource->getCapacity(),
+            'building' => $resource->getBuilding(),
+            'features' => $resource->getFeatures(),
         ];
     }
 
@@ -196,6 +199,9 @@ class ResourceController
             'description' => $resource->getDescription(),
             'active' => $resource->isActive(),
             'isDefault' => $resource->isDefault(),
+            'capacity' => $resource->getCapacity(),
+            'building' => $resource->getBuilding(),
+            'features' => $resource->getFeatures(),
         ];
 
     }
@@ -229,6 +235,15 @@ class ResourceController
         }
         if (array_key_exists('isDefault', $data)) {
             $resource->setIsDefault((bool) $data['isDefault']);
+        }
+        if (array_key_exists('capacity', $data)) {
+            $resource->setCapacity($data['capacity'] !== '' ? (int) $data['capacity'] : null);
+        }
+        if (array_key_exists('building', $data)) {
+            $resource->setBuilding($data['building']);
+        }
+        if (array_key_exists('features', $data)) {
+            $resource->setFeatures(is_array($data['features']) ? $data['features'] : null);
         }
     }
 

@@ -495,6 +495,29 @@ class AppointmentController implements CollisionCheckInterface
                 : $resourceName;
         }
 
+        $contact = $content->getSuluContact();
+
+        $cName = $content->getCustomerName();
+        $cEmail = $content->getCustomerEmail();
+        $cPhone = $content->getCustomerPhone();
+
+        if ($contact) {
+            $firstName = method_exists($contact, 'getFirstName') ? $contact->getFirstName() : '';
+            $lastName = method_exists($contact, 'getLastName') ? $contact->getLastName() : '';
+            $fullName = trim($firstName . ' ' . $lastName);
+            $cName = $fullName ?: $cName;
+
+            $emailObj = $contact->getEmails()->first();
+            if ($emailObj) {
+                $cEmail = $emailObj->getEmail();
+            }
+
+            $phoneObj = $contact->getPhones()->first();
+            if ($phoneObj) {
+                $cPhone = $phoneObj->getPhone();
+            }
+        }
+
         return [
             'id' => $appointment->getId(),
             'title' => $content->getTitle(),
@@ -524,6 +547,10 @@ class AppointmentController implements CollisionCheckInterface
             'subCount' => $appointment->getSubAppointmentCount(),
             'subCompletedCount' => $appointment->getSubAppointmentCompletedCount(),
             'subProgress' => $appointment->getSubAppointmentProgress(),
+            'suluContact' => $contact ? $contact->getId() : null,
+            'customerName' => $cName,
+            'customerEmail' => $cEmail,
+            'customerPhone' => $cPhone,
         ];
     }
 
@@ -657,7 +684,7 @@ class AppointmentController implements CollisionCheckInterface
         return new JsonResponse($this->serializeContent($appointment, $content, true));
     }
 
-    #[Route('/appointments', methods: ['POST'])]
+    #[Route('/appointments', name: 'sulu_appointment.post_appointment', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
@@ -669,6 +696,8 @@ class AppointmentController implements CollisionCheckInterface
         if ($this->hasCollision($data)) {
             throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
         }
+
+        $this->syncContactDetails($data);
 
         $appointment = new Appointment();
         $this->em->persist($appointment);
@@ -762,8 +791,40 @@ class AppointmentController implements CollisionCheckInterface
             }
         }
 
-        if (isset($data['arrivedAt']))
+        if (array_key_exists('arrivedAt', $data)) {
             $content->setArrivedAt($this->hydrateDateTime($data['arrivedAt']));
+        }
+
+        if (array_key_exists('customerName', $data)) {
+            $content->setCustomerName($data['customerName']);
+        }
+        if (array_key_exists('customerEmail', $data)) {
+            $content->setCustomerEmail($data['customerEmail']);
+        }
+        if (array_key_exists('customerPhone', $data)) {
+            $content->setCustomerPhone($data['customerPhone']);
+        }
+
+        if (array_key_exists('suluContact', $data)) {
+            $contactData = $data['suluContact'];
+            $contactId = null;
+            if (is_numeric($contactData)) {
+                $contactId = (int) $contactData;
+            } elseif (is_array($contactData)) {
+                if (isset($contactData['ids']) && is_array($contactData['ids']) && count($contactData['ids']) > 0) {
+                    $contactId = (int) $contactData['ids'][0];
+                } elseif (count($contactData) > 0 && is_numeric($contactData[0])) {
+                    $contactId = (int) $contactData[0];
+                }
+            }
+
+            if ($contactId) {
+                $contact = $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\ContactInterface::class)->find($contactId);
+                $content->setSuluContact($contact);
+            } else {
+                $content->setSuluContact(null);
+            }
+        }
 
         if (array_key_exists('resource', $data)) {
             $resId = $data['resource'];
@@ -799,6 +860,8 @@ class AppointmentController implements CollisionCheckInterface
         if ($this->hasCollision($data, $id)) {
             throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
         }
+
+        $this->syncContactDetails($data);
 
         // Cascade time shift to sub-appointments
         if (isset($data['start'])) {
@@ -961,5 +1024,104 @@ class AppointmentController implements CollisionCheckInterface
         }
 
         return $title . ' (' . $datePart . ', ' . $timePart . ')';
+    }
+
+    private function syncContactDetails(array &$data): void
+    {
+        // Auto-create if no contact but name is given
+        if (empty($data['suluContact']) && !empty($data['customerName'])) {
+            $contact = new \Sulu\Bundle\ContactBundle\Entity\Contact();
+            $this->updateContactEntity($contact, $data);
+            $this->em->persist($contact);
+            $this->em->flush();
+            $data['suluContact'] = $contact->getId();
+            return;
+        }
+
+        // Update if contact is given
+        if (!empty($data['suluContact'])) {
+            $contactId = $this->extractContactId($data['suluContact']);
+            if ($contactId) {
+                $contact = $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\ContactInterface::class)->find($contactId);
+                if ($contact) {
+                    $this->updateContactEntity($contact, $data);
+                    $this->em->persist($contact);
+                    $this->em->flush();
+                }
+            }
+        }
+    }
+
+    private function extractContactId(mixed $contactData): ?int
+    {
+        if (is_numeric($contactData)) {
+            return (int) $contactData;
+        } elseif (is_array($contactData)) {
+            if (isset($contactData['id']) && is_numeric($contactData['id'])) {
+                return (int) $contactData['id'];
+            } elseif (isset($contactData['ids']) && is_array($contactData['ids']) && count($contactData['ids']) > 0) {
+                return (int) $contactData['ids'][0];
+            } elseif (count($contactData) > 0 && is_numeric($contactData[0])) {
+                return (int) $contactData[0];
+            }
+        }
+        return null;
+    }
+
+    private function updateContactEntity(\Sulu\Bundle\ContactBundle\Entity\Contact $contact, array $data): void
+    {
+        if (!empty($data['customerName'])) {
+            $name = $data['customerName'];
+            $parts = explode(' ', trim($name), 2);
+            if (count($parts) > 1) {
+                $contact->setFirstName($parts[0]);
+                $contact->setLastName($parts[1]);
+            } else {
+                $contact->setFirstName('');
+                $contact->setLastName($name);
+            }
+        }
+
+        $contact->setFormOfAddress(0);
+
+        if (array_key_exists('customerEmail', $data) && $data['customerEmail'] !== null) {
+            $emailStr = $data['customerEmail'];
+            $emailObj = $contact->getEmails()->first();
+            if ($emailStr) {
+                if (!$emailObj) {
+                    $emailType = $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\EmailType::class)->findOneBy(['id' => 1])
+                        ?? $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\EmailType::class)->findOneBy([]);
+                    if ($emailType) {
+                        $emailObj = new \Sulu\Bundle\ContactBundle\Entity\Email();
+                        $emailObj->setEmailType($emailType);
+                        $contact->addEmail($emailObj);
+                        $this->em->persist($emailObj);
+                    }
+                }
+                if ($emailObj) {
+                    $emailObj->setEmail($emailStr);
+                }
+            }
+        }
+
+        if (array_key_exists('customerPhone', $data) && $data['customerPhone'] !== null) {
+            $phoneStr = $data['customerPhone'];
+            $phoneObj = $contact->getPhones()->first();
+            if ($phoneStr) {
+                if (!$phoneObj) {
+                    $phoneType = $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\PhoneType::class)->findOneBy(['id' => 1])
+                        ?? $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\PhoneType::class)->findOneBy([]);
+                    if ($phoneType) {
+                        $phoneObj = new \Sulu\Bundle\ContactBundle\Entity\Phone();
+                        $phoneObj->setPhoneType($phoneType);
+                        $contact->addPhone($phoneObj);
+                        $this->em->persist($phoneObj);
+                    }
+                }
+                if ($phoneObj) {
+                    $phoneObj->setPhone($phoneStr);
+                }
+            }
+        }
     }
 }

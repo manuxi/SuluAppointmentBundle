@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
+use Sulu\Bundle\ContactBundle\Entity\ContactInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\DimensionContentTrait;
 
@@ -30,6 +31,14 @@ class AppointmentDimensionContent implements DimensionContentInterface
     protected ?string $status = 'scheduled';
 
     protected ?Resource $resource = null;
+
+    protected ?string $customerName = null;
+
+    protected ?string $customerEmail = null;
+
+    protected ?string $customerPhone = null;
+
+    protected ?ContactInterface $suluContact = null;
 
     public function __construct(Appointment $appointment)
     {
@@ -137,6 +146,50 @@ class AppointmentDimensionContent implements DimensionContentInterface
     public function getResourceId(): ?int
     {
         return $this->resource ? $this->resource->getId() : null;
+    }
+
+    public function getCustomerName(): ?string
+    {
+        return $this->customerName;
+    }
+
+    public function setCustomerName(?string $customerName): self
+    {
+        $this->customerName = $customerName;
+        return $this;
+    }
+
+    public function getCustomerEmail(): ?string
+    {
+        return $this->customerEmail;
+    }
+
+    public function setCustomerEmail(?string $customerEmail): self
+    {
+        $this->customerEmail = $customerEmail;
+        return $this;
+    }
+
+    public function getCustomerPhone(): ?string
+    {
+        return $this->customerPhone;
+    }
+
+    public function setCustomerPhone(?string $customerPhone): self
+    {
+        $this->customerPhone = $customerPhone;
+        return $this;
+    }
+
+    public function getSuluContact(): ?ContactInterface
+    {
+        return $this->suluContact;
+    }
+
+    public function setSuluContact(?ContactInterface $suluContact): self
+    {
+        $this->suluContact = $suluContact;
+        return $this;
     }
 
     public static function getTemplateType(): string

@@ -39,5 +39,9 @@
                 <option name="default">0</option>
             </options>
         </field>
+
+        <field name="capacity" type="integer" nullable="true" column="capacity"/>
+        <field name="building" type="string" length="255" nullable="true" column="building"/>
+        <field name="features" type="json" nullable="true" column="features"/>
     </entity>
 </doctrine-mapping>

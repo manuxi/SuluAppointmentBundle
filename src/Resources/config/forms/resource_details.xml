@@ -44,6 +44,24 @@
                                 <title>sulu_appointment.resource_type.label</title>
                             </meta>
                         </property>
+                        <property name="active" type="checkbox" colspan="2">
+                            <meta>
+                                <title>sulu_appointment.active</title>
+                            </meta>
+                            <params>
+                                <param name="type" value="toggler"/>
+                                <param name="default_value" value="true"/>
+                            </params>
+                        </property>
+                        <property name="isDefault" type="checkbox" colspan="6">
+                            <meta>
+                                <title>sulu_appointment.is_default</title>
+                                <info_text>sulu_appointment.is_default_info</info_text>
+                            </meta>
+                            <params>
+                                <param name="type" value="toggler"/>
+                            </params>
+                        </property>
 
                         <property name="color" type="color" mandatory="true" colspan="4">
                             <meta>
@@ -61,25 +79,6 @@
                             </meta>
                         </property>
 
-                        <property name="active" type="checkbox" colspan="4">
-                            <meta>
-                                <title>sulu_appointment.active</title>
-                            </meta>
-                            <params>
-                                <param name="type" value="toggler"/>
-                                <param name="default_value" value="true"/>
-                            </params>
-                        </property>
-
-                        <property name="isDefault" type="checkbox" colspan="4">
-                            <meta>
-                                <title>sulu_appointment.is_default</title>
-                                <info_text>sulu_appointment.is_default_info</info_text>
-                            </meta>
-                            <params>
-                                <param name="type" value="toggler"/>
-                            </params>
-                        </property>
                     </properties>
                 </section>
             </properties>
@@ -99,5 +98,32 @@
                 </property>
             </properties>
         </section>
+
+        <section name="resource_info" visibleCondition="type == 'room'">
+            <meta>
+                <title lang="de">Raum-Info</title>
+                <title lang="en">Room-Info</title>
+            </meta>
+            <properties>
+                <property name="capacity" type="number" colspan="4" visibleCondition="type == 'room'">
+                    <meta>
+                        <title>sulu_appointment.capacity</title>
+                    </meta>
+                </property>
+
+                <property name="building" type="text_line" colspan="8" visibleCondition="type == 'room'">
+                    <meta>
+                        <title>sulu_appointment.building</title>
+                    </meta>
+                </property>
+
+                <property name="features" type="text_area" colspan="12" visibleCondition="type == 'room'">
+                    <meta>
+                        <title>sulu_appointment.features</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+
     </properties>
 </form>
