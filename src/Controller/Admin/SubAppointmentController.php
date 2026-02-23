@@ -460,7 +460,8 @@ class SubAppointmentController
         }
 
         try {
-            return $this->mediaManager->getById($image->getId(), 'en')->getThumbnails();
+            $thumbnails = $this->mediaManager->getById($image->getId(), 'en')->getThumbnails();
+            return empty($thumbnails) ? null : $thumbnails;
         } catch (\Exception) {
             return null;
         }

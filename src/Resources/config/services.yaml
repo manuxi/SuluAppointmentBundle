@@ -72,6 +72,7 @@ services:
             - '@sulu_activity.domain_event_collector'
             - '@sulu_trash.trash_manager'
             - '@Manuxi\SuluAppointmentBundle\Service\AvailableTimeService'
+            - '@sulu_media.media_manager'
         public: true
         tags:
             - { name: controller.service_arguments }

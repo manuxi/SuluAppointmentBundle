@@ -85,5 +85,11 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
         </property>
 
+        <property name="thumbnails" visibility="always" translation="sulu_appointment.image">
+            <field-name>thumbnails</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <transformer type="thumbnails"/>
+        </property>
+
     </properties>
 </list>

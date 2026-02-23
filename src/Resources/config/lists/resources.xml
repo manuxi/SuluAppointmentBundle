@@ -31,20 +31,13 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
         </property>
 
-        <property name="image" visibility="no" translation="sulu_appointment.image">
-            <field-name>id</field-name>
-            <entity-name>Sulu\Bundle\MediaBundle\Entity\Media</entity-name>
-            <joins ref="image"/>
+        <property name="thumbnails" visibility="always" translation="sulu_appointment.image">
+            <field-name>thumbnails</field-name>
+            <entity-name>Manuxi\SuluAppointmentBundle\Entity\Resource</entity-name>
             <transformer type="thumbnails"/>
         </property>
 
         <property name="display" visibility="always" searchability="yes" translation="sulu_admin.name">
-            <field-name>title</field-name>
-            <entity-name>dimensionContent</entity-name>
-            <joins ref="dimensionContent"/>
-        </property>
-
-        <property name="title" visibility="never" searchability="no" translation="sulu_admin.title">
             <field-name>title</field-name>
             <entity-name>dimensionContent</entity-name>
             <joins ref="dimensionContent"/>

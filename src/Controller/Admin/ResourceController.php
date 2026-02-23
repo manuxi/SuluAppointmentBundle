@@ -184,6 +184,7 @@ class ResourceController
             $mediaId = $image->getId();
             try {
                 $apiMedia = $this->mediaManager->getById($mediaId, $locale ?? 'en');
+                $apiThumbnails = $apiMedia->getThumbnails();
                 $imageData = [
                     'id' => $apiMedia->getId(),
                     'url' => $apiMedia->getUrl(),
@@ -191,7 +192,7 @@ class ResourceController
                     'name' => $apiMedia->getName(),
                     'mimeType' => $apiMedia->getMimeType(),
                     'size' => $apiMedia->getSize(),
-                    'thumbnails' => $apiMedia->getThumbnails(),
+                    'thumbnails' => empty($apiThumbnails) ? null : $apiThumbnails,
                 ];
             } catch (\Exception $e) {
                 $imageData = ['id' => $mediaId];

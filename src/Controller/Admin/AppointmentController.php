@@ -37,7 +37,8 @@ class AppointmentController implements CollisionCheckInterface
         private AppointmentStatusSelect $statusSelect,
         private DomainEventCollectorInterface $domainEventCollector,
         private TrashManagerInterface $trashManager,
-        private \Manuxi\SuluAppointmentBundle\Service\AvailableTimeService $availableTimeService
+        private \Manuxi\SuluAppointmentBundle\Service\AvailableTimeService $availableTimeService,
+        private \Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface $mediaManager
     ) {
     }
 
@@ -543,6 +544,7 @@ class AppointmentController implements CollisionCheckInterface
             'resourceIcon' => $resourceIcon,
             'resourceDisplay' => $resourceDisplay,
             'resourceColor' => $resource ? $resource->getColor() : null,
+            'thumbnails' => $this->getResourceThumbnails($resource),
             'publishedState' => $isPublished,
             'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
             'subCount' => $appointment->getSubAppointmentCount(),
@@ -553,6 +555,30 @@ class AppointmentController implements CollisionCheckInterface
             'customerEmail' => $cEmail,
             'customerPhone' => $cPhone,
         ];
+    }
+
+    private function getResourceThumbnails(?Resource $resource): ?array
+    {
+        if (!$resource) {
+            return null;
+        }
+
+        $resourceDim = $resource->getDimensionContents()->first();
+        if (!$resourceDim || !method_exists($resourceDim, 'getImage')) {
+            return null;
+        }
+
+        $image = $resourceDim->getImage();
+        if (!$image) {
+            return null;
+        }
+
+        try {
+            $thumbnails = $this->mediaManager->getById($image->getId(), 'en')->getThumbnails();
+            return empty($thumbnails) ? null : $thumbnails;
+        } catch (\Exception) {
+            return null;
+        }
     }
 
     private function computeWaitingTime(AppointmentDimensionContent $content): ?string

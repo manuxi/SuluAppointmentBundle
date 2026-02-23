@@ -43,7 +43,7 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
         </property>
 
-        <property name="thumbnails" visibility="no" translation="sulu_appointment.image">
+        <property name="thumbnails" visibility="always" translation="sulu_appointment.image">
             <field-name>thumbnails</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\SubAppointment</entity-name>
             <transformer type="thumbnails"/>
