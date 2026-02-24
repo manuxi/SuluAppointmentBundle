@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Manuxi\SuluAppointmentBundle\Repository;
 
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;

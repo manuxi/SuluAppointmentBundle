@@ -96,7 +96,7 @@ class CleanupAppointmentsCommand extends Command
             }
 
             $newStatus = self::STATUS_MAP[$currentStatus];
-            $appointment = $content->getAppointment();
+            $appointment = $content->getResource();
 
             $io->text(\sprintf(
                 '  [%s] "%s" (%s): %s → %s',

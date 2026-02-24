@@ -1,9 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
-use Doctrine\DBAL\Types\Types;
-use Doctrine\ORM\Mapping as ORM;
 use Sulu\Component\Persistence\Model\AuditableInterface;
 use Sulu\Component\Persistence\Model\AuditableTrait;
 

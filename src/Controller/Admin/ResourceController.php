@@ -1,9 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Manuxi\SuluAppointmentBundle\Domain\Event\ResourceCreatedEvent;
+use Manuxi\SuluAppointmentBundle\Domain\Event\ResourceModifiedEvent;
+use Manuxi\SuluAppointmentBundle\Domain\Event\ResourceRemovedEvent;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
@@ -19,7 +25,8 @@ class ResourceController
     public function __construct(
         private EntityManagerInterface $em,
         private SecurityCheckerInterface $securityChecker,
-        private MediaManagerInterface $mediaManager
+        private MediaManagerInterface $mediaManager,
+        private DomainEventCollectorInterface $domainEventCollector
     ) {
     }
 
@@ -73,6 +80,7 @@ class ResourceController
             $this->clearOtherDefaults(null);
         }
 
+        $this->domainEventCollector->collect(new ResourceCreatedEvent($resource));
         $this->em->flush();
 
         return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')), 201);
@@ -99,6 +107,7 @@ class ResourceController
             $this->clearOtherDefaults($resource->getId());
         }
 
+        $this->domainEventCollector->collect(new ResourceModifiedEvent($resource));
         $this->em->flush();
 
         return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')));
@@ -115,13 +124,20 @@ class ResourceController
             throw new NotFoundHttpException('Resource not found');
         }
 
+        $this->domainEventCollector->collect(new ResourceRemovedEvent($resource));
         $this->em->remove($resource);
         $this->em->flush();
 
         return new JsonResponse(null, 204);
     }
 
-    #[Route('/admin/api/appointment-resources/{id}/versions', name: 'sulu_appointment.get_resource_versions', methods: ['GET'])]
+    #[Route(
+        path: '/admin/api/appointment-resources/{id}/versions.{_format}',
+        name: 'sulu_appointment.get_resource_versions',
+        options: ['expose' => true],
+        defaults: ['_format' => 'json'],
+        methods: ['GET']
+    )]
     public function getVersions(string $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');

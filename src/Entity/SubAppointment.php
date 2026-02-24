@@ -79,7 +79,7 @@ class SubAppointment
         return $this;
     }
 
-    public function getResourceId(): int
+    public function getResourceId(): ?string
     {
         return $this->resource->getId();
     }

@@ -2,12 +2,13 @@ services:
 
     # Admin Class
     sulu_appointment.admin:
-        class: Manuxi\SuluAppointmentBundle\Admin\SuluAppointmentAdmin
+        class: Manuxi\SuluAppointmentBundle\Admin\AppointmentAdmin
         arguments:
             - '@sulu_admin.view_builder_factory'
             - '@sulu_security.security_checker'
             - '@sulu.core.localization_manager'
             - '@sulu_content.content_view_builder_factory'
+            - '@Sulu\Bundle\ActivityBundle\Infrastructure\Sulu\Admin\View\ActivityViewBuilderFactoryInterface'
         tags:
             - { name: sulu.admin }
             - { name: sulu.context, context: admin }
@@ -29,6 +30,7 @@ services:
             - '@request_stack'
             - '@doctrine.orm.entity_manager'
             - '@Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository'
+            - '@Manuxi\SuluAppointmentBundle\Service\AvailableTimeService'
         public: true
 
     Manuxi\SuluAppointmentBundle\Service\AvailableTimeService:
@@ -83,6 +85,7 @@ services:
             - '@doctrine.orm.entity_manager'
             - '@sulu_security.security_checker'
             - '@sulu_media.media_manager'
+            - '@sulu_activity.domain_event_collector'
         public: true
         tags:
             - { name: controller.service_arguments }
@@ -94,6 +97,7 @@ services:
             - '@sulu_admin.view_builder_factory'
             - '@sulu_security.security_checker'
             - '@sulu_content.content_view_builder_factory'
+            - '@Sulu\Bundle\ActivityBundle\Infrastructure\Sulu\Admin\View\ActivityViewBuilderFactoryInterface'
         tags:
             - { name: sulu.admin }
             - { name: sulu.context, context: admin }

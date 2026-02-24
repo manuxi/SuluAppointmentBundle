@@ -2,6 +2,8 @@
 
 A Sulu CMS bundle for appointment management with an integrated **calendar view** (FullCalendar) instead of the traditional list view.
 
+**English** | [🇩🇪 Deutsch](README.de.md)
+
 ![Overview](docs/img/overview.png)
 
 ## Features
@@ -24,6 +26,8 @@ A Sulu CMS bundle for appointment management with an integrated **calendar view*
 ---
 
 ## Installation
+
+**Requirement:** Sulu CMS 3.0+
 
 ### 1. Add Bundle as Local Path
 
@@ -137,7 +141,8 @@ The bundle creates the following tables:
 |-------|-------------|
 | `app_appointments` | Main entity (UUID) |
 | `app_appointment_dimension_contents` | Multilingual content (title, start/end, status) |
-| `app_appointment_resources` | Resources (doctor, room, device with color + metadata) |
+| `app_appointment_resources` | Resources (doctor, room, device with color + locale-independent fields) |
+| `app_appointment_resource_dimension_contents` | Multilingual resource content (title, description, image) |
 | `app_appointment_settings` | Calendar and display settings |
 | `app_appointment_status_log` | Status change audit trail |
 | `app_sub_appointments` | Sub-appointments with resource assignment and status |
@@ -170,19 +175,19 @@ Each status change is automatically logged with timestamp and user for full trac
 
 Access via **Admin → Appointments → Settings**
 
-See [Settings Documentation](docs/settings.en.md) for detailed configuration options.
+See [Settings Documentation](docs/Settings.en.md) for detailed configuration options.
 
 ### Resources
 
-Resources represent entities that appointments are assigned to (doctors, rooms, devices). Each resource has a type, color, and optional JSON metadata for type-specific information.
+Resources represent entities that appointments are assigned to (doctors, rooms, devices). Each resource uses Sulu DimensionContent for multilingual title, description, and image, plus locale-independent fields like type, color, and capacity.
 
-See [Resources Documentation](docs/resources.en.md) for details.
+See [Resources Documentation](docs/Resources.en.md) for details.
 
 ### Sub-Appointments
 
 Appointments can be broken down into individual time slots (sub-appointments), each assigned to a specific resource with its own status and time range. A side drawer provides a visual management interface with drag-and-drop reordering and progress tracking.
 
-See [Sub-Appointments Documentation](docs/sub-appointments.en.md) for details.
+See [Sub-Appointments Documentation](docs/Sub-Appointments.en.md) for details.
 
 ---
 
@@ -211,8 +216,7 @@ Appointments must be in LIVE stage. The calendar only shows published appointmen
 
 ## Documentation
 
-- [Calendar Feature](docs/calendar.en.md)
-- [Settings](docs/settings.en.md)
-- [Resources](docs/resources.en.md)
-- [Sub-Appointments](docs/sub-appointments.en.md)
-- [Appointment Search](docs/appointment-search.en.md)
+- [Settings](docs/Settings.en.md)
+- [Resources](docs/Resources.en.md)
+- [Sub-Appointments](docs/Sub-Appointments.en.md)
+- [Appointment Search](docs/Appointment-Search.en.md)

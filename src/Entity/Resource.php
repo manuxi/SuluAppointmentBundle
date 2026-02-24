@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use JMS\Serializer\Annotation as Serializer;
-use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Symfony\Component\Uid\Uuid;
@@ -47,10 +48,6 @@ class Resource implements ContentRichEntityInterface
         return $this->id;
     }
 
-    // Locale-specific getters proxying the default representation (rarely used except for basic forms)
-    /**
-     * @return DimensionContentInterface[]
-     */
     public function cloneDimensionContentsTo(ContentRichEntityInterface $resource): void
     {
         if (!$resource instanceof self) {

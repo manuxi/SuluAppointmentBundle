@@ -5,7 +5,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "sulu/sulu": "^2.5 || ^3.0",
+        "sulu/sulu": "^3.0",
         "manuxi/sulu-admin-extras-bundle": "^1.4.3"
     },
     "require-dev": {
@@ -24,7 +24,7 @@
     "extra": {
         "sulu-context": {
             "admin": [
-                "Manuxi\\SuluAppointmentBundle\\Admin\\SuluAppointmentAdmin"
+                "Manuxi\\SuluAppointmentBundle\\Admin\\AppointmentAdmin"
             ]
         }
     },

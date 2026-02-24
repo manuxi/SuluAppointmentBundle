@@ -6,6 +6,7 @@ namespace Manuxi\SuluAppointmentBundle\Admin;
 
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Sulu\Bundle\ActivityBundle\Infrastructure\Sulu\Admin\View\ActivityViewBuilderFactoryInterface;
 use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
@@ -30,7 +31,8 @@ class ResourceAdmin extends Admin
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
         private SecurityCheckerInterface $securityChecker,
-        private ContentViewBuilderFactoryInterface $contentViewBuilderFactory
+        private ContentViewBuilderFactoryInterface $contentViewBuilderFactory,
+        private ActivityViewBuilderFactoryInterface $activityViewBuilderFactory
     ) {
     }
 
@@ -40,7 +42,7 @@ class ResourceAdmin extends Admin
     public function configureNavigationItems(NavigationItemCollection $navigationItemCollection): void
     {
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
-            $module = $navigationItemCollection->get(SuluAppointmentAdmin::NAV_ITEM);
+            $module = $navigationItemCollection->get(AppointmentAdmin::NAV_ITEM);
             $resources = new NavigationItem(static::NAV_ITEM);
             $resources->setPosition(20);
             $resources->setView(static::LIST_VIEW);
@@ -126,7 +128,37 @@ class ResourceAdmin extends Admin
             );
 
             foreach ($viewBuilders as $viewBuilder) {
+                if (
+                    \in_array($viewBuilder->getName(), [
+                        static::EDIT_FORM_VIEW . '.settings',
+                        static::EDIT_FORM_VIEW . '.seo'
+                    ])
+                ) {
+                    continue;
+                }
                 $viewCollection->add($viewBuilder);
+            }
+
+            if ($this->activityViewBuilderFactory->hasActivityListPermission()) {
+                $viewCollection->add(
+                    $this->viewBuilderFactory
+                        ->createResourceTabViewBuilder(static::EDIT_FORM_VIEW . '.insights', '/insights')
+                        ->setResourceKey(Resource::RESOURCE_KEY)
+                        ->setTabOrder(6144)
+                        ->setTabTitle('sulu_admin.insights')
+                        ->setTitleProperty('')
+                        ->setParent(static::EDIT_FORM_VIEW)
+                );
+
+                $viewCollection->add(
+                    $this->activityViewBuilderFactory
+                        ->createActivityListViewBuilder(
+                            static::EDIT_FORM_VIEW . '.insights.activity',
+                            '/activities',
+                            Resource::RESOURCE_KEY
+                        )
+                        ->setParent(static::EDIT_FORM_VIEW . '.insights')
+                );
             }
         }
     }

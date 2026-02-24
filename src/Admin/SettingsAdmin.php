@@ -35,8 +35,8 @@ class SettingsAdmin extends Admin
     {
         if ($this->securityChecker->hasPermission(AppointmentSettings::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
             // Add to existing Appointment Navigation Item
-            if ($navigationItemCollection->has(SuluAppointmentAdmin::NAV_ITEM)) {
-                $rootNavigationItem = $navigationItemCollection->get(SuluAppointmentAdmin::NAV_ITEM);
+            if ($navigationItemCollection->has(AppointmentAdmin::NAV_ITEM)) {
+                $rootNavigationItem = $navigationItemCollection->get(AppointmentAdmin::NAV_ITEM);
 
                 $settingsItem = new NavigationItem('sulu_admin.settings');
                 $settingsItem->setPosition(40);

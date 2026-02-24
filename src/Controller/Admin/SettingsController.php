@@ -10,7 +10,7 @@ use Manuxi\SuluAppointmentBundle\Entity\AppointmentSettings;
 use Sulu\Component\Rest\AbstractRestController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
@@ -130,6 +130,7 @@ class SettingsController extends AbstractRestController
             'statusArrivedColor' => $entity->getStatusArrivedColor(),
             'statusCancelledColor' => $entity->getStatusCancelledColor(),
             'statusCompletedColor' => $entity->getStatusCompletedColor(),
+            'statusDidNotShowColor' => $entity->getStatusDidNotShowColor(),
 
             'subStatusScheduledColor' => $entity->getSubStatusScheduledColor(),
             'subStatusWaitingColor' => $entity->getSubStatusWaitingColor(),
@@ -180,6 +181,7 @@ class SettingsController extends AbstractRestController
         $entity->setStatusArrivedColor(isset($data['statusArrivedColor']) ? (string) $data['statusArrivedColor'] : null);
         $entity->setStatusCancelledColor(isset($data['statusCancelledColor']) ? (string) $data['statusCancelledColor'] : null);
         $entity->setStatusCompletedColor(isset($data['statusCompletedColor']) ? (string) $data['statusCompletedColor'] : null);
+        $entity->setStatusDidNotShowColor(isset($data['statusDidNotShowColor']) ? (string) $data['statusDidNotShowColor'] : null);
 
         $entity->setSubStatusScheduledColor(isset($data['subStatusScheduledColor']) ? (string) $data['subStatusScheduledColor'] : null);
         $entity->setSubStatusWaitingColor(isset($data['subStatusWaitingColor']) ? (string) $data['subStatusWaitingColor'] : null);

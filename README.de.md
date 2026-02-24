@@ -2,6 +2,8 @@
 
 Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** (FullCalendar) statt der üblichen Listen-Ansicht.
 
+[🇬🇧 Read English](README.md) | **Deutsch**
+
 ![Overview](docs/img/overview.png)
 
 ## Features
@@ -17,13 +19,15 @@ Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** 
 - 🏥 **Flexible Ressourcen**: Arzt, Raum, Gerät mit JSON-Metadaten
 - 💡 **Ansicht-Persistenz**: Kalender merkt sich letzte Ansicht und Datum (localStorage)
 - 🖱️ **Detaillierte Tooltips**: Ausführliche Termininfos bei Hover
-- 🗂️ **Unter-Termine**: Termine in mehrere Zeitfenster mit eigenen Ressourcen, Status und Drag-and-Drop-Sortierung uber einen seitlichen Drawer aufteilen
+- 🗂️ **Unter-Termine**: Termine in mehrere Zeitfenster mit eigenen Ressourcen, Status und Drag-and-Drop-Sortierung über einen seitlichen Drawer aufteilen
 - ⏱️ **Termin-Suche (Availability Wizard)**: Intelligente Zeitvorschläge unter Berücksichtigung von Geschäftszeiten, sofortige Erkennung des nächsten freien Zeitfensters und Vermeidung von Kollisionen
 - ✨ **Bulk-Aktionen**: Mehrere Termine in der Listenansicht gleichzeitig aktualisieren (z.B. als "Eingetroffen" markieren)
 
 ---
 
 ## Installation
+
+**Requirement:** Sulu CMS 3.0+
 
 ### 1. Bundle als lokalen Pfad einbinden
 
@@ -137,7 +141,8 @@ Das Bundle erstellt folgende Tabellen:
 |---------|--------------|
 | `app_appointments` | Haupt-Entity (UUID) |
 | `app_appointment_dimension_contents` | Mehrsprachige Inhalte (Titel, Start/Ende, Status) |
-| `app_appointment_resources` | Ressourcen (Arzt, Raum, Gerät mit Farbe + Metadaten) |
+| `app_appointment_resources` | Ressourcen (Arzt, Raum, Gerät mit Farbe + sprachunabhängige Felder) |
+| `app_appointment_resource_dimension_contents` | Mehrsprachige Ressourcen-Inhalte (Titel, Beschreibung, Bild) |
 | `app_appointment_settings` | Kalender- und Anzeige-Einstellungen |
 | `app_appointment_status_log` | Statusänderungs-Audit-Trail |
 | `app_sub_appointments` | Unter-Termine mit Ressourcenzuweisung und Status |
@@ -170,19 +175,19 @@ Jede Statusänderung wird automatisch mit Zeitstempel und Benutzer protokolliert
 
 Zugang über **Admin → Termine → Einstellungen**
 
-Siehe [Einstellungen-Dokumentation](docs/settings.de.md) für Details.
+Siehe [Einstellungen-Dokumentation](docs/Settings.de.md) für Details.
 
 ### Ressourcen
 
-Ressourcen repräsentieren die Einheiten, denen Termine zugeordnet werden (Ärzte, Räume, Geräte). Jede Ressource hat einen Typ, eine Farbe und optionale JSON-Metadaten für typspezifische Informationen.
+Ressourcen repräsentieren die Einheiten, denen Termine zugeordnet werden (Ärzte, Räume, Geräte). Jede Ressource nutzt Sulu DimensionContent für mehrsprachigen Titel, Beschreibung und Bild, sowie sprachunabhängige Felder wie Typ, Farbe und Kapazität.
 
-Siehe [Ressourcen-Dokumentation](docs/resources.de.md) für Details.
+Siehe [Ressourcen-Dokumentation](docs/Resources.de.md) für Details.
 
 ### Unter-Termine
 
 Termine können in einzelne Zeitfenster (Unter-Termine) aufgeteilt werden, die jeweils einer bestimmten Ressource mit eigenem Status und Zeitbereich zugewiesen werden. Ein seitlicher Drawer bietet eine visuelle Verwaltungsoberfläche mit Drag-and-Drop-Sortierung und Fortschrittsverfolgung.
 
-Siehe [Unter-Termine-Dokumentation](docs/sub-appointments.de.md) für Details.
+Siehe [Unter-Termine-Dokumentation](docs/Sub-Appointments.de.md) für Details.
 
 ---
 
@@ -211,8 +216,7 @@ Termine müssen im LIVE-Stage sein. Der Kalender zeigt nur veröffentlichte Term
 
 ## Dokumentation
 
-- [Kalender-Feature](docs/calendar.de.md)
-- [Einstellungen](docs/settings.de.md)
-- [Ressourcen](docs/resources.de.md)
-- [Unter-Termine](docs/sub-appointments.de.md)
-- [Termin-Suche](docs/appointment-search.de.md)
+- [Einstellungen](docs/Settings.de.md)
+- [Ressourcen](docs/Resources.de.md)
+- [Unter-Termine](docs/Sub-Appointments.de.md)
+- [Termin-Suche](docs/Appointment-Search.de.md)

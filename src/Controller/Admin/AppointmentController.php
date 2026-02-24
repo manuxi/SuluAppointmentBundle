@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 
 use DateTime;
@@ -1042,46 +1044,6 @@ class AppointmentController implements CollisionCheckInterface
         return new JsonResponse(['valid' => false, 'reason' => 'outside_business_hours', 'strict' => $strict]);
     }
 
-    private function isNonWorkingDay(DateTime $date, ?AppointmentSettings $settings): bool
-    {
-        if (!$settings) {
-            return false;
-        }
-
-        $dateStr = $date->format('Y-m-d');
-
-        $publicHolidays = $settings->getPublicHolidays();
-        if ($publicHolidays && !empty($publicHolidays['holidays'])) {
-            foreach ($publicHolidays['holidays'] as $holiday) {
-                if (($holiday['enabled'] ?? false) && ($holiday['date'] ?? '') === $dateStr) {
-                    return true;
-                }
-            }
-        }
-
-        $holidayDates = $settings->getHolidayDates();
-        if ($holidayDates) {
-            foreach ($holidayDates as $period) {
-                $start = $period['start'] ?? '';
-                $end = $period['end'] ?? '';
-
-                if ($period['recurring'] ?? false) {
-                    $startMd = substr($start, 5);
-                    $endMd = substr($end, 5);
-                    $dateMd = $date->format('m-d');
-
-                    if ($dateMd >= $startMd && $dateMd <= $endMd) {
-                        return true;
-                    }
-                } elseif ($dateStr >= $start && $dateStr <= $end) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     private function buildTitleWithDate(AppointmentDimensionContent $content): string
     {
         $title = $content->getTitle() ?? '';
@@ -1201,7 +1163,13 @@ class AppointmentController implements CollisionCheckInterface
         }
     }
 
-    #[Route('/admin/api/appointments/{id}/versions', name: 'sulu_appointment.get_appointment_versions', methods: ['GET'])]
+    #[Route(
+        path: '/appointments/{id}/versions.{_format}',
+        name: 'sulu_appointment.get_appointment_versions',
+        options: ['expose' => true],
+        defaults: ['_format' => 'json'],
+        methods: ['GET']
+    )]
     public function getVersions(string $id, Request $request): JsonResponse
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');

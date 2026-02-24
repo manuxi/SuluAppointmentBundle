@@ -6,19 +6,21 @@ namespace Manuxi\SuluAppointmentBundle\Admin;
 
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
 use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
+use Sulu\Bundle\ActivityBundle\Infrastructure\Sulu\Admin\View\ActivityViewBuilderFactoryInterface;
 use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
 use Sulu\Bundle\AdminBundle\Admin\View\DropdownToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactoryInterface;
+use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderInterface;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Component\Localization\Manager\LocalizationManagerInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Infrastructure\Sulu\Admin\ContentViewBuilderFactoryInterface;
 
-class SuluAppointmentAdmin extends Admin
+class AppointmentAdmin extends Admin
 {
     public const NAV_ITEM = 'sulu_appointment.appointments';
 
@@ -37,7 +39,8 @@ class SuluAppointmentAdmin extends Admin
         private ViewBuilderFactoryInterface $viewBuilderFactory,
         private SecurityCheckerInterface $securityChecker,
         private LocalizationManagerInterface $localizationManager,
-        private ContentViewBuilderFactoryInterface $contentViewBuilderFactory
+        private ContentViewBuilderFactoryInterface $contentViewBuilderFactory,
+        private ActivityViewBuilderFactoryInterface $activityViewBuilderFactory
     ) {
     }
 
@@ -145,7 +148,32 @@ class SuluAppointmentAdmin extends Admin
         );
 
         foreach ($viewBuilders as $viewBuilder) {
+            if ($viewBuilder->getName() === static::EDIT_FORM_VIEW . '.settings') {
+                continue;
+            }
             $viewCollection->add($viewBuilder);
+        }
+
+        if ($this->activityViewBuilderFactory->hasActivityListPermission()) {
+            $viewCollection->add(
+                $this->viewBuilderFactory
+                    ->createResourceTabViewBuilder(static::EDIT_FORM_VIEW . '.insights', '/insights')
+                    ->setResourceKey(Appointment::RESOURCE_KEY)
+                    ->setTabOrder(6144)
+                    ->setTabTitle('sulu_admin.insights')
+                    ->setTitleProperty('')
+                    ->setParent(static::EDIT_FORM_VIEW)
+            );
+
+            $viewCollection->add(
+                $this->activityViewBuilderFactory
+                    ->createActivityListViewBuilder(
+                        static::EDIT_FORM_VIEW . '.insights.activity',
+                        '/activities',
+                        Appointment::RESOURCE_KEY
+                    )
+                    ->setParent(static::EDIT_FORM_VIEW . '.insights')
+            );
         }
 
         // =========================================================

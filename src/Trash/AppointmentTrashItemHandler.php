@@ -39,7 +39,7 @@ class AppointmentTrashItemHandler implements StoreTrashItemHandlerInterface, Res
         $appointment = $resource;
 
         $data = [
-            'uuid' => $appointment->getUuid(),
+            'uuid' => $appointment->getId(),
             'dimensionContents' => [],
         ];
 
@@ -61,7 +61,7 @@ class AppointmentTrashItemHandler implements StoreTrashItemHandlerInterface, Res
 
         return $this->trashItemRepository->create(
             Appointment::RESOURCE_KEY,
-            (string) $appointment->getUuid(),
+            (string) $appointment->getId(),
             $this->getTitle($appointment),
             $data,
             null,
@@ -129,7 +129,7 @@ class AppointmentTrashItemHandler implements StoreTrashItemHandlerInterface, Res
     {
         return new RestoreConfiguration(
             null,
-            AppointmentAdmin::APPOINTMENT_EDIT_FORM_VIEW,
+            AppointmentAdmin::EDIT_FORM_VIEW,
             ['id' => 'id']
         );
     }
