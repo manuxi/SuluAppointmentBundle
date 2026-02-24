@@ -8,16 +8,13 @@
     <properties>
         <section name="workWeek">
             <meta>
-                <title lang="de">Arbeitswoche</title>
-                <title lang="en">Work Week</title>
+                <title>sulu_appointment.settings.section_work_week</title>
             </meta>
             <properties>
                 <property name="strictBusinessHours" type="checkbox" colspan="12">
                     <meta>
-                        <title lang="de">Strikte Arbeitszeiten</title>
-                        <title lang="en">Strictly business hours</title>
-                        <info_text lang="de">Strikte Arbeitszeiten erzwingen (Speichern blockieren)</info_text>
-                        <info_text lang="en">Strictly enforce business hours (block saving)</info_text>
+                        <title>sulu_appointment.settings.strict_business_hours</title>
+                        <info_text>sulu_appointment.settings.strict_business_hours_info</info_text>
                     </meta>
                     <params>
                         <param name="type" value="toggler"/>
@@ -27,8 +24,7 @@
 
                 <property name="businessHours" type="business_hours" colspan="12">
                     <meta>
-                        <title lang="de">Arbeitszeiten</title>
-                        <title lang="en">Business Hours</title>
+                        <title>sulu_appointment.settings.business_hours</title>
                     </meta>
                     <params>
                         <param name="default_break" value="true"/>
@@ -40,14 +36,12 @@
 
         <section name="publicHolidays">
             <meta>
-                <title lang="de">Feiertage</title>
-                <title lang="en">Public Holidays</title>
+                <title>sulu_appointment.settings.section_public_holidays</title>
             </meta>
             <properties>
                 <property name="publicHolidays" type="public_holidays" colspan="12">
                     <meta>
-                        <title lang="de">Gesetzliche Feiertage</title>
-                        <title lang="en">Public Holidays</title>
+                        <title>sulu_appointment.settings.public_holidays</title>
                     </meta>
                     <params>
                         <param name="default_country" value="DE"/>
@@ -58,14 +52,12 @@
 
         <section name="companyHolidays">
             <meta>
-                <title lang="de">Betriebsferien</title>
-                <title lang="en">Company Holidays</title>
+                <title>sulu_appointment.settings.section_company_holidays</title>
             </meta>
             <properties>
                 <property name="holidayDates" type="holiday_dates" colspan="12">
                     <meta>
-                        <title lang="de">Betriebsferien</title>
-                        <title lang="en">Company Holidays</title>
+                        <title>sulu_appointment.settings.company_holidays</title>
                     </meta>
                 </property>
             </properties>

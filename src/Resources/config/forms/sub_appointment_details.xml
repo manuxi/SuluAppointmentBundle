@@ -8,8 +8,7 @@
     <properties>
         <section name="sub_appointment_general">
             <meta>
-                <title lang="de">Allgemein</title>
-                <title lang="en">General</title>
+                <title>sulu_appointment.sub_appointment.section_general</title>
             </meta>
             <properties>
                 <property name="resource" type="single_resource_selection" colspan="6" mandatory="true">
@@ -36,8 +35,7 @@
 
         <section name="sub_appointment_timing">
             <meta>
-                <title lang="de">Zeitraum</title>
-                <title lang="en">Timing</title>
+                <title>sulu_appointment.sub_appointment.section_timing</title>
             </meta>
             <properties>
                 <property name="start" type="datetime_start" mandatory="true" colspan="6">
@@ -71,8 +69,7 @@
 
         <section name="sub_appointment_additional">
             <meta>
-                <title lang="de">Zusätzlich</title>
-                <title lang="en">Additional</title>
+                <title>sulu_appointment.sub_appointment.section_additional</title>
             </meta>
             <properties>
                 <property name="notes" type="text_area" colspan="12">

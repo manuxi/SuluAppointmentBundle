@@ -76,7 +76,7 @@ class SubAppointmentFormMetadataVisitorTest extends TestCase
         $formMetadata->method('getItems')->willReturn([$resourceField]);
 
         $resource = $this->createMock(Resource::class);
-        $resource->method('getId')->willReturn(42);
+        $resource->method('getId')->willReturn('42');
 
         $this->repo->method('findOneBy')
             ->with(['isDefault' => true, 'active' => true])
@@ -87,7 +87,7 @@ class SubAppointmentFormMetadataVisitorTest extends TestCase
         $options = $resourceField->getOptions();
         $this->assertCount(1, $options);
         $this->assertSame('default_value', $options['default_value']->getName());
-        $this->assertSame(42, $options['default_value']->getValue());
+        $this->assertSame('42', $options['default_value']->getValue());
     }
 
     public function testFindsFieldInNestedSection(): void
@@ -102,7 +102,7 @@ class SubAppointmentFormMetadataVisitorTest extends TestCase
         $formMetadata->method('getItems')->willReturn([$section]);
 
         $resource = $this->createMock(Resource::class);
-        $resource->method('getId')->willReturn(7);
+        $resource->method('getId')->willReturn('7');
 
         $this->repo->method('findOneBy')->willReturn($resource);
 
@@ -110,7 +110,7 @@ class SubAppointmentFormMetadataVisitorTest extends TestCase
 
         $options = $resourceField->getOptions();
         $this->assertCount(1, $options);
-        $this->assertSame(7, $options['default_value']->getValue());
+        $this->assertSame('7', $options['default_value']->getValue());
     }
 
     public function testFindsFieldInDeeplyNestedSections(): void
@@ -128,7 +128,7 @@ class SubAppointmentFormMetadataVisitorTest extends TestCase
         $formMetadata->method('getItems')->willReturn([$outerSection]);
 
         $resource = $this->createMock(Resource::class);
-        $resource->method('getId')->willReturn(99);
+        $resource->method('getId')->willReturn('99');
 
         $this->repo->method('findOneBy')->willReturn($resource);
 
@@ -136,6 +136,6 @@ class SubAppointmentFormMetadataVisitorTest extends TestCase
 
         $options = $resourceField->getOptions();
         $this->assertCount(1, $options);
-        $this->assertSame(99, $options['default_value']->getValue());
+        $this->assertSame('99', $options['default_value']->getValue());
     }
 }

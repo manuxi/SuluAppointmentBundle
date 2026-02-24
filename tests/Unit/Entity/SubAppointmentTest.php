@@ -18,7 +18,7 @@ class SubAppointmentTest extends TestCase
     protected function setUp(): void
     {
         $this->appointment = new Appointment('test-uuid');
-        $this->resource = (new Resource())->setTitle('Dr. Smith');
+        $this->resource = new Resource();
         $this->sub = new SubAppointment($this->appointment, $this->resource);
     }
 
@@ -177,7 +177,7 @@ class SubAppointmentTest extends TestCase
 
     public function testSetResource(): void
     {
-        $newResource = (new Resource())->setTitle('Room A');
+        $newResource = new Resource();
         $result = $this->sub->setResource($newResource);
         $this->assertSame($newResource, $this->sub->getResource());
         $this->assertSame($this->sub, $result);

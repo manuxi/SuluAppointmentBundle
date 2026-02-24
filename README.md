@@ -18,7 +18,8 @@ A Sulu CMS bundle for appointment management with an integrated **calendar view*
 - 💡 **View Persistence**: Calendar remembers last view and date (localStorage)
 - 🖱️ **Rich Tooltips**: Detailed appointment info on hover
 - 🗂️ **Sub-Appointments**: Break appointments into multiple time slots with individual resources, statuses, and drag-and-drop reordering via a side drawer UI
-- ⏱️ **Smart Time Suggestions**: Automatic next-slot detection respecting business hours, holidays, and existing bookings
+- ⏱️ **Appointment Search (Availability Wizard)**: Smart time suggestions respecting business hours, preventing collisions, and automatically detecting the next available slot
+- ✨ **Bulk Actions**: Update multiple appointments in the list view simultaneously (e.g., mark as "Arrived")
 
 ---
 
@@ -214,3 +215,4 @@ Appointments must be in LIVE stage. The calendar only shows published appointmen
 - [Settings](docs/settings.en.md)
 - [Resources](docs/resources.en.md)
 - [Sub-Appointments](docs/sub-appointments.en.md)
+- [Appointment Search](docs/appointment-search.en.md)

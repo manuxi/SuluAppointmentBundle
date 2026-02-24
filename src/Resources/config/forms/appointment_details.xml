@@ -8,8 +8,7 @@
     <properties>
         <section name="appointment_main">
             <meta>
-                <title lang="de">Termin</title>
-                <title lang="en">Appointment</title>
+                <title>sulu_appointment.appointment</title>
             </meta>
             <properties>
                 <property name="title" type="text_line" mandatory="true" colspan="12">
@@ -83,8 +82,7 @@
 
         <section name="appointment_customer">
             <meta>
-                <title lang="de">Kunde / Kontakt</title>
-                <title lang="en">Customer / Contact</title>
+                <title>sulu_appointment.section_customer</title>
             </meta>
             <properties>
                 <property name="suluContact" type="single_contact_selection" colspan="12">
@@ -112,8 +110,7 @@
 
         <section name="appointment_content">
             <meta>
-                <title lang="de">Beschreibung &amp; Notizen</title>
-                <title lang="en">Description &amp; Notes</title>
+                <title>sulu_appointment.section_content</title>
             </meta>
             <properties>
                 <property name="description" type="text_area" colspan="12">

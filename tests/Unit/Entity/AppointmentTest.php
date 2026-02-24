@@ -43,7 +43,7 @@ class AppointmentTest extends TestCase
     public function testAddSubAppointment(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
         $sub = new SubAppointment($appointment, $resource);
 
         $result = $appointment->addSubAppointment($sub);
@@ -57,7 +57,7 @@ class AppointmentTest extends TestCase
     public function testAddSubAppointmentPreventsDuplicate(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
         $sub = new SubAppointment($appointment, $resource);
 
         $appointment->addSubAppointment($sub);
@@ -69,7 +69,7 @@ class AppointmentTest extends TestCase
     public function testRemoveSubAppointment(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
         $sub = new SubAppointment($appointment, $resource);
 
         $appointment->addSubAppointment($sub);
@@ -82,7 +82,7 @@ class AppointmentTest extends TestCase
     public function testSubAppointmentCount(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
 
         $this->assertSame(0, $appointment->getSubAppointmentCount());
 
@@ -95,7 +95,7 @@ class AppointmentTest extends TestCase
     public function testSubAppointmentCompletedCount(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
 
         $sub1 = new SubAppointment($appointment, $resource);
         $sub1->setStatus('completed');
@@ -119,7 +119,7 @@ class AppointmentTest extends TestCase
     public function testProgressFullCompletion(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
 
         $sub1 = new SubAppointment($appointment, $resource);
         $sub1->setStatus('completed');
@@ -135,7 +135,7 @@ class AppointmentTest extends TestCase
     public function testProgressPartial(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
 
         $sub1 = new SubAppointment($appointment, $resource);
         $sub1->setStatus('completed');
@@ -152,7 +152,7 @@ class AppointmentTest extends TestCase
     public function testShiftSubAppointmentsPositive(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
         $sub = new SubAppointment($appointment, $resource);
         $sub->setStart(new \DateTime('2026-03-01 09:00:00'));
         $sub->setEnd(new \DateTime('2026-03-01 09:30:00'));
@@ -167,7 +167,7 @@ class AppointmentTest extends TestCase
     public function testShiftSubAppointmentsNegative(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
         $sub = new SubAppointment($appointment, $resource);
         $sub->setStart(new \DateTime('2026-03-01 10:00:00'));
         $sub->setEnd(new \DateTime('2026-03-01 10:30:00'));
@@ -182,7 +182,7 @@ class AppointmentTest extends TestCase
     public function testShiftSubAppointmentsSkipsNullDates(): void
     {
         $appointment = new Appointment('test');
-        $resource = (new Resource())->setTitle('Dr. Smith');
+        $resource = new Resource();
         $sub = new SubAppointment($appointment, $resource);
         $appointment->addSubAppointment($sub);
 

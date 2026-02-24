@@ -18,7 +18,8 @@ Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** 
 - 💡 **Ansicht-Persistenz**: Kalender merkt sich letzte Ansicht und Datum (localStorage)
 - 🖱️ **Detaillierte Tooltips**: Ausführliche Termininfos bei Hover
 - 🗂️ **Unter-Termine**: Termine in mehrere Zeitfenster mit eigenen Ressourcen, Status und Drag-and-Drop-Sortierung uber einen seitlichen Drawer aufteilen
-- ⏱️ **Intelligente Zeitvorschläge**: Automatische Erkennung des nächsten freien Zeitfensters unter Berücksichtigung von Geschäftszeiten, Feiertagen und bestehenden Buchungen
+- ⏱️ **Termin-Suche (Availability Wizard)**: Intelligente Zeitvorschläge unter Berücksichtigung von Geschäftszeiten, sofortige Erkennung des nächsten freien Zeitfensters und Vermeidung von Kollisionen
+- ✨ **Bulk-Aktionen**: Mehrere Termine in der Listenansicht gleichzeitig aktualisieren (z.B. als "Eingetroffen" markieren)
 
 ---
 
@@ -214,3 +215,4 @@ Termine müssen im LIVE-Stage sein. Der Kalender zeigt nur veröffentlichte Term
 - [Einstellungen](docs/settings.de.md)
 - [Ressourcen](docs/resources.de.md)
 - [Unter-Termine](docs/sub-appointments.de.md)
+- [Termin-Suche](docs/appointment-search.de.md)
