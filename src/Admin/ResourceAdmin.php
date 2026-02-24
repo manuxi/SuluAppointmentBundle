@@ -53,7 +53,8 @@ class ResourceAdmin extends Admin
 
     public function configureViews(ViewCollection $viewCollection): void
     {
-        $formToolbarActions = [];
+        $detailsToolbarActions = [];
+        $contentToolbarActions = [];
         $listToolbarActions = [];
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::ADD)) {
@@ -61,11 +62,15 @@ class ResourceAdmin extends Admin
         }
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
-            $formToolbarActions[] = new ToolbarAction('sulu_admin.save');
+            $saveAction = new ToolbarAction('sulu_admin.save');
+            $detailsToolbarActions[] = $saveAction;
+            $contentToolbarActions['save'] = $saveAction;
         }
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
-            $formToolbarActions[] = new ToolbarAction('sulu_admin.delete');
+            $deleteAction = new ToolbarAction('sulu_admin.delete');
+            $detailsToolbarActions[] = $deleteAction;
+            $contentToolbarActions['delete'] = $deleteAction;
             $listToolbarActions[] = new ToolbarAction('sulu_admin.delete');
         }
 
@@ -114,7 +119,7 @@ class ResourceAdmin extends Admin
                     ->setResourceKey(Resource::RESOURCE_KEY)
                     ->setFormKey('resource_details')
                     ->setTabTitle('sulu_admin.details')
-                    ->addToolbarActions($formToolbarActions)
+                    ->addToolbarActions($detailsToolbarActions)
                     ->setParent(static::EDIT_FORM_VIEW)
             );
 
@@ -124,16 +129,18 @@ class ResourceAdmin extends Admin
                 static::EDIT_FORM_VIEW,
                 static::ADD_FORM_VIEW,
                 Appointment::SECURITY_CONTEXT,
-                $formToolbarActions
+                $contentToolbarActions
             );
 
+            $skipViews = [
+                static::EDIT_FORM_VIEW . '.settings',
+                static::EDIT_FORM_VIEW . '.seo',
+                static::EDIT_FORM_VIEW . '.insights',
+                static::EDIT_FORM_VIEW . '.insights.versions',
+            ];
+
             foreach ($viewBuilders as $viewBuilder) {
-                if (
-                    \in_array($viewBuilder->getName(), [
-                        static::EDIT_FORM_VIEW . '.settings',
-                        static::EDIT_FORM_VIEW . '.seo'
-                    ])
-                ) {
+                if (\in_array($viewBuilder->getName(), $skipViews, true)) {
                     continue;
                 }
                 $viewCollection->add($viewBuilder);
@@ -148,6 +155,17 @@ class ResourceAdmin extends Admin
                         ->setTabTitle('sulu_admin.insights')
                         ->setTitleProperty('')
                         ->setParent(static::EDIT_FORM_VIEW)
+                );
+
+                $viewCollection->add(
+                    $this->viewBuilderFactory
+                        ->createListViewBuilder(static::EDIT_FORM_VIEW . '.insights.versions', '/versions')
+                        ->setResourceKey(Resource::RESOURCE_KEY . '_versions')
+                        ->setListKey(Resource::RESOURCE_KEY . '_versions')
+                        ->setTabTitle('sulu_admin.versions')
+                        ->addListAdapters(['table'])
+                        ->addResourceStorePropertiesToListRequest(['id'])
+                        ->setParent(static::EDIT_FORM_VIEW . '.insights')
                 );
 
                 $viewCollection->add(

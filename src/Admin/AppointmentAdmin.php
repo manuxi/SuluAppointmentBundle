@@ -101,7 +101,10 @@ class AppointmentAdmin extends Admin
         );
 
         // --- Appointment Toolbar Actions ---
-        $formToolbarActions = [];
+        // $detailsToolbarActions: for the Details tab (numeric array, original structure)
+        // $contentToolbarActions: for ContentViewBuilderFactory (associative with 'save'/'edit' keys)
+        $detailsToolbarActions = [];
+        $contentToolbarActions = [];
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
             $editDropdownToolbarActions = [
@@ -114,17 +117,25 @@ class AppointmentAdmin extends Admin
                 $editDropdownToolbarActions[] = new ToolbarAction('sulu_admin.copy_locale');
             }
 
-            $formToolbarActions[] = new DropdownToolbarAction(
+            $editDropdown = new DropdownToolbarAction(
                 'sulu_admin.edit',
                 'su-cog',
                 $editDropdownToolbarActions
             );
+
+            $detailsToolbarActions[] = $editDropdown;
+            $contentToolbarActions['save'] = new ToolbarAction('sulu_admin.save');
+            $contentToolbarActions['edit'] = $editDropdown;
         } elseif ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
-            $formToolbarActions[] = new ToolbarAction('sulu_admin.save');
+            $saveAction = new ToolbarAction('sulu_admin.save');
+            $detailsToolbarActions[] = $saveAction;
+            $contentToolbarActions['save'] = $saveAction;
         }
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
-            $formToolbarActions[] = new ToolbarAction('sulu_admin.delete');
+            $deleteAction = new ToolbarAction('sulu_admin.delete');
+            $detailsToolbarActions[] = $deleteAction;
+            $contentToolbarActions['delete'] = $deleteAction;
         }
 
         // Tab 1: Details
@@ -134,7 +145,7 @@ class AppointmentAdmin extends Admin
                 ->setResourceKey(Appointment::RESOURCE_KEY)
                 ->setFormKey('appointment_details')
                 ->setTabTitle('sulu_admin.details')
-                ->addToolbarActions($formToolbarActions)
+                ->addToolbarActions($detailsToolbarActions)
                 ->setParent(static::EDIT_FORM_VIEW)
         );
 
@@ -144,11 +155,17 @@ class AppointmentAdmin extends Admin
             static::EDIT_FORM_VIEW,
             null,
             Appointment::SECURITY_CONTEXT,
-            $formToolbarActions
+            $contentToolbarActions
         );
 
+        $skipViews = [
+            static::EDIT_FORM_VIEW . '.settings',
+            static::EDIT_FORM_VIEW . '.insights',
+            static::EDIT_FORM_VIEW . '.insights.versions',
+        ];
+
         foreach ($viewBuilders as $viewBuilder) {
-            if ($viewBuilder->getName() === static::EDIT_FORM_VIEW . '.settings') {
+            if (\in_array($viewBuilder->getName(), $skipViews, true)) {
                 continue;
             }
             $viewCollection->add($viewBuilder);
@@ -163,6 +180,17 @@ class AppointmentAdmin extends Admin
                     ->setTabTitle('sulu_admin.insights')
                     ->setTitleProperty('')
                     ->setParent(static::EDIT_FORM_VIEW)
+            );
+
+            $viewCollection->add(
+                $this->viewBuilderFactory
+                    ->createListViewBuilder(static::EDIT_FORM_VIEW . '.insights.versions', '/versions')
+                    ->setResourceKey(Appointment::RESOURCE_KEY . '_versions')
+                    ->setListKey(Appointment::RESOURCE_KEY . '_versions')
+                    ->setTabTitle('sulu_admin.versions')
+                    ->addListAdapters(['table'])
+                    ->addResourceStorePropertiesToListRequest(['id'])
+                    ->setParent(static::EDIT_FORM_VIEW . '.insights')
             );
 
             $viewCollection->add(

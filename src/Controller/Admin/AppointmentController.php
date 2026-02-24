@@ -20,6 +20,8 @@ use Manuxi\SuluAppointmentBundle\Exception\StartAfterEndException;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
+use Sulu\Bundle\CategoryBundle\Entity\CategoryRepositoryInterface;
+use Sulu\Bundle\TagBundle\Tag\TagManagerInterface;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
@@ -40,7 +42,9 @@ class AppointmentController implements CollisionCheckInterface
         private DomainEventCollectorInterface $domainEventCollector,
         private TrashManagerInterface $trashManager,
         private \Manuxi\SuluAppointmentBundle\Service\AvailableTimeService $availableTimeService,
-        private \Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface $mediaManager
+        private \Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface $mediaManager,
+        private CategoryRepositoryInterface $categoryRepository,
+        private TagManagerInterface $tagManager
     ) {
     }
 
@@ -116,7 +120,9 @@ class AppointmentController implements CollisionCheckInterface
     private function findContent(Appointment $appointment, string $locale, string $stage): ?AppointmentDimensionContent
     {
         return $appointment->getDimensionContents()->filter(function (AppointmentDimensionContent $c) use ($locale, $stage) {
-            return $c->getLocale() === $locale && $c->getStage() === $stage;
+            return $c->getLocale() === $locale
+                && $c->getStage() === $stage
+                && $c->getVersion() === DimensionContentInterface::CURRENT_VERSION;
         })->first() ?: null;
     }
 
@@ -556,6 +562,9 @@ class AppointmentController implements CollisionCheckInterface
             'customerName' => $cName,
             'customerEmail' => $cEmail,
             'customerPhone' => $cPhone,
+            'excerpt' => $content->getExcerptData(),
+            'excerptCategories' => $content->getExcerptCategoryIds(),
+            'excerptTags' => $content->getExcerptTagNames(),
         ];
     }
 
@@ -734,6 +743,7 @@ class AppointmentController implements CollisionCheckInterface
         $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
         if ($action === 'publish') {
+            $this->createVersionSnapshot($appointment, $draftContent);
             $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
         }
 
@@ -869,6 +879,26 @@ class AppointmentController implements CollisionCheckInterface
             throw new StartAfterEndException('End date must be after start date.');
         }
 
+        // Excerpt
+        if (array_key_exists('excerpt', $data) && is_array($data['excerpt'])) {
+            $content->setExcerptData($data['excerpt']);
+        }
+
+        // Taxonomy: Categories
+        if (array_key_exists('excerptCategories', $data) && is_array($data['excerptCategories'])) {
+            $categories = $this->categoryRepository->findCategoriesByIds($data['excerptCategories']);
+            $content->setExcerptCategories($categories);
+        }
+
+        // Taxonomy: Tags
+        if (array_key_exists('excerptTags', $data) && is_array($data['excerptTags'])) {
+            $tags = [];
+            foreach ($data['excerptTags'] as $tagName) {
+                $tags[] = $this->tagManager->findOrCreateByName($tagName);
+            }
+            $content->setExcerptTags($tags);
+        }
+
         return $content;
     }
 
@@ -908,6 +938,7 @@ class AppointmentController implements CollisionCheckInterface
         $draftContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT, $data);
 
         if ($action === 'publish') {
+            $this->createVersionSnapshot($appointment, $draftContent);
             $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
         } else {
             $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
@@ -955,6 +986,7 @@ class AppointmentController implements CollisionCheckInterface
                     'resource' => $draft->getResourceId(),
                 ];
 
+                $this->createVersionSnapshot($appointment, $draft);
                 $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
                 $this->em->flush();
                 return new JsonResponse($this->serializeContent($appointment, $draft, true));
@@ -1042,6 +1074,17 @@ class AppointmentController implements CollisionCheckInterface
         }
 
         return new JsonResponse(['valid' => false, 'reason' => 'outside_business_hours', 'strict' => $strict]);
+    }
+
+    private function createVersionSnapshot(Appointment $appointment, AppointmentDimensionContent $draftContent): void
+    {
+        $snapshot = new AppointmentDimensionContent($appointment);
+        $snapshot->setLocale($draftContent->getLocale());
+        $snapshot->setStage(DimensionContentInterface::STAGE_DRAFT);
+        $snapshot->setVersion(\time());
+        $snapshot->copyAttributesFrom($draftContent);
+        $appointment->addDimensionContent($snapshot);
+        $this->em->persist($snapshot);
     }
 
     private function buildTitleWithDate(AppointmentDimensionContent $content): string
@@ -1174,13 +1217,36 @@ class AppointmentController implements CollisionCheckInterface
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
 
-        // Return empty data for versions to prevent Insights tab from loading infinitely
+        $locale = $request->query->get('locale', 'de');
+        $appointment = $this->repository->findOneByUuid($id);
+
+        if (!$appointment) {
+            throw new NotFoundHttpException('Appointment not found.');
+        }
+
+        $versions = $appointment->getDimensionContents()->filter(
+            fn(AppointmentDimensionContent $c) => $c->getLocale() === $locale
+                && $c->getStage() === DimensionContentInterface::STAGE_DRAFT
+                && $c->getVersion() > 0
+        );
+
+        $data = [];
+        foreach ($versions as $v) {
+            $data[] = [
+                'id' => $appointment->getId(),
+                'title' => $v->getTitle(),
+                'version' => $v->getVersion(),
+            ];
+        }
+
+        usort($data, fn($a, $b) => $b['version'] <=> $a['version']);
+
         return new JsonResponse([
-            '_embedded' => ['appointments_versions' => []],
-            'total' => 0,
+            '_embedded' => ['appointments_versions' => $data],
+            'total' => \count($data),
             'page' => 1,
             'pages' => 1,
-            'limit' => 10,
+            'limit' => 50,
         ]);
     }
 }

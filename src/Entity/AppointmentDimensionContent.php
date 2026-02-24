@@ -216,6 +216,10 @@ class AppointmentDimensionContent implements DimensionContentInterface, ExcerptI
         $this->customerEmail = $dimensionContent->customerEmail;
         $this->customerPhone = $dimensionContent->customerPhone;
         $this->suluContact = $dimensionContent->suluContact;
+
+        $this->setExcerptData($dimensionContent->getExcerptData());
+        $this->setExcerptCategories($dimensionContent->getExcerptCategories());
+        $this->setExcerptTags($dimensionContent->getExcerptTags());
     }
 
 

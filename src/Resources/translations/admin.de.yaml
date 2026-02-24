@@ -224,16 +224,16 @@ sulu_appointment:
         day_6: "Sa"
         day_7: "So"
 
-    sulu_activity:
-        resource:
-            appointments: "Termine"
-            appointment_resources: "Ressourcen"
-        description:
-            appointments:
-                created: '{userFullName} hat den Termin "{resourceTitle}" erstellt.'
-                modified: '{userFullName} hat den Termin "{resourceTitle}" geändert.'
-                removed: '{userFullName} hat den Termin "{resourceTitle}" gelöscht.'
-            appointment_resources:
-                created: '{userFullName} hat die Ressource "{resourceTitle}" erstellt.'
-                modified: '{userFullName} hat die Ressource "{resourceTitle}" geändert.'
-                removed: '{userFullName} hat die Ressource "{resourceTitle}" gelöscht.'
+sulu_activity:
+    resource:
+        appointments: "Termine"
+        appointment_resources: "Ressourcen"
+    description:
+        appointments:
+            created: '{userFullName} hat den Termin "{resourceTitle}" erstellt.'
+            modified: '{userFullName} hat den Termin "{resourceTitle}" geändert.'
+            removed: '{userFullName} hat den Termin "{resourceTitle}" gelöscht.'
+        appointment_resources:
+            created: '{userFullName} hat die Ressource "{resourceTitle}" erstellt.'
+            modified: '{userFullName} hat die Ressource "{resourceTitle}" geändert.'
+            removed: '{userFullName} hat die Ressource "{resourceTitle}" gelöscht.'

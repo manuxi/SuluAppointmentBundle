@@ -111,6 +111,10 @@ class ResourceDimensionContent implements DimensionContentInterface, ExcerptInte
         $this->title = $dimensionContent->title;
         $this->description = $dimensionContent->description;
         $this->image = $dimensionContent->image;
+
+        $this->setExcerptData($dimensionContent->getExcerptData());
+        $this->setExcerptCategories($dimensionContent->getExcerptCategories());
+        $this->setExcerptTags($dimensionContent->getExcerptTags());
     }
 
 

@@ -9,9 +9,12 @@ use Manuxi\SuluAppointmentBundle\Domain\Event\ResourceCreatedEvent;
 use Manuxi\SuluAppointmentBundle\Domain\Event\ResourceModifiedEvent;
 use Manuxi\SuluAppointmentBundle\Domain\Event\ResourceRemovedEvent;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Manuxi\SuluAppointmentBundle\Entity\ResourceDimensionContent;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
+use Sulu\Bundle\CategoryBundle\Entity\CategoryRepositoryInterface;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
 use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
+use Sulu\Bundle\TagBundle\Tag\TagManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Repository\DimensionContentRepositoryInterface;
@@ -26,7 +29,9 @@ class ResourceController
         private EntityManagerInterface $em,
         private SecurityCheckerInterface $securityChecker,
         private MediaManagerInterface $mediaManager,
-        private DomainEventCollectorInterface $domainEventCollector
+        private DomainEventCollectorInterface $domainEventCollector,
+        private CategoryRepositoryInterface $categoryRepository,
+        private TagManagerInterface $tagManager
     ) {
     }
 
@@ -101,6 +106,7 @@ class ResourceController
 
         $dimensionContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'en'));
 
+        $this->createVersionSnapshot($resource, $dimensionContent);
         $this->mapDataToResource($resource, $dimensionContent, $data);
 
         if ($resource->isDefault()) {
@@ -142,14 +148,56 @@ class ResourceController
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
 
-        // Return empty data for versions to prevent Insights tab from loading infinitely
+        $locale = $request->query->get('locale', 'de');
+        $resource = $this->em->getRepository(Resource::class)->find($id);
+
+        if (!$resource) {
+            throw new NotFoundHttpException('Resource not found.');
+        }
+
+        $versions = $resource->getDimensionContents()->filter(
+            fn(ResourceDimensionContent $c) => $c->getLocale() === $locale
+                && $c->getStage() === DimensionContentInterface::STAGE_DRAFT
+                && $c->getVersion() > 0
+        );
+
+        $data = [];
+        foreach ($versions as $v) {
+            $data[] = [
+                'id' => $resource->getId(),
+                'title' => $v->getTitle(),
+                'version' => $v->getVersion(),
+            ];
+        }
+
+        usort($data, fn($a, $b) => $b['version'] <=> $a['version']);
+
         return new JsonResponse([
-            '_embedded' => ['appointment_resources_versions' => []],
-            'total' => 0,
+            '_embedded' => ['appointment_resources_versions' => $data],
+            'total' => \count($data),
             'page' => 1,
             'pages' => 1,
-            'limit' => 10,
+            'limit' => 50,
         ]);
+    }
+
+    private function createVersionSnapshot(Resource $resource, DimensionContentInterface $currentContent): void
+    {
+        if (!$currentContent instanceof ResourceDimensionContent) {
+            return;
+        }
+
+        if ($currentContent->getTitle() === null) {
+            return;
+        }
+
+        $snapshot = new ResourceDimensionContent($resource);
+        $snapshot->setLocale($currentContent->getLocale());
+        $snapshot->setStage(DimensionContentInterface::STAGE_DRAFT);
+        $snapshot->setVersion(\time());
+        $snapshot->copyAttributesFrom($currentContent);
+        $resource->addDimensionContent($snapshot);
+        $this->em->persist($snapshot);
     }
 
     private function clearOtherDefaults(?string $excludeId): void
@@ -230,6 +278,9 @@ class ResourceController
             'capacity' => $resource->getCapacity(),
             'building' => $resource->getBuilding(),
             'features' => $resource->getFeatures(),
+            'excerpt' => $dimensionContent->getExcerptData(),
+            'excerptCategories' => $dimensionContent->getExcerptCategoryIds(),
+            'excerptTags' => $dimensionContent->getExcerptTagNames(),
         ];
 
     }
@@ -272,6 +323,26 @@ class ResourceController
         }
         if (array_key_exists('features', $data)) {
             $resource->setFeatures(is_array($data['features']) ? $data['features'] : null);
+        }
+
+        // Excerpt
+        if (array_key_exists('excerpt', $data) && is_array($data['excerpt'])) {
+            $dimensionContent->setExcerptData($data['excerpt']);
+        }
+
+        // Taxonomy: Categories
+        if (array_key_exists('excerptCategories', $data) && is_array($data['excerptCategories'])) {
+            $categories = $this->categoryRepository->findCategoriesByIds($data['excerptCategories']);
+            $dimensionContent->setExcerptCategories($categories);
+        }
+
+        // Taxonomy: Tags
+        if (array_key_exists('excerptTags', $data) && is_array($data['excerptTags'])) {
+            $tags = [];
+            foreach ($data['excerptTags'] as $tagName) {
+                $tags[] = $this->tagManager->findOrCreateByName($tagName);
+            }
+            $dimensionContent->setExcerptTags($tags);
         }
     }
 
@@ -338,7 +409,10 @@ class ResourceController
     private function getOrCreateDimensionContent(Resource $resource, string $locale): DimensionContentInterface
     {
         foreach ($resource->getDimensionContents() as $dc) {
-            if ($dc->getLocale() === $locale && $dc->getStage() === DimensionContentInterface::STAGE_DRAFT) {
+            if ($dc->getLocale() === $locale
+                && $dc->getStage() === DimensionContentInterface::STAGE_DRAFT
+                && $dc->getVersion() === DimensionContentInterface::CURRENT_VERSION
+            ) {
                 return $dc;
             }
         }

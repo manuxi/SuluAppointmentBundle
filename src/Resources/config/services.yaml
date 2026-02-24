@@ -75,6 +75,8 @@ services:
             - '@sulu_trash.trash_manager'
             - '@Manuxi\SuluAppointmentBundle\Service\AvailableTimeService'
             - '@sulu_media.media_manager'
+            - '@sulu.repository.category'
+            - '@sulu_tag.tag_manager'
         public: true
         tags:
             - { name: controller.service_arguments }
@@ -86,6 +88,8 @@ services:
             - '@sulu_security.security_checker'
             - '@sulu_media.media_manager'
             - '@sulu_activity.domain_event_collector'
+            - '@sulu.repository.category'
+            - '@sulu_tag.tag_manager'
         public: true
         tags:
             - { name: controller.service_arguments }
