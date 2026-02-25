@@ -1,5 +1,8 @@
 # SuluAppointmentBundle
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/manuxi/SuluAppointmentBundle/blob/main/LICENSE)
+![Supports Sulu 3.0 or later](https://img.shields.io/badge/Sulu->=3.0-0088cc?color=00b2df)
+
 Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** (FullCalendar) statt der üblichen Listen-Ansicht.
 
 [🇬🇧 Read English](README.md) | **Deutsch**

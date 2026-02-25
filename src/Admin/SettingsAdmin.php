@@ -19,11 +19,11 @@ class SettingsAdmin extends Admin
 {
     public const SETTINGS_VIEW = 'sulu_appointment.settings';
     public const SETTINGS_FORM_VIEW_BASIC = 'sulu_appointment.settings.basic';
-    public const SETTINGS_FORM_KEY_BASIC = 'appointment_settings_basic';
+    public const SETTINGS_FORM_KEY_BASIC = 'settings_basic';
     public const SETTINGS_FORM_VIEW_VISUAL = 'sulu_appointment.settings.visual';
-    public const SETTINGS_FORM_KEY_VISUAL = 'appointment_settings_visual';
+    public const SETTINGS_FORM_KEY_VISUAL = 'settings_visual';
     public const SETTINGS_FORM_VIEW_WORK_WEEK = 'sulu_appointment.settings.work_week';
-    public const SETTINGS_FORM_KEY_WORK_WEEK = 'appointment_settings_work_week';
+    public const SETTINGS_FORM_KEY_WORK_WEEK = 'settings_work_week';
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
         private SecurityCheckerInterface $securityChecker,

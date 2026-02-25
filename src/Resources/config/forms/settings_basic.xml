@@ -3,7 +3,7 @@
       xmlns="http://schemas.sulu.io/template/template"
       xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd"
 >
-    <key>appointment_settings_basic</key>
+    <key>settings_basic</key>
 
     <properties>
         <section name="calendar-settings">
