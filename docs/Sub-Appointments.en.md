@@ -44,7 +44,7 @@ The drawer provides:
 - **Progress Bar**: Visual completion indicator based on completed sub-appointments
 - **Sub-Appointment Cards**: Each card shows the resource (with color), time range, status badge, and optional notes
 - **Drag & Drop**: Reorder sub-appointments by dragging the numbered handle
-- **Inline Status Change**: Click the status badge to open a dropdown menu for quick status updates
+- **Inline Status Change**: Click the status badge to open a dropdown menu for quick status updates. After a successful status change, the parent view (e.g. day list) automatically refreshes to reflect the updated appointment status and progress
 - **Add / Edit**: FormOverlay for creating or editing sub-appointments with collision detection
 
 ## Collision Detection
@@ -70,6 +70,10 @@ The parent appointment displays a progress indicator showing how many sub-appoin
 - **Drawer Header**: Full progress bar with percentage
 
 A parent appointment is considered fully processed when all non-cancelled sub-appointments have status "Completed".
+
+### Automatic Parent Status Recalculation
+
+When a sub-appointment status changes (either through the drawer or the API), the parent appointment status is automatically recalculated based on the combined statuses of all sub-appointments. The complete status matrix and audit logging details are documented in [Status Recalculation & Audit Log](Status-Recalculation.en.md).
 
 ## API Endpoints
 

@@ -6,6 +6,23 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **AppointmentStatusSubscriber**: New `did_not_show` cascade — when a parent appointment is set to `did_not_show`, all sub-appointments that are not already `cancelled` are set to `cancelled`
+
+### Changed
+
+- **AppointmentStatusSubscriber**: Bidirectional status cascade — parent appointment status changes now cascade down to sub-appointments (`completed`/`cancelled`/`scheduled` set all subs accordingly, `arrived` transitions only `scheduled` subs to `waiting`), with `$cascading` flag to prevent infinite recursion. Every cascaded change is logged to `app_appointment_status_log`
+- **AppointmentStatusSubscriber**: Migrated from deprecated `doctrine.event_subscriber` tag to three individual `doctrine.event_listener` tags (`prePersist`, `preUpdate`, `postFlush`), removing the deprecated `EventSubscriberInterface` from DoctrineBundle (required for doctrine-bundle 2.18+)
+- **Appointment::recalculateStatus()**: Implemented complete status matrix for parent appointment recalculation based on sub-appointment statuses: all completed -> `completed`, all cancelled -> `cancelled`, all non-cancelled completed -> `completed`, any waiting/in_treatment/paused -> `arrived`, otherwise -> `scheduled`. Transition back to `scheduled` is now possible (previously returned `null` and skipped the update)
+- **SubAppointmentDrawer**: Added optional `onStatusChange` prop that fires after a successful status PATCH, enabling parent views to react to status changes
+- **DayAppointments**: Passes `onStatusChange` callback to `SubAppointmentDrawer` to automatically reload the day list after a sub-appointment status change in the drawer
+
+### Fixed
+
+- **Appointment::recalculateStatus()**: Replaced `current()` on Doctrine Collection with `->first()` for PHP 8.2+ compatibility (`current()` on Doctrine Collections is deprecated and unreliable)
+- **AppointmentStatusSubscriber**: Fixed status change tracking to correctly detect and log status changes of both `SubAppointment` and `AppointmentDimensionContent` entities to the `app_appointment_status_log` table
+
+### Added
+
 - **SubAppointment Entity**: New `SubAppointment` entity (`app_sub_appointments` table) for managing individual time slots within a parent appointment, with fields for resource, start/end, status, sortOrder, and notes
 - **SubAppointment REST API**: Full CRUD controller (`SubAppointmentController`) with endpoints for list, get, create, update, delete, status change, reorder, collision check, and defaults
 - **SubAppointment Drawer UI**: React-based side drawer (`SubAppointmentDrawer`) for managing sub-appointments with drag-and-drop reordering, inline status change, progress indicator, and FormOverlay integration

@@ -44,8 +44,8 @@ Der Drawer bietet:
 - **Fortschrittsbalken**: Visuelle Fertigstellungsanzeige basierend auf abgeschlossenen Unter-Terminen
 - **Unter-Termin-Karten**: Jede Karte zeigt die Ressource (mit Farbe), Zeitbereich, Status-Badge und optionale Notizen
 - **Drag & Drop**: Unter-Termine per Ziehen am nummerierten Griff neu anordnen
-- **Inline-Statusänderung**: Klick auf das Status-Badge öffnet ein Dropdown-Menu fur schnelle Statusaktualisierungen
-- **Hinzufügen / Bearbeiten**: FormOverlay zum Erstellen oder Bearbeiten von Unter-Terminen mit Kollisionsprüfung
+- **Inline-Statusaenderung**: Klick auf das Status-Badge oeffnet ein Dropdown-Menue fuer schnelle Statusaktualisierungen. Nach einer erfolgreichen Statusaenderung wird die uebergeordnete Ansicht (z.B. Tagesliste) automatisch aktualisiert, um den neuen Terminstatus und Fortschritt anzuzeigen
+- **Hinzufuegen / Bearbeiten**: FormOverlay zum Erstellen oder Bearbeiten von Unter-Terminen mit Kollisionspruefung
 
 ## Kollisionsprüfung
 
@@ -69,7 +69,11 @@ Der Eltern-Termin zeigt eine Fortschrittsanzeige, die den Abschluss der Unter-Te
 - **Tagesansicht**: Zeigt Fortschrittsprozentsatz und Anzahl
 - **Drawer-Kopfzeile**: Vollständiger Fortschrittsbalken mit Prozentangabe
 
-Ein Eltern-Termin gilt als vollständig bearbeitet, wenn alle nicht-abgesagten Unter-Termine den Status "Abgeschlossen" haben.
+Ein Eltern-Termin gilt als vollstaendig bearbeitet, wenn alle nicht-abgesagten Unter-Termine den Status "Abgeschlossen" haben.
+
+### Automatische Eltern-Status-Neuberechnung
+
+Wenn sich der Status eines Unter-Termins aendert (entweder ueber den Drawer oder die API), wird der Status des Eltern-Termins automatisch anhand der kombinierten Status aller Unter-Termine neu berechnet. Die vollstaendige Status-Matrix und Details zur Audit-Protokollierung sind in [Status-Neuberechnung & Audit-Log](Status-Recalculation.de.md) dokumentiert.
 
 ## API-Endpunkte
 

@@ -122,45 +122,46 @@ class Appointment implements ContentRichEntityInterface
 
         $subs = $this->getSubAppointments();
         if ($subs->isEmpty()) {
-            return; // No sub-appointments, status remains manual
+            return;
         }
 
         $allCompleted = true;
         $allCancelled = true;
-        $hasWaiting = false;
-        $hasInTreatment = false;
-        $hasPaused = false;
+        $hasActive = false;
+        $nonCancelledAllCompleted = true;
+        $hasNonCancelled = false;
 
         foreach ($subs as $sub) {
             $status = $sub->getStatus();
+
             if ($status !== SubAppointment::STATUS_COMPLETED) {
                 $allCompleted = false;
             }
             if ($status !== SubAppointment::STATUS_CANCELLED) {
                 $allCancelled = false;
+                $hasNonCancelled = true;
+                if ($status !== SubAppointment::STATUS_COMPLETED) {
+                    $nonCancelledAllCompleted = false;
+                }
             }
-            if ($status === SubAppointment::STATUS_WAITING) {
-                $hasWaiting = true;
-            }
-            if ($status === SubAppointment::STATUS_IN_TREATMENT) {
-                $hasInTreatment = true;
-            }
-            if ($status === SubAppointment::STATUS_PAUSED) {
-                $hasPaused = true;
+            if (\in_array($status, [SubAppointment::STATUS_WAITING, SubAppointment::STATUS_IN_TREATMENT, SubAppointment::STATUS_PAUSED], true)) {
+                $hasActive = true;
             }
         }
-
-        $newStatus = null;
 
         if ($allCompleted) {
             $newStatus = 'completed';
         } elseif ($allCancelled) {
             $newStatus = 'cancelled';
-        } elseif ($hasWaiting || $hasInTreatment || $hasPaused) {
+        } elseif ($hasNonCancelled && $nonCancelledAllCompleted) {
+            $newStatus = 'completed';
+        } elseif ($hasActive) {
             $newStatus = 'arrived';
+        } else {
+            $newStatus = 'scheduled';
         }
 
-        if ($newStatus && $newStatus !== $dimensionContent->getStatus()) {
+        if ($newStatus !== $dimensionContent->getStatus()) {
             $dimensionContent->setStatus($newStatus);
         }
     }

@@ -41,6 +41,7 @@ type Props = {|
                         statusColor: ?string,
                             open: boolean,
                                 onClose: () => void,
+                                    onStatusChange?: () => void,
 |};
 
 /**
@@ -237,6 +238,10 @@ class SubAppointmentDrawer extends React.Component<Props> {
                 this.subAppointments[idx] = updatedSub;
             }
             this.recalcProgress();
+
+            if (this.props.onStatusChange) {
+                this.props.onStatusChange();
+            }
         }));
     };
 

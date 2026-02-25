@@ -176,6 +176,7 @@ class DayAppointments extends React.Component<ViewProps> {
                 appointmentStart: item?.start || null,
                 appointmentEnd: item?.end || null,
                 statusColor: item?.typeColor || null,
+                onStatusChange: () => this.listStore.reload(),
             });
         }
     };
