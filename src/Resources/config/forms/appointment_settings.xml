@@ -4,7 +4,7 @@
       xsi:schemaLocation="http://schemas.sulu.io/template/template http://schemas.sulu.io/template/form-1.0.xsd"
 >
     <!-- Appointments generic settings -->
-    <key>appointments_settings</key>
+    <key>appointment_settings</key>
     <properties>
         <section name="changelog">
             <meta>

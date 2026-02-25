@@ -184,7 +184,7 @@ class AppointmentAdmin extends Admin
             $this->viewBuilderFactory
                 ->createFormViewBuilder(static::EDIT_FORM_VIEW . '.settings', '/settings')
                 ->setResourceKey(Appointment::RESOURCE_KEY)
-                ->setFormKey('appointments_settings')
+                ->setFormKey('appointment_settings')
                 ->setTabTitle('sulu_admin.settings')
                 ->setTabOrder(1024)
                 ->addToolbarActions($detailsToolbarActions)
