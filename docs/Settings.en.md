@@ -4,6 +4,8 @@
 
 Calendar and display settings can be configured in the Sulu admin panel under **Appointments → Settings**.
 
+![Settings Basic](img/settings_basic.de.png)
+
 ## Calendar Basics
 
 | Setting | Description | Default |
@@ -29,19 +31,11 @@ When enabled, users cannot scroll to empty months/weeks. This is useful for limi
 
 ### About "Show Resource Type"
 
-Displays the resource type (Doctor, Room, Device) as additional info in the calendar event. Only visible when a resource is assigned to the appointment.
-
-## Work Week (Business Hours)
-
-Configure morning and afternoon time slots per weekday. These are displayed as highlighted areas in the week/day view. Non-business hours appear with a grey background.
-
-Each day has four time fields:
-- Morning Start / Morning End
-- Afternoon Start / Afternoon End
-
-Leave fields empty to mark a day as non-working (e.g., weekends).
+Displays the resource type (Doctor, Room, Device, etc.) as additional info in the calendar event. Only visible when a resource is assigned to the appointment.
 
 ## Visual Settings
+
+![Visual settings](img/settings_visual.de.png)
 
 ### Display Mode
 
@@ -63,4 +57,19 @@ Each appointment status has its own configurable color:
 | Cancelled | Red (#f44336) | Appointment was cancelled |
 | Completed | Grey (#9e9e9e) | Appointment finished |
 
-**Note:** Resource colors take precedence over status colors. If a resource with a custom color is assigned, that color is used instead.
+**Note:** Resource colours can take precedence over status colours if the Calendar Colours option is set to ‘Resource Colours’.
+
+## Business Hours
+
+![Business Hours](img/business_hours.de.png)
+
+### Business Hours
+
+Configure morning and afternoon time slots for each day of the week (or continuously if break is disabled).
+
+Each day has four time fields:
+- Morning Start / Morning End
+- Afternoon Start / Afternoon End
+
+Days can be marked as non-working days using the switch (e.g. weekends).
+

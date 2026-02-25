@@ -4,6 +4,8 @@
 
 Sub-appointments represent individual time slots within a parent appointment. A typical use case is a medical visit where a patient sees multiple specialists or undergoes different treatments in sequence. Each sub-appointment is assigned to a specific resource (doctor, room, device) and has its own time range and status.
 
+![Sub-Appointments](img/sub_appointment.de.png)
+
 ## Concept
 
 ```
@@ -32,7 +34,11 @@ Status colors are configurable under **Settings > Visual > Sub-Appointment Statu
 
 ## Drawer Interface
 
-Sub-appointments are managed through a side drawer that opens from the calendar or day view. The drawer provides:
+![Drawer Sub-Appointment](img/drawer_sub_appointment.de.png)
+
+Sub-appointments are managed through a side drawer that opens from the calendar or day view.
+This allows sub-appointments to be displayed quickly.
+The drawer provides:
 
 - **Header**: Parent appointment title, overall status badge, and date/time range
 - **Progress Bar**: Visual completion indicator based on completed sub-appointments

@@ -4,6 +4,8 @@
 
 Kalender- und Anzeige-Einstellungen können im Sulu-Admin-Panel unter **Termine → Einstellungen** konfiguriert werden.
 
+![Settings Basic](img/settings_basic.de.png)
+
 ## Kalender Grundlagen
 
 | Einstellung | Beschreibung | Standard |
@@ -29,19 +31,11 @@ Wenn aktiviert, können Nutzer nicht in leere Monate/Wochen scrollen. Sinnvoll f
 
 ### "Ressourcen-Typ anzeigen"
 
-Zeigt den Ressourcen-Typ (Arzt, Raum, Gerät) als zusätzliche Info im Kalender-Event. Nur sichtbar, wenn dem Termin eine Ressource zugewiesen ist.
-
-## Arbeitswoche (Geschäftszeiten)
-
-Konfiguriere Vormittags- und Nachmittags-Zeitfenster pro Wochentag. Diese werden als hervorgehobene Bereiche in der Wochen-/Tagesansicht dargestellt. Zeiten außerhalb der Geschäftszeiten haben einen grauen Hintergrund.
-
-Jeder Tag hat vier Zeitfelder:
-- Vormittag Start / Vormittag Ende
-- Nachmittag Start / Nachmittag Ende
-
-Felder leer lassen, um einen Tag als arbeitsfrei zu markieren (z.B. Wochenenden).
+Zeigt den Ressourcen-Typ (Arzt, Raum, Gerät, etc.) als zusätzliche Info im Kalender-Event. Natürlich nur sichtbar, wenn dem Termin eine Ressource zugewiesen ist.
 
 ## Visuelle Einstellungen
+
+![Visual settings](img/settings_visual.de.png)
 
 ### Darstellungsmodus
 
@@ -63,4 +57,18 @@ Jeder Termin-Status hat eine eigene konfigurierbare Farbe:
 | Abgesagt | Rot (#f44336) | Termin wurde abgesagt |
 | Abgeschlossen | Grau (#9e9e9e) | Termin beendet |
 
-**Hinweis:** Ressourcen-Farben haben Vorrang vor Status-Farben. Wenn eine Ressource mit eigener Farbe zugewiesen ist, wird diese stattdessen verwendet.
+**Hinweis:** Ressourcen-Farben können Vorrang vor Status-Farben haben, wenn die Option Kalenderfarben auf "Ressourcen-Farben" eingestellt ist.
+
+## Arbeitszeiten
+
+![Business Hours](img/business_hours.de.png)
+
+## Arbeitszeiten
+
+Konfigurieren von Vormittags- und Nachmittags-Zeitfenster pro Wochentag (oder durchgehend, falls Pause ausgeschaltet).
+
+Jeder Tag hat vier Zeitfelder:
+- Vormittag Start / Vormittag Ende
+- Nachmittag Start / Nachmittag Ende
+
+Tage können mit dem Schalter als arbeitsfrei markiert werden (z.B. Wochenenden).

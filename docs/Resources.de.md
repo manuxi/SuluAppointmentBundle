@@ -5,6 +5,8 @@
 Ressourcen repräsentieren die Einheiten, denen Termine und Unter-Termine zugewiesen werden. Typische Ressourcen sind Ärzte, Räume oder medizinische Gerate. 
 Ressourcen sind als **ContentRichEntities** mit dem Sulu-DimensionContent-Muster implementiert, das mehrsprachige Unterstützung fur Titel, Beschreibung und Bild bietet. Jede Ressource tragt zudem sprachunabhängige Eigenschaften wie Typ, Farbe, Icon und Kapazität.
 
+![Resources List](img/resources_list.de.png)
+
 ## Konzept
 
 ```
@@ -41,6 +43,8 @@ sulu_appointment:
 ```
 
 ## Felder
+
+![Resources](img/resources.de.png)
 
 ### Sprachunabhängige Felder (Resource-Entity)
 

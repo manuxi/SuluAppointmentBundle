@@ -4,6 +4,8 @@
 
 Unter-Termine repräsentieren einzelne Zeitfenster innerhalb eines übergeordneten Termins. Ein typischer Anwendungsfall ist ein Arztbesuch, bei dem ein Patient mehrere Spezialisten aufsucht oder verschiedene Behandlungen nacheinander durchläuft. Jeder Unter-Termin wird einer bestimmten Ressource (Arzt, Raum, Gerät) zugewiesen und hat einen eigenen Zeitraum und Status.
 
+![Sub-Appointments](img/sub_appointment.de.png)
+
 ## Konzept
 
 ```
@@ -32,7 +34,11 @@ Status-Farben sind konfigurierbar unter **Einstellungen > Visuell > Unter-Termin
 
 ## Drawer-Oberfläche
 
-Unter-Termine werden uber einen seitlichen Drawer verwaltet, der sich aus der Kalender- oder Tagesansicht öffnet. Der Drawer bietet:
+![Drawer Sub-Appointment](img/drawer_sub_appointment.de.png)
+
+Unter-Termine können über einen seitlichen Drawer angezeigt werden, der sich aus der Kalender- oder Tagesansicht öffnet. 
+Hiermit können auf schnelle Art und Weise Untertermine angezeigt und deren Status geändert werden. Zudem können neue Untertermine angelegt werden.
+Der Drawer bietet:
 
 - **Kopfzeile**: Titel des Eltern-Termins, Status-Badge und Datums-/Zeitbereich
 - **Fortschrittsbalken**: Visuelle Fertigstellungsanzeige basierend auf abgeschlossenen Unter-Terminen
@@ -43,7 +49,7 @@ Unter-Termine werden uber einen seitlichen Drawer verwaltet, der sich aus der Ka
 
 ## Kollisionsprüfung
 
-Beim Erstellen oder Bearbeiten eines Unter-Termins pruft das System, ob die zugewiesene Ressource im angeforderten Zeitraum bereits gebucht ist. Bei einer erkannten Kollision wird eine Warnung angezeigt und das Speichern blockiert.
+Beim Erstellen oder Bearbeiten eines Unter-Termins prüft das System, ob die zugewiesene Ressource im angeforderten Zeitraum bereits gebucht ist. Bei einer erkannten Kollision wird eine Warnung angezeigt und das Speichern blockiert.
 
 ## Intelligente Vorgabewerte
 

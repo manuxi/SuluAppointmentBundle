@@ -4,6 +4,8 @@
 
 The Appointment Search (Availability Wizard) is an intelligent feature for automatically finding available time slots. It assists staff in quick scheduling without overlaps by automatically suggesting the next available slot.
 
+![Availability Wizard](img/availability_wizard.de.png)
+
 ## Features
 
 - **Collision Detection**: Warnings against double bookings for the same resource (doctor, room, equipment) in the same time period. The wizard automatically finds alternative available times.

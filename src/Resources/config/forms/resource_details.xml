@@ -14,6 +14,9 @@
                 <section name="image_section" colspan="3">
                     <properties>
                         <property name="image" type="single_media_upload" colspan="12">
+                            <meta>
+                                <title>sulu_admin.image</title>
+                            </meta>
                             <params>
                                 <param name="empty_icon" value="su-image"/>
                                 <param name="image_size" value="sulu-400x400"/>

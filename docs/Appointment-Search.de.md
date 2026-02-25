@@ -4,6 +4,8 @@
 
 Die Termin-Suche (Availability Wizard) ist eine intelligente Funktion zur automatischen Ermittlung verfügbarer Zeitfenster. Sie unterstützt Mitarbeiter bei der schnellen und überschneidungsfreien Planung von Terminen, indem sie automatisch den nächsten freien Slot vorschlägt.
 
+![Availability Wizard](img/availability_wizard.de.png)
+
 ## Funktionen
 
 - **Kollisionsprüfung**: Warnung vor Doppelbuchungen für dieselbe Ressource (Arzt, Raum, Gerät) im selben Zeitraum. Der Wizard findet automatisch alternative freie Zeiten.

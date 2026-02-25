@@ -4,6 +4,8 @@
 
 Resources represent the entities to which appointments and sub-appointments are assigned. Typical resources include doctors, rooms, or medical devices. Resources are implemented as **ContentRichEntities** using Sulu's DimensionContent pattern, which provides multilingual support for title, description, and image fields. Each resource also carries locale-independent properties such as type, color, icon, and capacity.
 
+![Resources List](img/resources_list.de.png)
+
 ## Concept
 
 ```
@@ -40,6 +42,8 @@ sulu_appointment:
 ```
 
 ## Fields
+
+![Resources](img/resources.de.png)
 
 ### Locale-Independent Fields (Resource Entity)
 
