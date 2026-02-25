@@ -16,7 +16,6 @@ import calendarOverviewStyles from './calendarOverview.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
 
 const STORAGE_KEY_VIEW = 'sulu_appointment_calendar_view';
-const STORAGE_KEY_DATE = 'sulu_appointment_calendar_date';
 
 const DAY_APPOINTMENTS_ROUTE = 'sulu_appointment.day_appointments';
 const ADD_FORM_ROUTE = 'sulu_appointment.appointment.add_form';
@@ -205,13 +204,6 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     getStoredDate = () => {
-        try {
-            const stored = localStorage.getItem(STORAGE_KEY_DATE);
-            if (stored) {
-                const d = new Date(stored);
-                if (!isNaN(d.getTime())) return d;
-            }
-        } catch (e) { /* ignore */ }
         return new Date();
     };
 
@@ -222,9 +214,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     saveDatePreference = (date) => {
-        try {
-            localStorage.setItem(STORAGE_KEY_DATE, date.toISOString());
-        } catch (e) { /* ignore */ }
+        // Obsolete: Date preference is no longer stored
     };
 
     loadResources = () => {
