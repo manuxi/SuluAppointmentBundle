@@ -140,7 +140,7 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
                                 'detail' => 'sulu_appointment.get_resource',
                             ],
                         ],
-                        'appointment_resources_versions' => [
+                        'resources_versions' => [
                             'routes' => [
                                 'list' => 'sulu_appointment.get_resource_versions',
                                 'detail' => 'sulu_appointment.get_resource',

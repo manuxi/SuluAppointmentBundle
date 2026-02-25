@@ -112,9 +112,11 @@ class AppointmentAdmin extends Admin
         $contentToolbarActions = [];
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
+            $saveWithPublishingAction = new ToolbarAction('sulu_admin.save_with_publishing');
+            $detailsToolbarActions[] = $saveWithPublishingAction;
+
             $editDropdownToolbarActions = [
                 new ToolbarAction('sulu_admin.save'),
-                new ToolbarAction('sulu_admin.publish'),
                 new ToolbarAction('sulu_admin.set_unpublished'),
             ];
 
@@ -129,7 +131,7 @@ class AppointmentAdmin extends Admin
             );
 
             $detailsToolbarActions[] = $editDropdown;
-            $contentToolbarActions['save'] = new ToolbarAction('sulu_admin.save');
+            $contentToolbarActions['save'] = $saveWithPublishingAction;
             $contentToolbarActions['edit'] = $editDropdown;
         } elseif ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
             $saveAction = new ToolbarAction('sulu_admin.save');

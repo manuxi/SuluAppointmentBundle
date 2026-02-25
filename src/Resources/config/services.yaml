@@ -100,6 +100,7 @@ services:
         arguments:
             - '@sulu_admin.view_builder_factory'
             - '@sulu_security.security_checker'
+            - '@sulu.core.localization_manager'
             - '@sulu_content.content_view_builder_factory'
             - '@Sulu\Bundle\ActivityBundle\Infrastructure\Sulu\Admin\View\ActivityViewBuilderFactoryInterface'
         tags:

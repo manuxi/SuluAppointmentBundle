@@ -1,6 +1,6 @@
 <?xml version="1.0" ?>
 <list xmlns="http://schemas.sulu.io/list-builder/list">
-    <key>appointment_resources_versions</key>
+    <key>resources_versions</key>
 
     <joins name="dimensionContent">
         <join>

@@ -10,10 +10,12 @@ use Sulu\Bundle\ActivityBundle\Infrastructure\Sulu\Admin\View\ActivityViewBuilde
 use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItem;
 use Sulu\Bundle\AdminBundle\Admin\Navigation\NavigationItemCollection;
+use Sulu\Bundle\AdminBundle\Admin\View\DropdownToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ToolbarAction;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewBuilderFactoryInterface;
 use Sulu\Bundle\AdminBundle\Admin\View\ViewCollection;
 use Sulu\Bundle\AdminBundle\Exception\NavigationItemNotFoundException;
+use Sulu\Component\Localization\Manager\LocalizationManagerInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Infrastructure\Sulu\Admin\ContentViewBuilderFactoryInterface;
@@ -31,6 +33,7 @@ class ResourceAdmin extends Admin
     public function __construct(
         private ViewBuilderFactoryInterface $viewBuilderFactory,
         private SecurityCheckerInterface $securityChecker,
+        private LocalizationManagerInterface $localizationManager,
         private ContentViewBuilderFactoryInterface $contentViewBuilderFactory,
         private ActivityViewBuilderFactoryInterface $activityViewBuilderFactory
     ) {
@@ -53,6 +56,8 @@ class ResourceAdmin extends Admin
 
     public function configureViews(ViewCollection $viewCollection): void
     {
+        $locales = $this->localizationManager->getLocales();
+
         $detailsToolbarActions = [
             new ToolbarAction('sulu_admin_extras.add_new', ['route' => static::ADD_FORM_VIEW]),
         ];
@@ -63,7 +68,25 @@ class ResourceAdmin extends Admin
             $listToolbarActions[] = new ToolbarAction('sulu_admin.add');
         }
 
-        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
+            $saveWithPublishingAction = new ToolbarAction('sulu_admin.save_with_publishing');
+            $detailsToolbarActions[] = $saveWithPublishingAction;
+
+            $editDropdownToolbarActions = [
+                new ToolbarAction('sulu_admin.save'),
+                new ToolbarAction('sulu_admin.set_unpublished'),
+            ];
+
+            $editDropdown = new DropdownToolbarAction(
+                'sulu_admin.edit',
+                'su-cog',
+                $editDropdownToolbarActions
+            );
+
+            $detailsToolbarActions[] = $editDropdown;
+            $contentToolbarActions['save'] = $saveWithPublishingAction;
+            $contentToolbarActions['edit'] = $editDropdown;
+        } elseif ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
             $saveAction = new ToolbarAction('sulu_admin.save');
             $detailsToolbarActions[] = $saveAction;
             $contentToolbarActions['save'] = $saveAction;
@@ -79,11 +102,13 @@ class ResourceAdmin extends Admin
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
             // List View
             $viewCollection->add(
-                $this->viewBuilderFactory->createListViewBuilder(static::LIST_VIEW, '/resources')
+                $this->viewBuilderFactory->createListViewBuilder(static::LIST_VIEW, '/resources/:locale')
                     ->setResourceKey(Resource::RESOURCE_KEY)
                     ->setListKey(Resource::LIST_KEY)
                     ->setTitle('sulu_appointment.resources')
                     ->addListAdapters(['table'])
+                    ->addLocales($locales)
+                    ->setDefaultLocale($locales[0])
                     ->setAddView(static::ADD_FORM_VIEW)
                     ->setEditView(static::EDIT_FORM_VIEW)
                     ->addToolbarActions($listToolbarActions)
@@ -91,8 +116,9 @@ class ResourceAdmin extends Admin
 
             // Add Form
             $viewCollection->add(
-                $this->viewBuilderFactory->createResourceTabViewBuilder(static::ADD_FORM_VIEW, '/resources/add')
+                $this->viewBuilderFactory->createResourceTabViewBuilder(static::ADD_FORM_VIEW, '/resources/:locale/add')
                     ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->addLocales($locales)
                     ->setBackView(static::LIST_VIEW)
             );
 
@@ -109,8 +135,9 @@ class ResourceAdmin extends Admin
 
             // Edit Form
             $viewCollection->add(
-                $this->viewBuilderFactory->createResourceTabViewBuilder(static::EDIT_FORM_VIEW, '/resources/:id')
+                $this->viewBuilderFactory->createResourceTabViewBuilder(static::EDIT_FORM_VIEW, '/resources/:locale/:id')
                     ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->addLocales($locales)
                     ->setBackView(static::LIST_VIEW)
                     ->setTitleProperty('title')
             );

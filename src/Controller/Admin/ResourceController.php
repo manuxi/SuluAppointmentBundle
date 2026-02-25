@@ -17,6 +17,7 @@ use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Bundle\TagBundle\Tag\TagManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Domain\Repository\DimensionContentRepositoryInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -64,7 +65,7 @@ class ResourceController
             throw new NotFoundHttpException('Resource not found');
         }
 
-        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale', 'en')));
+        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale', 'de')));
     }
 
     #[Route('/admin/api/appointment-resources', name: 'sulu_appointment.post_resource', methods: ['POST'])]
@@ -73,13 +74,28 @@ class ResourceController
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
 
         $data = json_decode($request->getContent(), true);
+        $action = $request->query->get('action');
 
         $resource = new Resource();
         $this->em->persist($resource);
 
-        $dimensionContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'en'));
+        $draftContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'de'));
+        $this->mapDataToResource($resource, $draftContent, $data);
 
-        $this->mapDataToResource($resource, $dimensionContent, $data);
+        if ($action === 'publish') {
+            $this->createVersionSnapshot($resource, $draftContent);
+
+            $liveContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'de'), DimensionContentInterface::STAGE_LIVE);
+            $this->mapDataToResource($resource, $liveContent, $data);
+
+            $now = new \DateTimeImmutable();
+            $liveContent->setWorkflowPublished($now);
+            $draftContent->setWorkflowPublished($now);
+            $liveContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+            $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+        } else {
+            $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_UNPUBLISHED);
+        }
 
         if ($resource->isDefault()) {
             $this->clearOtherDefaults(null);
@@ -88,7 +104,7 @@ class ResourceController
         $this->domainEventCollector->collect(new ResourceCreatedEvent($resource));
         $this->em->flush();
 
-        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')), 201);
+        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale', 'de')), 201);
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.put_resource', methods: ['PUT'])]
@@ -103,11 +119,36 @@ class ResourceController
         }
 
         $data = json_decode($request->getContent(), true);
+        $action = $request->query->get('action');
 
-        $dimensionContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'en'));
+        $draftContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'de'));
+        $this->mapDataToResource($resource, $draftContent, $data);
 
-        $this->createVersionSnapshot($resource, $dimensionContent);
-        $this->mapDataToResource($resource, $dimensionContent, $data);
+        if ($action === 'publish') {
+            $this->createVersionSnapshot($resource, $draftContent);
+
+            $liveContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'de'), DimensionContentInterface::STAGE_LIVE);
+            $this->mapDataToResource($resource, $liveContent, $data);
+
+            $now = new \DateTimeImmutable();
+            $liveContent->setWorkflowPublished($now);
+            $draftContent->setWorkflowPublished($now);
+            $liveContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+            $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+        } else {
+            $liveContent = null;
+            foreach ($resource->getDimensionContents() as $dc) {
+                if ($dc->getLocale() === $request->query->get('locale', 'de') && $dc->getStage() === DimensionContentInterface::STAGE_LIVE) {
+                    $liveContent = $dc;
+                    break;
+                }
+            }
+            if ($liveContent) {
+                $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_DRAFT);
+            } else {
+                $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_UNPUBLISHED);
+            }
+        }
 
         if ($resource->isDefault()) {
             $this->clearOtherDefaults($resource->getId());
@@ -116,7 +157,104 @@ class ResourceController
         $this->domainEventCollector->collect(new ResourceModifiedEvent($resource));
         $this->em->flush();
 
-        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale')));
+        return new JsonResponse($this->serializeResource($resource, $request->query->get('locale', 'de')));
+    }
+
+    #[Route('/admin/api/appointment-resources/{id}', methods: ['POST'])]
+    public function postTriggerAction(string $id, Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
+
+        $resource = $this->em->getRepository(Resource::class)->find($id);
+
+        if (!$resource) {
+            throw new NotFoundHttpException('Resource not found');
+        }
+
+        $action = $request->query->get('action');
+        $locale = $request->query->get('locale', 'de');
+
+        switch ($action) {
+            case 'publish':
+                $draft = null;
+                $live = null;
+                foreach ($resource->getDimensionContents() as $dc) {
+                    if ($dc->getLocale() === $locale) {
+                        if ($dc->getStage() === DimensionContentInterface::STAGE_DRAFT) {
+                            $draft = $dc;
+                        } elseif ($dc->getStage() === DimensionContentInterface::STAGE_LIVE) {
+                            $live = $dc;
+                        }
+                    }
+                }
+
+                if (!$draft) {
+                    $draft = $live;
+                }
+                if (!$draft) {
+                    throw new NotFoundHttpException('Content not found.');
+                }
+
+                $data = [
+                    'title' => method_exists($draft, 'getTitle') ? $draft->getTitle() : '',
+                    'description' => method_exists($draft, 'getDescription') ? $draft->getDescription() : '',
+                    'type' => $resource->getType(),
+                    'color' => $resource->getColor(),
+                    'icon' => $resource->getIcon(),
+                    'active' => $resource->isActive(),
+                    'isDefault' => $resource->isDefault(),
+                    'capacity' => $resource->getCapacity(),
+                    'building' => $resource->getBuilding(),
+                    'features' => $resource->getFeatures(),
+                    'image' => method_exists($draft, 'getImage') && $draft->getImage() ? $draft->getImage()->getId() : null,
+                    'excerpt' => $draft->getExcerptData(),
+                    'excerptCategories' => $draft->getExcerptCategoryIds(),
+                    'excerptTags' => $draft->getExcerptTagNames(),
+                ];
+
+                $this->createVersionSnapshot($resource, $draft);
+
+                $live = $this->getOrCreateDimensionContent($resource, $locale, DimensionContentInterface::STAGE_LIVE);
+                $this->mapDataToResource($resource, $live, $data);
+
+                $now = new \DateTimeImmutable();
+                $live->setWorkflowPublished($now);
+                $draft->setWorkflowPublished($now);
+                $live->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+                $draft->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+
+                $this->em->flush();
+                return new JsonResponse($this->serializeResource($resource, $locale));
+
+            case 'unpublish':
+                $live = null;
+                $draft = null;
+                foreach ($resource->getDimensionContents() as $dc) {
+                    if ($dc->getLocale() === $locale) {
+                        if ($dc->getStage() === DimensionContentInterface::STAGE_DRAFT) {
+                            $draft = $dc;
+                        } elseif ($dc->getStage() === DimensionContentInterface::STAGE_LIVE) {
+                            $live = $dc;
+                        }
+                    }
+                }
+
+                if ($live) {
+                    $resource->removeDimensionContent($live);
+                    $this->em->remove($live);
+                }
+
+                if ($draft) {
+                    $draft->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_DRAFT);
+                    $draft->setWorkflowPublished(null);
+                }
+
+                $this->em->flush();
+                return new JsonResponse($this->serializeResource($resource, $locale));
+
+            default:
+                throw new \Symfony\Component\HttpKernel\Exception\BadRequestHttpException('Invalid action.');
+        }
     }
 
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.delete_resource', methods: ['DELETE'])]
@@ -173,7 +311,7 @@ class ResourceController
         usort($data, fn($a, $b) => $b['version'] <=> $a['version']);
 
         return new JsonResponse([
-            '_embedded' => ['appointment_resources_versions' => $data],
+            '_embedded' => ['resources_versions' => $data],
             'total' => \count($data),
             'page' => 1,
             'pages' => 1,
@@ -247,7 +385,7 @@ class ResourceController
         if ($image) {
             $mediaId = $image->getId();
             try {
-                $apiMedia = $this->mediaManager->getById($mediaId, $locale ?? 'en');
+                $apiMedia = $this->mediaManager->getById($mediaId, $locale ?? 'de');
                 $apiThumbnails = $apiMedia->getThumbnails();
                 $imageData = [
                     'id' => $apiMedia->getId(),
@@ -274,6 +412,16 @@ class ResourceController
             $changerName = trim($changerUser->getContact()->getFirstName() . ' ' . $changerUser->getContact()->getLastName());
         }
 
+        $isPublished = false;
+        $publishedDate = null;
+        foreach ($resource->getDimensionContents() as $dc) {
+            if ($dc->getLocale() === ($locale ?? 'de') && $dc->getStage() === DimensionContentInterface::STAGE_LIVE) {
+                $isPublished = true;
+                $publishedDate = method_exists($dc, 'getWorkflowPublished') && $dc->getWorkflowPublished() ? $dc->getWorkflowPublished() : new \DateTime();
+                break;
+            }
+        }
+
         return [
             'id' => $resource->getId(),
             'title' => $title,
@@ -292,6 +440,10 @@ class ResourceController
             'excerpt' => $dimensionContent->getExcerptData(),
             'excerptCategories' => $dimensionContent->getExcerptCategoryIds(),
             'excerptTags' => $dimensionContent->getExcerptTagNames(),
+            'publishedState' => method_exists($dimensionContent, 'getWorkflowPlace') ? $dimensionContent->getWorkflowPlace() === WorkflowInterface::WORKFLOW_PLACE_PUBLISHED : false,
+            'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
+            'livePublished' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
+            'workflowPlace' => method_exists($dimensionContent, 'getWorkflowPlace') ? $dimensionContent->getWorkflowPlace() : 'published',
             'created' => method_exists($dimensionContent, 'getCreated') && $dimensionContent->getCreated() ? $dimensionContent->getCreated()->format(DATE_ATOM) : null,
             'creator' => $creatorUser ? $creatorUser->getId() : null,
             'creatorName' => $creatorName ?: null,
@@ -423,12 +575,12 @@ class ResourceController
         return '';
     }
 
-    private function getOrCreateDimensionContent(Resource $resource, string $locale): DimensionContentInterface
+    private function getOrCreateDimensionContent(Resource $resource, string $locale, string $stage = DimensionContentInterface::STAGE_DRAFT): DimensionContentInterface
     {
         foreach ($resource->getDimensionContents() as $dc) {
             if (
                 $dc->getLocale() === $locale
-                && $dc->getStage() === DimensionContentInterface::STAGE_DRAFT
+                && $dc->getStage() === $stage
                 && $dc->getVersion() === DimensionContentInterface::CURRENT_VERSION
             ) {
                 return $dc;
@@ -437,7 +589,7 @@ class ResourceController
 
         $dimensionContent = $resource->createDimensionContent();
         $dimensionContent->setLocale($locale);
-        $dimensionContent->setStage(DimensionContentInterface::STAGE_DRAFT);
+        $dimensionContent->setStage($stage);
         $resource->addDimensionContent($dimensionContent);
         $this->em->persist($dimensionContent);
 

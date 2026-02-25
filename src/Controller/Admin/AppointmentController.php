@@ -25,6 +25,7 @@ use Sulu\Bundle\TagBundle\Tag\TagManagerInterface;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
+use Sulu\Content\Domain\Model\WorkflowInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -490,7 +491,7 @@ class AppointmentController implements CollisionCheckInterface
         $live = $this->findContent($appointment, $content->getLocale(), DimensionContentInterface::STAGE_LIVE);
         if ($live) {
             $isPublished = true;
-            $publishedDate = new \DateTime();
+            $publishedDate = method_exists($live, 'getWorkflowPublished') && $live->getWorkflowPublished() ? $live->getWorkflowPublished() : new \DateTime();
         }
 
         $resource = $content->getAppointmentResource();
@@ -564,8 +565,10 @@ class AppointmentController implements CollisionCheckInterface
             'resourceDisplay' => $resourceDisplay,
             'resourceColor' => $resource ? $resource->getColor() : null,
             'thumbnails' => $this->getResourceThumbnails($resource),
-            'publishedState' => $isPublished,
+            'publishedState' => method_exists($content, 'getWorkflowPlace') ? $content->getWorkflowPlace() === WorkflowInterface::WORKFLOW_PLACE_PUBLISHED : false,
             'published' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
+            'livePublished' => $publishedDate ? $publishedDate->format(DATE_ATOM) : null,
+            'workflowPlace' => method_exists($content, 'getWorkflowPlace') ? $content->getWorkflowPlace() : 'published',
             'subCount' => $appointment->getSubAppointmentCount(),
             'subCompletedCount' => $appointment->getSubAppointmentCompletedCount(),
             'subProgress' => $appointment->getSubAppointmentProgress(),
@@ -761,7 +764,15 @@ class AppointmentController implements CollisionCheckInterface
 
         if ($action === 'publish') {
             $this->createVersionSnapshot($appointment, $draftContent);
-            $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+            $liveContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+
+            $now = new \DateTimeImmutable();
+            $liveContent->setWorkflowPublished($now);
+            $draftContent->setWorkflowPublished($now);
+            $liveContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+            $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+        } else {
+            $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_UNPUBLISHED);
         }
 
         $this->domainEventCollector->collect(new AppointmentCreatedEvent($appointment));
@@ -956,11 +967,19 @@ class AppointmentController implements CollisionCheckInterface
 
         if ($action === 'publish') {
             $this->createVersionSnapshot($appointment, $draftContent);
-            $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+            $liveContent = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+
+            $now = new \DateTimeImmutable();
+            $liveContent->setWorkflowPublished($now);
+            $draftContent->setWorkflowPublished($now);
+            $liveContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+            $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
         } else {
             $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
             if ($liveContent) {
-                $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+                $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_DRAFT);
+            } else {
+                $draftContent->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_UNPUBLISHED);
             }
         }
 
@@ -1004,7 +1023,14 @@ class AppointmentController implements CollisionCheckInterface
                 ];
 
                 $this->createVersionSnapshot($appointment, $draft);
-                $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+                $live = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+
+                $now = new \DateTimeImmutable();
+                $live->setWorkflowPublished($now);
+                $draft->setWorkflowPublished($now);
+                $live->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+                $draft->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_PUBLISHED);
+
                 $this->em->flush();
                 return new JsonResponse($this->serializeContent($appointment, $draft, true));
 
@@ -1012,9 +1038,12 @@ class AppointmentController implements CollisionCheckInterface
                 $live = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
                 if ($live) {
                     $this->em->remove($live);
-                    $this->em->flush();
                 }
                 $draft = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
+                if ($draft) {
+                    $draft->setWorkflowPlace(WorkflowInterface::WORKFLOW_PLACE_DRAFT);
+                }
+                $this->em->flush();
                 return new JsonResponse($this->serializeContent($appointment, $draft, true));
 
             default:
