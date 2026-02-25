@@ -112,4 +112,56 @@ class Appointment implements ContentRichEntityInterface
             }
         }
     }
+
+    public function recalculateStatus(): void
+    {
+        $dimensionContent = $this->getDimensionContents()->first();
+        if (!$dimensionContent instanceof AppointmentDimensionContent) {
+            return;
+        }
+
+        $subs = $this->getSubAppointments();
+        if ($subs->isEmpty()) {
+            return; // No sub-appointments, status remains manual
+        }
+
+        $allCompleted = true;
+        $allCancelled = true;
+        $hasWaiting = false;
+        $hasInTreatment = false;
+        $hasPaused = false;
+
+        foreach ($subs as $sub) {
+            $status = $sub->getStatus();
+            if ($status !== SubAppointment::STATUS_COMPLETED) {
+                $allCompleted = false;
+            }
+            if ($status !== SubAppointment::STATUS_CANCELLED) {
+                $allCancelled = false;
+            }
+            if ($status === SubAppointment::STATUS_WAITING) {
+                $hasWaiting = true;
+            }
+            if ($status === SubAppointment::STATUS_IN_TREATMENT) {
+                $hasInTreatment = true;
+            }
+            if ($status === SubAppointment::STATUS_PAUSED) {
+                $hasPaused = true;
+            }
+        }
+
+        $newStatus = null;
+
+        if ($allCompleted) {
+            $newStatus = 'completed';
+        } elseif ($allCancelled) {
+            $newStatus = 'cancelled';
+        } elseif ($hasWaiting || $hasInTreatment || $hasPaused) {
+            $newStatus = 'arrived';
+        }
+
+        if ($newStatus && $newStatus !== $dimensionContent->getStatus()) {
+            $dimensionContent->setStatus($newStatus);
+        }
+    }
 }

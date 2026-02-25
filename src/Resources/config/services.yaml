@@ -159,6 +159,17 @@ services:
         tags:
             - { name: kernel.event_subscriber }
 
+    # AppointmentStatusSubscriber
+    Manuxi\SuluAppointmentBundle\EventSubscriber\AppointmentStatusSubscriber:
+        arguments:
+            - '@Symfony\Bundle\SecurityBundle\Security'
+            - '@logger'
+        tags:
+            - { name: doctrine.event_listener, event: prePersist }
+            - { name: doctrine.event_listener, event: preUpdate }
+            - { name: doctrine.event_listener, event: postFlush }
+            - { name: monolog.logger, channel: appointment }
+
     # Sub-Appointment Repository
     Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository:
         class: Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository

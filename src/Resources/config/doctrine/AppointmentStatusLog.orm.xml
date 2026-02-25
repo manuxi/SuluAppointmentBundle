@@ -17,6 +17,12 @@
             </join-columns>
         </many-to-one>
 
+        <many-to-one field="subAppointment" target-entity="Manuxi\SuluAppointmentBundle\Entity\SubAppointment">
+            <join-columns>
+                <join-column name="sub_appointment_id" referenced-column-name="id" nullable="true" on-delete="CASCADE"/>
+            </join-columns>
+        </many-to-one>
+
         <field name="previousStatus" type="string" length="20" nullable="false" column="previous_status"/>
         <field name="newStatus" type="string" length="20" nullable="false" column="new_status"/>
         <field name="changedAt" type="datetime_immutable" nullable="false" column="changed_at"/>

@@ -10,6 +10,8 @@ class AppointmentStatusLog
 
     private Appointment $appointment;
 
+    private ?SubAppointment $subAppointment;
+
     private string $previousStatus;
 
     private string $newStatus;
@@ -24,15 +26,18 @@ class AppointmentStatusLog
         Appointment $appointment,
         string $previousStatus,
         string $newStatus,
+        ?SubAppointment $subAppointment = null,
         ?int $changedById = null,
-        ?string $changedByName = null
+        ?string $changedByName = null,
+        ?\DateTimeImmutable $changedAt = null,
     ) {
         $this->appointment = $appointment;
+        $this->subAppointment = $subAppointment;
         $this->previousStatus = $previousStatus;
         $this->newStatus = $newStatus;
-        $this->changedAt = new \DateTimeImmutable();
         $this->changedById = $changedById;
         $this->changedByName = $changedByName;
+        $this->changedAt = $changedAt ?? new \DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -58,6 +63,11 @@ class AppointmentStatusLog
     public function getChangedAt(): \DateTimeImmutable
     {
         return $this->changedAt;
+    }
+
+    public function getSubAppointment(): ?SubAppointment
+    {
+        return $this->subAppointment;
     }
 
     public function getChangedById(): ?int
