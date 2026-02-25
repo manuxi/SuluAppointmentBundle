@@ -53,7 +53,9 @@ class ResourceAdmin extends Admin
 
     public function configureViews(ViewCollection $viewCollection): void
     {
-        $detailsToolbarActions = [];
+        $detailsToolbarActions = [
+            new ToolbarAction('sulu_admin_extras.add_new', ['route' => static::ADD_FORM_VIEW]),
+        ];
         $contentToolbarActions = [];
         $listToolbarActions = [];
 

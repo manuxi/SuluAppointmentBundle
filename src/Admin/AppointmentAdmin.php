@@ -103,7 +103,12 @@ class AppointmentAdmin extends Admin
         // --- Appointment Toolbar Actions ---
         // $detailsToolbarActions: for the Details tab (numeric array, original structure)
         // $contentToolbarActions: for ContentViewBuilderFactory (associative with 'save'/'edit' keys)
-        $detailsToolbarActions = [];
+        $detailsToolbarActions = [
+            new ToolbarAction('sulu_admin_extras.add_new', [
+                'route' => static::ADD_FORM_VIEW,
+                'passDate' => true,
+            ]),
+        ];
         $contentToolbarActions = [];
 
         if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
