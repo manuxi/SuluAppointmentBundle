@@ -26,6 +26,7 @@ class AppointmentStatusLogTest extends TestCase
             $this->appointment,
             'scheduled',
             'confirmed',
+            null,
             42,
             'Admin User'
         );
@@ -33,6 +34,7 @@ class AppointmentStatusLogTest extends TestCase
         $this->assertSame($this->appointment, $log->getAppointment());
         $this->assertSame('scheduled', $log->getPreviousStatus());
         $this->assertSame('confirmed', $log->getNewStatus());
+        $this->assertNull($log->getSubAppointment());
         $this->assertSame(42, $log->getChangedById());
         $this->assertSame('Admin User', $log->getChangedByName());
     }
