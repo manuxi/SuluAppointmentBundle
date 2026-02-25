@@ -202,8 +202,8 @@ class ResourceAdmin extends Admin
                 $viewCollection->add(
                     $this->viewBuilderFactory
                         ->createListViewBuilder(static::EDIT_FORM_VIEW . '.insights.versions', '/versions')
-                        ->setResourceKey(Resource::RESOURCE_KEY . '_versions')
-                        ->setListKey(Resource::RESOURCE_KEY . '_versions')
+                        ->setResourceKey(Resource::LIST_KEY . '_versions')
+                        ->setListKey(Resource::LIST_KEY . '_versions')
                         ->setTabTitle('sulu_admin.versions')
                         ->addListAdapters(['table'])
                         ->addResourceStorePropertiesToListRequest(['id'])
