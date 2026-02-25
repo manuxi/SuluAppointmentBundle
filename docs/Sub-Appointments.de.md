@@ -37,15 +37,18 @@ Status-Farben sind konfigurierbar unter **Einstellungen > Visuell > Unter-Termin
 ![Drawer Sub-Appointment](img/drawer_sub_appointment.de.png)
 
 Unter-Termine können über einen seitlichen Drawer angezeigt werden, der sich aus der Kalender- oder Tagesansicht öffnet. 
-Hiermit können auf schnelle Art und Weise Untertermine angezeigt und deren Status geändert werden. Zudem können neue Untertermine angelegt werden.
+Hiermit können auf schnelle Art und Weise Unter-Termine angezeigt und deren Status geändert werden. Zudem können neue Unter-Termine angelegt werden.
+
+![Drawer Sub-Appointment Status](img/drawer_sub_appointment_status.de.png)
+
 Der Drawer bietet:
 
 - **Kopfzeile**: Titel des Eltern-Termins, Status-Badge und Datums-/Zeitbereich
 - **Fortschrittsbalken**: Visuelle Fertigstellungsanzeige basierend auf abgeschlossenen Unter-Terminen
 - **Unter-Termin-Karten**: Jede Karte zeigt die Ressource (mit Farbe), Zeitbereich, Status-Badge und optionale Notizen
 - **Drag & Drop**: Unter-Termine per Ziehen am nummerierten Griff neu anordnen
-- **Inline-Statusaenderung**: Klick auf das Status-Badge oeffnet ein Dropdown-Menue fuer schnelle Statusaktualisierungen. Nach einer erfolgreichen Statusaenderung wird die uebergeordnete Ansicht (z.B. Tagesliste) automatisch aktualisiert, um den neuen Terminstatus und Fortschritt anzuzeigen
-- **Hinzufuegen / Bearbeiten**: FormOverlay zum Erstellen oder Bearbeiten von Unter-Terminen mit Kollisionspruefung
+- **Inline-Statusänderung**: Klick auf das Status-Badge öffnet ein Dropdown-Menü für schnelle Statusaktualisierungen. Nach einer erfolgreichen Statusänderung wird die übergeordnete Ansicht (z.B. Tagesliste) automatisch aktualisiert, um den neuen Terminstatus und Fortschritt anzuzeigen
+- **Hinzufügen / Bearbeiten**: FormOverlay zum Erstellen oder Bearbeiten von Unter-Terminen mit Kollisionsprüfung
 
 ## Kollisionsprüfung
 
@@ -69,11 +72,11 @@ Der Eltern-Termin zeigt eine Fortschrittsanzeige, die den Abschluss der Unter-Te
 - **Tagesansicht**: Zeigt Fortschrittsprozentsatz und Anzahl
 - **Drawer-Kopfzeile**: Vollständiger Fortschrittsbalken mit Prozentangabe
 
-Ein Eltern-Termin gilt als vollstaendig bearbeitet, wenn alle nicht-abgesagten Unter-Termine den Status "Abgeschlossen" haben.
+Ein Eltern-Termin gilt als vollständig bearbeitet, wenn alle nicht-abgesagten Unter-Termine den Status "Abgeschlossen" haben.
 
 ### Automatische Eltern-Status-Neuberechnung
 
-Wenn sich der Status eines Unter-Termins aendert (entweder ueber den Drawer oder die API), wird der Status des Eltern-Termins automatisch anhand der kombinierten Status aller Unter-Termine neu berechnet. Die vollstaendige Status-Matrix und Details zur Audit-Protokollierung sind in [Status-Neuberechnung & Audit-Log](Status-Recalculation.de.md) dokumentiert.
+Wenn sich der Status eines Unter-Termins ändert (entweder über den Drawer oder die API), wird der Status des Eltern-Termins automatisch anhand der kombinierten Status aller Unter-Termine neu berechnet. Die vollständige Status-Matrix und Details zur Audit-Protokollierung sind in [Status-Neuberechnung & Audit-Log](Status-Recalculation.de.md) dokumentiert.
 
 ## API-Endpunkte
 
@@ -104,8 +107,8 @@ Wenn sich der Status eines Unter-Termins aendert (entweder ueber den Drawer oder
 | `resource_id` | INT | Fremdschlüssel zur Ressource     |
 | `start` | DATETIME | Startzeit                        |
 | `end` | DATETIME | Endzeit                          |
-| `status` | VARCHAR(32) | Aktueller Status-Schlussel       |
+| `status` | VARCHAR(32) | Aktueller Status-Schlüssel       |
 | `sort_order` | INT | Anzeigereihenfolge               |
 | `notes` | TEXT | Optionale Notizen                |
 | `created` | DATETIME | Erstellungszeitstempel           |
-| `changed` | DATETIME | Letzter Anderungszeitstempel     |
+| `changed` | DATETIME | Letzter Änderungszeitstempel     |
