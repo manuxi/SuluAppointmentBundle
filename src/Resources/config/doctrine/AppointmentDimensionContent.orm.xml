@@ -5,7 +5,7 @@
                   http://doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
 
     <entity name="Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent"
-            table="app_appointment_dimension_contents">
+            table="app_appointment_dc">
 
         <id name="id" type="integer" column="id">
             <generator strategy="AUTO"/>
@@ -21,6 +21,31 @@
         </field>
         <field name="ghostLocale" type="string" length="5" nullable="true" column="ghost_locale"/>
         <field name="availableLocales" type="json" nullable="true" column="available_locales"/>
+
+        <!-- AUDITABLE TRAIT FIELDS -->
+        <field name="created" type="datetime_immutable" nullable="false" column="created"/>
+        <field name="changed" type="datetime_immutable" nullable="false" column="changed"/>
+
+        <many-to-one field="creator" target-entity="Sulu\Bundle\SecurityBundle\Entity\User">
+            <join-columns>
+                <join-column name="creator_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>
+            </join-columns>
+        </many-to-one>
+
+        <many-to-one field="changer" target-entity="Sulu\Bundle\SecurityBundle\Entity\User">
+            <join-columns>
+                <join-column name="changer_id" referenced-column-name="id" on-delete="SET NULL" nullable="true"/>
+            </join-columns>
+        </many-to-one>
+
+        <!-- TEMPLATE TRAIT FIELDS - EXPLIZIT camelCase! -->
+        <field name="templateKey" type="string" length="255" nullable="true" column="templateKey"/>
+        <field name="templateData" type="json" nullable="true" column="templateData"/>
+
+        <!-- WORKFLOW TRAIT FIELDS - EXPLIZIT camelCase! -->
+        <field name="workflowPlace" type="string" length="32" nullable="true" column="workflowPlace"/>
+        <field name="workflowPublished" type="datetime_immutable" nullable="true" column="workflowPublished"/>
+
 
         <many-to-one field="appointment" target-entity="Manuxi\SuluAppointmentBundle\Entity\Appointment" inversed-by="dimensionContents">
             <join-columns>

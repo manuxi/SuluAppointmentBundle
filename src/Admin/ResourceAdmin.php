@@ -133,6 +133,8 @@ class ResourceAdmin extends Admin
             );
 
             $skipViews = [
+                static::ADD_FORM_VIEW . '.content',
+                static::EDIT_FORM_VIEW . '.content',
                 static::EDIT_FORM_VIEW . '.settings',
                 static::EDIT_FORM_VIEW . '.seo',
                 static::EDIT_FORM_VIEW . '.insights',
@@ -145,6 +147,17 @@ class ResourceAdmin extends Admin
                 }
                 $viewCollection->add($viewBuilder);
             }
+
+            $viewCollection->add(
+                $this->viewBuilderFactory
+                    ->createFormViewBuilder(static::EDIT_FORM_VIEW . '.settings', '/settings')
+                    ->setResourceKey(Resource::RESOURCE_KEY)
+                    ->setFormKey('resource_settings')
+                    ->setTabTitle('sulu_admin.settings')
+                    ->setTabOrder(1024)
+                    ->addToolbarActions($detailsToolbarActions)
+                    ->setParent(static::EDIT_FORM_VIEW)
+            );
 
             if ($this->activityViewBuilderFactory->hasActivityListPermission()) {
                 $viewCollection->add(

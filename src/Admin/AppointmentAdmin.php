@@ -159,6 +159,8 @@ class AppointmentAdmin extends Admin
         );
 
         $skipViews = [
+            static::ADD_FORM_VIEW . '.content',
+            static::EDIT_FORM_VIEW . '.content',
             static::EDIT_FORM_VIEW . '.settings',
             static::EDIT_FORM_VIEW . '.insights',
             static::EDIT_FORM_VIEW . '.insights.versions',
@@ -170,6 +172,17 @@ class AppointmentAdmin extends Admin
             }
             $viewCollection->add($viewBuilder);
         }
+
+        $viewCollection->add(
+            $this->viewBuilderFactory
+                ->createFormViewBuilder(static::EDIT_FORM_VIEW . '.settings', '/settings')
+                ->setResourceKey(Appointment::RESOURCE_KEY)
+                ->setFormKey('appointments_settings')
+                ->setTabTitle('sulu_admin.settings')
+                ->setTabOrder(1024)
+                ->addToolbarActions($detailsToolbarActions)
+                ->setParent(static::EDIT_FORM_VIEW)
+        );
 
         if ($this->activityViewBuilderFactory->hasActivityListPermission()) {
             $viewCollection->add(

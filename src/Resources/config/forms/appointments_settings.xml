@@ -6,5 +6,36 @@
     <!-- Appointments generic settings -->
     <key>appointments_settings</key>
     <properties>
+        <section name="changelog">
+            <meta>
+                <title>sulu_event.header.created_changed</title>
+            </meta>
+            <properties>
+                <property name="changed" type="datetime" disabledCondition="true" colspan="6">
+                    <meta>
+                        <title>sulu_event.changed_date</title>
+                    </meta>
+                </property>
+                <property name="changerName" type="text_line" disabledCondition="true" colspan="6">
+                    <meta>
+                        <title>sulu_event.changer</title>
+                    </meta>
+                </property>
+
+                <property name="created" type="datetime" disabledCondition="true" colspan="6">
+                    <meta>
+                        <title>sulu_event.created_date</title>
+                    </meta>
+                </property>
+                <property name="creatorName" type="text_line" disabledCondition="true" colspan="6">
+                    <meta>
+                        <title>sulu_event.creator</title>
+                    </meta>
+                </property>
+
+                <property name="changelog" type="changelog_line">
+                </property>
+            </properties>
+        </section>
     </properties>
 </form>

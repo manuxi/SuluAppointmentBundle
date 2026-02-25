@@ -5,18 +5,29 @@ declare(strict_types=1);
 namespace Manuxi\SuluAppointmentBundle\Entity;
 
 use Sulu\Bundle\ContactBundle\Entity\ContactInterface;
+use Sulu\Content\Domain\Model\AuditableInterface;
+use Sulu\Content\Domain\Model\AuditableTrait;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\DimensionContentTrait;
 use Sulu\Content\Domain\Model\ExcerptInterface;
 use Sulu\Content\Domain\Model\ExcerptTrait;
 use Sulu\Content\Domain\Model\TaxonomyInterface;
 use Sulu\Content\Domain\Model\TaxonomyTrait;
+use Sulu\Content\Domain\Model\TemplateInterface;
+use Sulu\Content\Domain\Model\TemplateTrait;
+use Sulu\Content\Domain\Model\WorkflowInterface;
+use Sulu\Content\Domain\Model\WorkflowTrait;
 
-class AppointmentDimensionContent implements DimensionContentInterface, ExcerptInterface, TaxonomyInterface
+class AppointmentDimensionContent implements DimensionContentInterface, ExcerptInterface, TaxonomyInterface, WorkflowInterface, AuditableInterface, TemplateInterface
 {
     use DimensionContentTrait;
     use ExcerptTrait;
     use TaxonomyTrait;
+    use WorkflowTrait;
+    use AuditableTrait;
+    use TemplateTrait {
+        TemplateTrait::setTemplateData as parentSetTemplateData;
+    }
 
     protected ?int $id = null;
 
@@ -49,6 +60,8 @@ class AppointmentDimensionContent implements DimensionContentInterface, ExcerptI
     public function __construct(Appointment $appointment)
     {
         $this->appointment = $appointment;
+        $this->created = new \DateTimeImmutable();
+        $this->changed = new \DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -220,6 +233,19 @@ class AppointmentDimensionContent implements DimensionContentInterface, ExcerptI
         $this->setExcerptData($dimensionContent->getExcerptData());
         $this->setExcerptCategories($dimensionContent->getExcerptCategories());
         $this->setExcerptTags($dimensionContent->getExcerptTags());
+
+        $this->workflowPlace = $dimensionContent->workflowPlace;
+        $this->workflowPublished = $dimensionContent->workflowPublished;
+    }
+
+    public function setTemplateData(array $templateData): void
+    {
+        $this->parentSetTemplateData($templateData);
+    }
+
+    public static function getTemplateType(): string
+    {
+        return Appointment::TEMPLATE_TYPE;
     }
 
 

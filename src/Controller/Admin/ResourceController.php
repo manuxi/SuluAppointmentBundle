@@ -157,8 +157,8 @@ class ResourceController
 
         $versions = $resource->getDimensionContents()->filter(
             fn(ResourceDimensionContent $c) => $c->getLocale() === $locale
-                && $c->getStage() === DimensionContentInterface::STAGE_DRAFT
-                && $c->getVersion() > 0
+            && $c->getStage() === DimensionContentInterface::STAGE_DRAFT
+            && $c->getVersion() > 0
         );
 
         $data = [];
@@ -263,6 +263,17 @@ class ResourceController
             }
         }
 
+        $creatorUser = method_exists($dimensionContent, 'getCreator') ? $dimensionContent->getCreator() : null;
+        $changerUser = method_exists($dimensionContent, 'getChanger') ? $dimensionContent->getChanger() : null;
+        $creatorName = '';
+        if ($creatorUser && $creatorUser->getContact()) {
+            $creatorName = trim($creatorUser->getContact()->getFirstName() . ' ' . $creatorUser->getContact()->getLastName());
+        }
+        $changerName = '';
+        if ($changerUser && $changerUser->getContact()) {
+            $changerName = trim($changerUser->getContact()->getFirstName() . ' ' . $changerUser->getContact()->getLastName());
+        }
+
         return [
             'id' => $resource->getId(),
             'title' => $title,
@@ -281,6 +292,12 @@ class ResourceController
             'excerpt' => $dimensionContent->getExcerptData(),
             'excerptCategories' => $dimensionContent->getExcerptCategoryIds(),
             'excerptTags' => $dimensionContent->getExcerptTagNames(),
+            'created' => method_exists($dimensionContent, 'getCreated') && $dimensionContent->getCreated() ? $dimensionContent->getCreated()->format(DATE_ATOM) : null,
+            'creator' => $creatorUser ? $creatorUser->getId() : null,
+            'creatorName' => $creatorName ?: null,
+            'changed' => method_exists($dimensionContent, 'getChanged') && $dimensionContent->getChanged() ? $dimensionContent->getChanged()->format(DATE_ATOM) : null,
+            'changer' => $changerUser ? $changerUser->getId() : null,
+            'changerName' => $changerName ?: null,
         ];
 
     }
@@ -409,7 +426,8 @@ class ResourceController
     private function getOrCreateDimensionContent(Resource $resource, string $locale): DimensionContentInterface
     {
         foreach ($resource->getDimensionContents() as $dc) {
-            if ($dc->getLocale() === $locale
+            if (
+                $dc->getLocale() === $locale
                 && $dc->getStage() === DimensionContentInterface::STAGE_DRAFT
                 && $dc->getVersion() === DimensionContentInterface::CURRENT_VERSION
             ) {

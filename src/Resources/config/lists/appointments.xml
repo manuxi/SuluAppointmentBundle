@@ -2,26 +2,90 @@
 <list xmlns="http://schemas.sulu.io/list-builder/list">
     <key>appointments</key>
 
+    <joins name="dimensionContent">
+        <join>
+            <entity-name>dimensionContent</entity-name>
+            <field-name>Manuxi\SuluAppointmentBundle\Entity\Appointment.dimensionContents</field-name>
+            <condition>
+                dimensionContent.stage = 'draft' AND dimensionContent.locale = :locale AND dimensionContent.version = 0
+            </condition>
+        </join>
+    </joins>
+
+    <joins name="ghostDimensionContent">
+        <join>
+            <entity-name>ghostDimensionContent</entity-name>
+            <field-name>Manuxi\SuluAppointmentBundle\Entity\Appointment.dimensionContents</field-name>
+            <condition>ghostDimensionContent.stage = 'draft' AND ghostDimensionContent.version = 0</condition>
+        </join>
+    </joins>
+
+    <joins name="creatorUser" ref="dimensionContent">
+        <join>
+            <entity-name>creatorUser</entity-name>
+            <field-name>dimensionContent.creator</field-name>
+        </join>
+    </joins>
+
+    <joins name="creatorContact" ref="creatorUser">
+        <join>
+            <entity-name>creatorContact</entity-name>
+            <field-name>creatorUser.contact</field-name>
+        </join>
+    </joins>
+
+    <joins name="changerUser" ref="dimensionContent">
+        <join>
+            <entity-name>changerUser</entity-name>
+            <field-name>dimensionContent.changer</field-name>
+        </join>
+    </joins>
+
+    <joins name="changerContact" ref="changerUser">
+        <join>
+            <entity-name>changerContact</entity-name>
+            <field-name>changerUser.contact</field-name>
+        </join>
+    </joins>
+
     <properties>
         <property name="id" visibility="never">
             <field-name>id</field-name>
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\Appointment</entity-name>
         </property>
 
-        <property name="publishedState" visibility="always" translation="sulu_admin.publish_state_indicator">
-            <field-name>publishedState</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+        <case-property name="publishedState" visibility="always" translation="sulu_admin.publish_state_indicator">
+            <field>
+                <field-name>workflowPlace</field-name>
+                <entity-name>dimensionContent</entity-name>
+                <joins ref="dimensionContent"/>
+            </field>
+            <field>
+                <field-name>workflowPlace</field-name>
+                <entity-name>ghostDimensionContent</entity-name>
+                <joins ref="ghostDimensionContent"/>
+            </field>
             <transformer type="publish_state_indicator"/>
-        </property>
+        </case-property>
 
-        <property name="title" visibility="always" searchability="yes" translation="sulu_appointment.title">
-            <field-name>title</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
-        </property>
+        <case-property name="title" translation="sulu_appointment.title" visibility="always" searchability="yes">
+            <field>
+                <field-name>title</field-name>
+                <entity-name>dimensionContent</entity-name>
+                <joins ref="dimensionContent"/>
+            </field>
+            <field>
+                <field-name>title</field-name>
+                <entity-name>ghostDimensionContent</entity-name>
+                <joins ref="ghostDimensionContent"/>
+            </field>
+            <transformer type="title"/>
+        </case-property>
 
         <property name="status" visibility="always" translation="sulu_appointment.status.label">
             <field-name>status</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <entity-name>dimensionContent</entity-name>
+            <joins ref="dimensionContent"/>
             <transformer type="type_color">
                 <params>
                     <param name="show_name" value="true"/>
@@ -31,12 +95,14 @@
 
         <property name="start" visibility="no" type="datetime" translation="sulu_appointment.start">
             <field-name>start</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <entity-name>dimensionContent</entity-name>
+            <joins ref="dimensionContent"/>
         </property>
 
         <property name="end" visibility="no" type="datetime" translation="sulu_appointment.end">
             <field-name>end</field-name>
-            <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
+            <entity-name>dimensionContent</entity-name>
+            <joins ref="dimensionContent"/>
         </property>
 
         <property name="startTime" visibility="always" translation="sulu_appointment.start_time">
@@ -90,6 +156,44 @@
             <entity-name>Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent</entity-name>
             <transformer type="thumbnails"/>
         </property>
+        
+        <property name="created" translation="sulu_admin.created" type="datetime" visibility="no">
+            <field-name>created</field-name>
+            <entity-name>dimensionContent</entity-name>
+            <joins ref="dimensionContent"/>
+        </property>
+
+        <concatenation-property name="creator" translation="sulu_admin.creator" visibility="no" searchability="yes">
+            <field>
+                <field-name>firstName</field-name>
+                <entity-name>creatorContact</entity-name>
+                <joins ref="creatorContact"/>
+            </field>
+            <field>
+                <field-name>lastName</field-name>
+                <entity-name>creatorContact</entity-name>
+                <joins ref="creatorContact"/>
+            </field>
+        </concatenation-property>
+
+        <property name="changed" translation="sulu_admin.changed" type="datetime" visibility="no">
+            <field-name>changed</field-name>
+            <entity-name>dimensionContent</entity-name>
+            <joins ref="dimensionContent"/>
+        </property>
+
+        <concatenation-property name="changer" translation="sulu_admin.changer" visibility="no" searchability="yes">
+            <field>
+                <field-name>firstName</field-name>
+                <entity-name>changerContact</entity-name>
+                <joins ref="changerContact"/>
+            </field>
+            <field>
+                <field-name>lastName</field-name>
+                <entity-name>changerContact</entity-name>
+                <joins ref="changerContact"/>
+            </field>
+        </concatenation-property>
 
     </properties>
 </list>

@@ -528,6 +528,17 @@ class AppointmentController implements CollisionCheckInterface
             }
         }
 
+        $creatorUser = $content->getCreator();
+        $changerUser = $content->getChanger();
+        $creatorName = '';
+        if ($creatorUser && $creatorUser->getContact()) {
+            $creatorName = trim($creatorUser->getContact()->getFirstName() . ' ' . $creatorUser->getContact()->getLastName());
+        }
+        $changerName = '';
+        if ($changerUser && $changerUser->getContact()) {
+            $changerName = trim($changerUser->getContact()->getFirstName() . ' ' . $changerUser->getContact()->getLastName());
+        }
+
         return [
             'id' => $appointment->getId(),
             'title' => $content->getTitle(),
@@ -565,6 +576,12 @@ class AppointmentController implements CollisionCheckInterface
             'excerpt' => $content->getExcerptData(),
             'excerptCategories' => $content->getExcerptCategoryIds(),
             'excerptTags' => $content->getExcerptTagNames(),
+            'created' => $content->getCreated() ? $content->getCreated()->format(DATE_ATOM) : null,
+            'creator' => $creatorUser ? $creatorUser->getId() : null,
+            'creatorName' => $creatorName ?: null,
+            'changed' => $content->getChanged() ? $content->getChanged()->format(DATE_ATOM) : null,
+            'changer' => $changerUser ? $changerUser->getId() : null,
+            'changerName' => $changerName ?: null,
         ];
     }
 
@@ -1226,8 +1243,8 @@ class AppointmentController implements CollisionCheckInterface
 
         $versions = $appointment->getDimensionContents()->filter(
             fn(AppointmentDimensionContent $c) => $c->getLocale() === $locale
-                && $c->getStage() === DimensionContentInterface::STAGE_DRAFT
-                && $c->getVersion() > 0
+            && $c->getStage() === DimensionContentInterface::STAGE_DRAFT
+            && $c->getVersion() > 0
         );
 
         $data = [];

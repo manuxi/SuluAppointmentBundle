@@ -6,6 +6,8 @@ namespace Manuxi\SuluAppointmentBundle\Entity;
 
 use JMS\Serializer\Annotation as Serializer;
 use Sulu\Bundle\MediaBundle\Entity\MediaInterface;
+use Sulu\Content\Domain\Model\AuditableInterface;
+use Sulu\Content\Domain\Model\AuditableTrait;
 use Sulu\Content\Domain\Model\ContentRichEntityInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\DimensionContentTrait;
@@ -17,18 +19,27 @@ use Sulu\Content\Domain\Model\SeoInterface;
 use Sulu\Content\Domain\Model\SeoTrait;
 use Sulu\Content\Domain\Model\TaxonomyInterface;
 use Sulu\Content\Domain\Model\TaxonomyTrait;
+use Sulu\Content\Domain\Model\TemplateInterface;
+use Sulu\Content\Domain\Model\TemplateTrait;
+use Sulu\Content\Domain\Model\WorkflowInterface;
+use Sulu\Content\Domain\Model\WorkflowTrait;
 use Symfony\Component\Serializer\Attribute\Ignore;
 
 /**
  * @implements DimensionContentInterface<Resource>
  */
-class ResourceDimensionContent implements DimensionContentInterface, ExcerptInterface, TaxonomyInterface, SeoInterface, RoutableInterface
+class ResourceDimensionContent implements DimensionContentInterface, ExcerptInterface, TaxonomyInterface, SeoInterface, RoutableInterface, WorkflowInterface, AuditableInterface, TemplateInterface
 {
     use DimensionContentTrait;
     use ExcerptTrait;
     use TaxonomyTrait;
     use RoutableTrait;
     use SeoTrait;
+    use WorkflowTrait;
+    use AuditableTrait;
+    use TemplateTrait {
+        TemplateTrait::setTemplateData as parentSetTemplateData;
+    }
 
     protected ?int $id = null;
 
@@ -42,6 +53,8 @@ class ResourceDimensionContent implements DimensionContentInterface, ExcerptInte
     public function __construct(Resource $resource)
     {
         $this->resource = $resource;
+        $this->created = new \DateTimeImmutable();
+        $this->changed = new \DateTimeImmutable();
     }
 
     public function getId(): ?int
@@ -115,6 +128,19 @@ class ResourceDimensionContent implements DimensionContentInterface, ExcerptInte
         $this->setExcerptData($dimensionContent->getExcerptData());
         $this->setExcerptCategories($dimensionContent->getExcerptCategories());
         $this->setExcerptTags($dimensionContent->getExcerptTags());
+
+        $this->workflowPlace = $dimensionContent->workflowPlace;
+        $this->workflowPublished = $dimensionContent->workflowPublished;
+    }
+
+    public function setTemplateData(array $templateData): void
+    {
+        $this->parentSetTemplateData($templateData);
+    }
+
+    public static function getTemplateType(): string
+    {
+        return Resource::TEMPLATE_TYPE;
     }
 
 
