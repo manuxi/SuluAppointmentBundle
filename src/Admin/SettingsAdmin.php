@@ -33,7 +33,7 @@ class SettingsAdmin extends Admin
 
     public function configureNavigationItems(NavigationItemCollection $navigationItemCollection): void
     {
-        if ($this->securityChecker->hasPermission(AppointmentSettings::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+        if ($this->securityChecker->hasPermission(AppointmentSettings::SECURITY_CONTEXT, PermissionTypes::VIEW)) {
             // Add to existing Appointment Navigation Item
             if ($navigationItemCollection->has(AppointmentAdmin::NAV_ITEM)) {
                 $rootNavigationItem = $navigationItemCollection->get(AppointmentAdmin::NAV_ITEM);
@@ -50,9 +50,11 @@ class SettingsAdmin extends Admin
     public function configureViews(ViewCollection $viewCollection): void
     {
         $locales = $this->localizationManager->getLocales();
-        $formToolbarActions = [
-            new ToolbarAction('sulu_admin.save'),
-        ];
+        $formToolbarActions = [];
+
+        if ($this->securityChecker->hasPermission(AppointmentSettings::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+            $formToolbarActions[] = new ToolbarAction('sulu_admin.save');
+        }
 
         // 1. Parent Resource Tab View (Singleton with dummy ID)
         $viewCollection->add(

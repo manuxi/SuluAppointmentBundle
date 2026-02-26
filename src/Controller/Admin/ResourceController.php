@@ -19,6 +19,7 @@ use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
 use Sulu\Content\Domain\Repository\DimensionContentRepositoryInterface;
+use Sulu\Component\Security\Authorization\PermissionTypes;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -39,7 +40,7 @@ class ResourceController
     #[Route('/admin/api/appointment-resources', name: 'sulu_appointment.get_resources', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+        $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::VIEW);
 
         $resources = $this->em->getRepository(Resource::class)->findAll();
         $locale = $request->query->get('locale', 'de');
@@ -57,7 +58,7 @@ class ResourceController
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.get_resource', methods: ['GET'])]
     public function get(string $id, Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+        $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::VIEW);
 
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
@@ -71,7 +72,7 @@ class ResourceController
     #[Route('/admin/api/appointment-resources', name: 'sulu_appointment.post_resource', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
+        $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::ADD);
 
         $data = json_decode($request->getContent(), true);
         $action = $request->query->get('action');
@@ -110,7 +111,7 @@ class ResourceController
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.put_resource', methods: ['PUT'])]
     public function update(string $id, Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
+        $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::EDIT);
 
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
@@ -163,7 +164,7 @@ class ResourceController
     #[Route('/admin/api/appointment-resources/{id}', methods: ['POST'])]
     public function postTriggerAction(string $id, Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
+        $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::EDIT);
 
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
@@ -260,7 +261,7 @@ class ResourceController
     #[Route('/admin/api/appointment-resources/{id}', name: 'sulu_appointment.delete_resource', methods: ['DELETE'])]
     public function delete(string $id): JsonResponse
     {
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'delete');
+        $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::DELETE);
 
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
@@ -284,7 +285,7 @@ class ResourceController
     )]
     public function getVersions(string $id, Request $request): JsonResponse
     {
-        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+        $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::VIEW);
 
         $locale = $request->query->get('locale', 'de');
         $resource = $this->em->getRepository(Resource::class)->find($id);

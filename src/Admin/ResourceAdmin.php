@@ -44,7 +44,7 @@ class ResourceAdmin extends Admin
      */
     public function configureNavigationItems(NavigationItemCollection $navigationItemCollection): void
     {
-        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+        if ($this->securityChecker->hasPermission(Resource::SECURITY_CONTEXT, PermissionTypes::VIEW)) {
             $module = $navigationItemCollection->get(AppointmentAdmin::NAV_ITEM);
             $resources = new NavigationItem(static::NAV_ITEM);
             $resources->setPosition(20);
@@ -64,11 +64,11 @@ class ResourceAdmin extends Admin
         $contentToolbarActions = [];
         $listToolbarActions = [];
 
-        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::ADD)) {
+        if ($this->securityChecker->hasPermission(Resource::SECURITY_CONTEXT, PermissionTypes::ADD)) {
             $listToolbarActions[] = new ToolbarAction('sulu_admin.add');
         }
 
-        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
+        if ($this->securityChecker->hasPermission(Resource::SECURITY_CONTEXT, PermissionTypes::LIVE)) {
             $saveWithPublishingAction = new ToolbarAction('sulu_admin.save_with_publishing');
             $detailsToolbarActions[] = $saveWithPublishingAction;
 
@@ -86,20 +86,20 @@ class ResourceAdmin extends Admin
             $detailsToolbarActions[] = $editDropdown;
             $contentToolbarActions['save'] = $saveWithPublishingAction;
             $contentToolbarActions['edit'] = $editDropdown;
-        } elseif ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+        } elseif ($this->securityChecker->hasPermission(Resource::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
             $saveAction = new ToolbarAction('sulu_admin.save');
             $detailsToolbarActions[] = $saveAction;
             $contentToolbarActions['save'] = $saveAction;
         }
 
-        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
+        if ($this->securityChecker->hasPermission(Resource::SECURITY_CONTEXT, PermissionTypes::DELETE)) {
             $deleteAction = new ToolbarAction('sulu_admin.delete');
             $detailsToolbarActions[] = $deleteAction;
             $contentToolbarActions['delete'] = $deleteAction;
             $listToolbarActions[] = new ToolbarAction('sulu_admin.delete');
         }
 
-        if ($this->securityChecker->hasPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::EDIT)) {
+        if ($this->securityChecker->hasPermission(Resource::SECURITY_CONTEXT, PermissionTypes::VIEW)) {
             // List View
             $viewCollection->add(
                 $this->viewBuilderFactory->createListViewBuilder(static::LIST_VIEW, '/resources/:locale')
@@ -157,7 +157,7 @@ class ResourceAdmin extends Admin
                 Resource::class,
                 static::EDIT_FORM_VIEW,
                 static::ADD_FORM_VIEW,
-                Appointment::SECURITY_CONTEXT,
+                Resource::SECURITY_CONTEXT,
                 $contentToolbarActions
             );
 
@@ -221,5 +221,22 @@ class ResourceAdmin extends Admin
                 );
             }
         }
+    }
+
+    public function getSecurityContexts(): array
+    {
+        return [
+            self::SULU_ADMIN_SECURITY_SYSTEM => [
+                'Appointments' => [
+                    Resource::SECURITY_CONTEXT => [
+                        PermissionTypes::VIEW,
+                        PermissionTypes::ADD,
+                        PermissionTypes::EDIT,
+                        PermissionTypes::DELETE,
+                        PermissionTypes::LIVE,
+                    ],
+                ],
+            ],
+        ];
     }
 }

@@ -7,7 +7,7 @@ A Sulu CMS bundle for appointment management with an integrated **calendar view*
 
 **English** | [🇩🇪 Deutsch](README.de.md)
 
-![Overview](docs/img/overview.png)
+![Overview](docs/img/overview.de.png)
 
 ## Features
 

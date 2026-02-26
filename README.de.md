@@ -7,7 +7,7 @@ Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** 
 
 [🇬🇧 Read English](README.md) | **Deutsch**
 
-![Overview](docs/img/overview.png)
+![Overview](docs/img/overview.de.png)
 
 ## Features
 
