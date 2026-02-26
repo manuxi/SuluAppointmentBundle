@@ -146,5 +146,11 @@
             </options>
         </field>
 
+        <field name="contactModeStrategy" type="string" length="255" nullable="true" column="contact_mode_strategy">
+            <options>
+                <option name="default">hybrid</option>
+            </options>
+        </field>
+
     </entity>
 </doctrine-mapping>

@@ -12,7 +12,6 @@ import formStyles from 'sulu-admin-bundle/views/Form/form.scss';
 
 const RESOURCE_KEY = 'appointments';
 const FORM_KEY = 'appointment_details';
-const EDIT_ROUTE = 'sulu_appointment.appointment.edit_form';
 const DAY_ROUTE = 'sulu_appointment.day_appointments';
 const CALENDAR_ROUTE = 'sulu_appointment.calendar_overview';
 const PREFILL_STORAGE_KEY = 'sulu_appointment_prefill';
@@ -100,11 +99,12 @@ class AddAppointment extends React.Component<ViewProps> {
 
             Requester.get('/admin/api/appointments/defaults' + query)
                 .then(action((items) => {
-                    this.resourceFormStore.change('start', items.start);
-                    this.resourceFormStore.change('end', items.end);
+                    const defaultContext = {isDefaultValue: true};
+                    this.resourceFormStore.change('start', items.start, defaultContext);
+                    this.resourceFormStore.change('end', items.end, defaultContext);
 
                     if (items.defaultResource) {
-                        this.resourceFormStore.change('resource', items.defaultResource);
+                        this.resourceFormStore.change('resource', items.defaultResource, defaultContext);
                     }
                 }))
                 .catch((error) => {
@@ -141,12 +141,17 @@ class AddAppointment extends React.Component<ViewProps> {
         const dateParam = router.attributes.date;
 
         this.resourceFormStore.save({ action: 'publish' })
-            .then(action((response) => {
-                router.navigate(EDIT_ROUTE, {
-                    id: response.id,
-                    locale: this.locale.get(),
-                    date: dateParam,
-                });
+            .then(action(() => {
+                if (dateParam) {
+                    router.navigate(DAY_ROUTE, {
+                        locale: this.locale.get(),
+                        date: dateParam,
+                    });
+                } else {
+                    router.navigate(CALENDAR_ROUTE, {
+                        locale: this.locale.get(),
+                    });
+                }
             }))
             .catch(action((error) => {
                 if (error.detail) {

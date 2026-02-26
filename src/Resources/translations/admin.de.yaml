@@ -47,6 +47,7 @@ sulu_appointment:
     section_content: "Beschreibung & Notizen"
     section_resource: "Ressource"
     section_room_info: "Raum-Info"
+    section_advanced: "Erweitert"
 
     status:
         label: "Status"
@@ -56,6 +57,18 @@ sulu_appointment:
         cancelled: "Abgesagt"
         completed: "Abgeschlossen"
         did_not_show: "Nicht erschienen"
+
+    strategy:
+        hybrid: "Hybrid (Autocomplete + Neuanlage)"
+        contact: "Nur Kontakt (Datenbank)"
+
+    type:
+        label: "Termin-Typ"
+
+    appointment_types:
+        default: "Standardtermin"
+        checkup: "Kontrolle"
+        treatment: "Behandlung"
 
     resource_type:
         label: "Ressourcen-Typ"

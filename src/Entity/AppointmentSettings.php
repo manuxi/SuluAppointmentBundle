@@ -58,6 +58,9 @@ class AppointmentSettings implements AuditableInterface
     // Validation
     private ?bool $strictBusinessHours = false;
 
+    // Contact Strategy
+    private ?string $contactModeStrategy = 'hybrid';
+
     // View Configuration
     private ?bool $allowViewChange = true;
     private ?array $allowedViews = ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'multiMonthThreeMonth'];
@@ -399,5 +402,15 @@ class AppointmentSettings implements AuditableInterface
     public function setStrictBusinessHours(?bool $strict): void
     {
         $this->strictBusinessHours = $strict;
+    }
+
+    public function getContactModeStrategy(): ?string
+    {
+        return $this->contactModeStrategy;
+    }
+
+    public function setContactModeStrategy(?string $strategy): void
+    {
+        $this->contactModeStrategy = $strategy;
     }
 }

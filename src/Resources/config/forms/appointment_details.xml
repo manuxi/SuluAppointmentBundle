@@ -11,12 +11,33 @@
                 <title>sulu_appointment.appointment</title>
             </meta>
             <properties>
-                <property name="title" type="text_line" mandatory="true" colspan="12">
+
+                <property name="suluContact" type="single_contact_autocomplete" mandatory="true" colspan="6">
                     <meta>
-                        <title>sulu_appointment.title</title>
+                        <title>sulu_appointment.contact</title>
                     </meta>
                     <params>
-                        <param name="headline" value="true"/>
+                        <param name="resource_key" value="contacts" />
+                        <param name="display_property" value="fullName" />
+                    </params>
+                </property>
+
+                <property name="type" type="single_select" mandatory="true" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.type.label</title>
+                    </meta>
+                    <params>
+                        <param name="values" type="collection">
+                            <param name="default">
+                                <meta><title>sulu_appointment.appointment_types.default</title></meta>
+                            </param>
+                            <param name="checkup">
+                                <meta><title>sulu_appointment.appointment_types.checkup</title></meta>
+                            </param>
+                            <param name="treatment">
+                                <meta><title>sulu_appointment.appointment_types.treatment</title></meta>
+                            </param>
+                        </param>
                     </params>
                 </property>
 
@@ -25,10 +46,7 @@
                         <title>sulu_appointment.start</title>
                     </meta>
                     <params>
-                        <!--<param name="default_value"
-                               type="expression"
-                               value="service('sulu_appointment.defaults').getDefaultStart()"/>-->
-                <param name="step" value="15"/>
+                        <param name="step" value="15"/>
                         <param name="settings_resource_key" value="appointment_settings"/>
                         <param name="default_duration" value="15"/>
                         <param name="auto_update" value="always"/>
@@ -42,14 +60,17 @@
                         <title>sulu_appointment.end</title>
                     </meta>
                     <params>
-                        <!--<param name="default_value"
-                               type="expression"
-                               value="service('sulu_appointment.defaults').getDefaultEnd()"/>-->
                         <param name="step" value="15"/>
                         <param name="start_date_field" value="start"/>
                         <param name="collision_check_url" value="/admin/api/appointments/check-collision"/>
                         <param name="collision_resource_field" value="resource"/>
                     </params>
+                </property>
+
+                <property name="resource" type="single_resource_selection" colspan="6">
+                    <meta>
+                        <title>sulu_appointment.resource_type.label</title>
+                    </meta>
                 </property>
 
                 <property name="status" type="color_select" colspan="6" mandatory="true">
@@ -66,53 +87,40 @@
                     </params>
                 </property>
 
-                <property name="resource" type="single_resource_selection" colspan="6">
-                    <meta>
-                        <title>sulu_appointment.resource_type.label</title>
-                    </meta>
-                </property>
+            </properties>
+        </section>
 
+        <section name="appointment_advanced">
+            <meta>
+                <title>sulu_appointment.section_advanced</title>
+            </meta>
+            
+            <properties>
                 <property name="arrivedAt" type="datetime" colspan="6">
                     <meta>
                         <title>sulu_appointment.arrived_at</title>
                     </meta>
                 </property>
-            </properties>
-        </section>
 
-        <section name="appointment_customer">
-            <meta>
-                <title>sulu_appointment.section_customer</title>
-            </meta>
-            <properties>
-                <property name="suluContact" type="single_contact_selection" colspan="12">
-                    <meta>
-                        <title>sulu_appointment.contact</title>
-                    </meta>
-                </property>
-                <property name="customerName" type="text_line" colspan="12">
+                <property name="customerName" type="text_line" colspan="6">
                     <meta>
                         <title>sulu_appointment.customer_name</title>
+                        <info_text>sulu_appointment.customer_name_info</info_text>
                     </meta>
                 </property>
+
                 <property name="customerEmail" type="email" colspan="6">
                     <meta>
                         <title>sulu_appointment.customer_email</title>
                     </meta>
                 </property>
+
                 <property name="customerPhone" type="phone" colspan="6">
                     <meta>
                         <title>sulu_appointment.customer_phone</title>
                     </meta>
                 </property>
-            </properties>
-        </section>
 
-        <section name="appointment_content">
-            <meta>
-                <title>sulu_appointment.section_content</title>
-            </meta>
-            <properties>
                 <property name="description" type="text_area" colspan="12">
                     <meta>
                         <title>sulu_appointment.description</title>

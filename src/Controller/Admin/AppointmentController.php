@@ -543,6 +543,7 @@ class AppointmentController implements CollisionCheckInterface
         return [
             'id' => $appointment->getId(),
             'title' => $content->getTitle(),
+            'type' => method_exists($content, 'getType') ? $content->getType() : null,
             'titleWithDate' => $this->buildTitleWithDate($content),
             'description' => $content->getDescription(),
             'notes' => $content->getNotes(),
@@ -827,8 +828,13 @@ class AppointmentController implements CollisionCheckInterface
             $this->em->persist($content);
         }
 
-        if (array_key_exists('title', $data))
+        if (array_key_exists('type', $data) && method_exists($content, 'setType')) {
+            $content->setType($data['type']);
+        }
+
+        if (array_key_exists('title', $data)) {
             $content->setTitle($data['title']);
+        }
         if (array_key_exists('description', $data))
             $content->setDescription($data['description']);
         if (array_key_exists('notes', $data))
@@ -925,6 +931,25 @@ class AppointmentController implements CollisionCheckInterface
                 $tags[] = $this->tagManager->findOrCreateByName($tagName);
             }
             $content->setExcerptTags($tags);
+        }
+
+        // Auto-generate title if type and contact are provided
+        $contactName = '';
+        if ($content->getSuluContact()) {
+            $firstName = method_exists($content->getSuluContact(), 'getFirstName') ? $content->getSuluContact()->getFirstName() : '';
+            $lastName = method_exists($content->getSuluContact(), 'getLastName') ? $content->getSuluContact()->getLastName() : '';
+            $contactName = trim($firstName . ' ' . $lastName);
+        }
+        if (!$contactName) {
+            $contactName = $content->getCustomerName() ?? '';
+        }
+
+        $typeId = method_exists($content, 'getType') ? $content->getType() : '';
+        $typeName = $typeId; // Ideally we translate this, but for backend data `typeId` is fine as base. Will depend on how color palettes work.
+
+        $generatedTitle = trim($typeName . ' - ' . $contactName, ' -');
+        if ($generatedTitle) {
+            $content->setTitle($generatedTitle);
         }
 
         return $content;

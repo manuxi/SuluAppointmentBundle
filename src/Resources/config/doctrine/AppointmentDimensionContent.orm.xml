@@ -54,6 +54,7 @@
         </many-to-one>
 
         <field name="title" type="string" length="255" nullable="true" column="title"/>
+        <field name="type" type="string" length="255" nullable="true" column="type"/>
         <field name="description" type="text" nullable="true" column="description"/>
         <field name="notes" type="text" nullable="true" column="notes"/>
         <field name="start" type="datetime" nullable="true" column="start_time"/>

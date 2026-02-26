@@ -62,6 +62,30 @@
                         <param name="default_value" value="true"/>
                     </params>
                 </property>
+
+                <property name="contactModeStrategy" type="select" mandatory="true" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.contact_mode_strategy</title>
+                        <info_text>sulu_appointment.settings.contact_mode_strategy_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="default_value" type="collection">
+                            <param name="0" value="hybrid"/>
+                        </param>
+                        <param name="values" type="collection">
+                            <param name="hybrid">
+                                <meta>
+                                    <title>sulu_appointment.strategy.hybrid</title>
+                                </meta>
+                            </param>
+                            <param name="contact">
+                                <meta>
+                                    <title>sulu_appointment.strategy.contact</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
             </properties>
         </section>
 

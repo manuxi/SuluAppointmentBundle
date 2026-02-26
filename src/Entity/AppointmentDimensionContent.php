@@ -35,6 +35,8 @@ class AppointmentDimensionContent implements DimensionContentInterface, ExcerptI
 
     protected ?string $title = null;
 
+    protected ?string $type = null;
+
     protected ?string $description = null;
 
     protected ?string $notes = null;
@@ -82,6 +84,17 @@ class AppointmentDimensionContent implements DimensionContentInterface, ExcerptI
     public function setTitle(?string $title): self
     {
         $this->title = $title;
+        return $this;
+    }
+
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
+
+    public function setType(?string $type): self
+    {
+        $this->type = $type;
         return $this;
     }
 
@@ -218,6 +231,7 @@ class AppointmentDimensionContent implements DimensionContentInterface, ExcerptI
         }
 
         $this->title = $dimensionContent->title;
+        $this->type = $dimensionContent->type;
         $this->description = $dimensionContent->description;
         $this->notes = $dimensionContent->notes;
         $this->start = $dimensionContent->start;
