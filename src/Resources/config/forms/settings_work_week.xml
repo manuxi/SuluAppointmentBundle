@@ -34,6 +34,56 @@
             </properties>
         </section>
 
+        <section name="holidaySettings">
+            <meta>
+                <title>sulu_appointment.settings.section_holiday_behavior</title>
+            </meta>
+            <properties>
+                <property name="holidayBookingRule" type="single_select" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.holiday_booking_rule</title>
+                        <info_text>sulu_appointment.settings.holiday_booking_rule_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="values" type="collection">
+                            <param name="allow">
+                                <meta>
+                                    <title>sulu_appointment.settings.holiday_booking_rule_allow</title>
+                                </meta>
+                            </param>
+                            <param name="warning">
+                                <meta>
+                                    <title>sulu_appointment.settings.holiday_booking_rule_warning</title>
+                                </meta>
+                            </param>
+                            <param name="deny">
+                                <meta>
+                                    <title>sulu_appointment.settings.holiday_booking_rule_deny</title>
+                                </meta>
+                            </param>
+                        </param>
+                    </params>
+                </property>
+
+                <property name="highlightHolidays" type="checkbox" colspan="4">
+                    <meta>
+                        <title>sulu_appointment.settings.highlight_holidays</title>
+                        <info_text>sulu_appointment.settings.highlight_holidays_info</info_text>
+                    </meta>
+                    <params>
+                        <param name="type" value="toggler"/>
+                        <param name="default_value" value="true"/>
+                    </params>
+                </property>
+
+                <property name="holidayColor" type="color" colspan="4" visibleCondition="highlightHolidays == true">
+                    <meta>
+                        <title>sulu_appointment.settings.holiday_color</title>
+                    </meta>
+                </property>
+            </properties>
+        </section>
+
         <section name="publicHolidays">
             <meta>
                 <title>sulu_appointment.settings.section_public_holidays</title>
@@ -62,5 +112,6 @@
                 </property>
             </properties>
         </section>
+
     </properties>
 </form>

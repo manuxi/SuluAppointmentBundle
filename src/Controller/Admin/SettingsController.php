@@ -119,6 +119,10 @@ class SettingsController extends AbstractRestController
             'publicHolidays' => $entity->getPublicHolidays(),
             'holidayDates' => $entity->getHolidayDates(),
 
+            'highlightHolidays' => $entity->getHighlightHolidays(),
+            'holidayColor' => $entity->getHolidayColor(),
+            'holidayBookingRule' => $entity->getHolidayBookingRule(),
+
             'allowViewChange' => $entity->getAllowViewChange(),
             'allowedViews' => $entity->getAllowedViews(),
             'multiMonthDuration' => $entity->getMultiMonthDuration(),
@@ -169,6 +173,10 @@ class SettingsController extends AbstractRestController
         if (\array_key_exists('holidayDates', $data)) {
             $entity->setHolidayDates($data['holidayDates']);
         }
+
+        $entity->setHighlightHolidays(isset($data['highlightHolidays']) ? (bool) $data['highlightHolidays'] : true);
+        $entity->setHolidayColor(isset($data['holidayColor']) ? (string) $data['holidayColor'] : '#fce4ec');
+        $entity->setHolidayBookingRule(isset($data['holidayBookingRule']) ? (string) $data['holidayBookingRule'] : 'warning');
 
         $entity->setAllowViewChange(!array_key_exists('allowViewChange', $data) || (bool) $data['allowViewChange']);
         $entity->setAllowedViews($data['allowedViews'] ?? ['dayGridMonth', 'timeGridWeek', 'timeGridDay']);

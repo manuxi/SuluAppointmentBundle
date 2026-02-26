@@ -49,6 +49,13 @@ sulu_appointment:
     section_room_info: "Room-Info"
     section_advanced: "Advanced"
 
+    # Holiday warnings
+    warning_dialog_title: "Scheduling Warning"
+    warning_public_holiday: "Warning: This day is a public holiday"
+    warning_company_holiday: "This day is during company holidays"
+    warning_weekend: "Warning: This day is not a working day"
+    warning_confirm_booking: "Are you sure you want to create an entry?"
+
     status:
         label: "Status"
         scheduled: "Scheduled"
@@ -107,6 +114,15 @@ sulu_appointment:
         public_holidays: "Public Holidays"
         section_company_holidays: "Company Holidays"
         company_holidays: "Company Holidays"
+        section_holiday_behavior: "Holiday / Vacation Behavior"
+        highlight_holidays: "Highlight holidays in calendar"
+        highlight_holidays_info: "Displays holidays and company vacations with a colored background in the calendar."
+        holiday_color: "Color for holidays & vacations"
+        holiday_booking_rule: "Booking rule for holidays"
+        holiday_booking_rule_info: "Determines what happens when clicking on a holiday or vacation date."
+        holiday_booking_rule_allow: "Allow (No warning)"
+        holiday_booking_rule_warning: "Warning (Sulu Confirm Dialog)"
+        holiday_booking_rule_deny: "Deny (Click is ignored)"
         section_appointment_colors: "Appointment Status"
         section_sub_status_colors: "Sub-Appointment Status"
 

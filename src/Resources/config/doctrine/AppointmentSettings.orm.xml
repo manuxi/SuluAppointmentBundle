@@ -60,6 +60,22 @@
         <field name="publicHolidays" type="json" nullable="true" column="public_holidays"/>
         <field name="holidayDates" type="json" nullable="true" column="holiday_dates"/>
 
+        <field name="highlightHolidays" type="boolean" nullable="true" column="highlight_holidays">
+            <options>
+                <option name="default">1</option>
+            </options>
+        </field>
+        <field name="holidayColor" type="string" length="20" nullable="true" column="holiday_color">
+            <options>
+                <option name="default">#fce4ec</option>
+            </options>
+        </field>
+        <field name="holidayBookingRule" type="string" length="20" nullable="true" column="holiday_booking_rule">
+            <options>
+                <option name="default">warning</option>
+            </options>
+        </field>
+
         <field name="eventDisplay" type="string" nullable="true" column="event_display">
             <options>
                 <option name="default">auto</option>

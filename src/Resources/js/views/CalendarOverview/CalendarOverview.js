@@ -12,6 +12,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import multiMonthPlugin from '@fullcalendar/multimonth';
 import deLocale from '@fullcalendar/core/locales/de';
+import { Dialog } from 'sulu-admin-bundle/components';
 import calendarOverviewStyles from './calendarOverview.scss';
 import type { ViewProps } from 'sulu-admin-bundle/containers';
 
@@ -178,6 +179,12 @@ class CalendarOverview extends React.Component<ViewProps> {
     tooltipData = null;
     calendarRef = null;
     containerRef = null;
+    isDialogOpen = false;
+    dialogData = {
+        title: '',
+        message: '',
+        onConfirm: null
+    };
 
     constructor(props: ViewProps) {
         super(props);
@@ -261,21 +268,31 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleDateClick = (info: Object) => {
-        const { router } = this.props;
-        router.navigate(DAY_APPOINTMENTS_ROUTE, {
-            date: info.dateStr,
-            locale: this.locale.get(),
+        this.checkWorkingDay(info.dateStr, () => {
+            const { router } = this.props;
+            router.navigate(DAY_APPOINTMENTS_ROUTE, {
+                date: info.dateStr,
+                locale: this.locale.get(),
+            });
         });
     };
 
     handleEventClick = (info: Object) => {
-        const { router } = this.props;
-        const eventDate = info.event.startStr.split('T')[0];
-        router.navigate('sulu_appointment.appointment.edit_form', {
-            id: info.event.id,
-            locale: this.locale.get(),
-            date: eventDate,
-        });
+        const navigateAction = () => {
+            const { router } = this.props;
+            const eventDate = info.event.startStr.split('T')[0];
+            router.navigate('sulu_appointment.appointment.edit_form', {
+                id: info.event.id,
+                locale: this.locale.get(),
+                date: eventDate,
+            });
+        };
+
+        if (info.event.extendedProps.isHoliday) {
+            this.checkWorkingDay(info.event.startStr.split('T')[0], navigateAction);
+        } else {
+            navigateAction();
+        }
     };
 
     handleDatesSet = (dateInfo: Object) => {
@@ -314,6 +331,7 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleEventMouseEnter = (info) => {
+        if (info.event.extendedProps.isHoliday) return;
         const { jsEvent } = info;
         this.tooltipData = {
             event: info.event,
@@ -352,6 +370,96 @@ class CalendarOverview extends React.Component<ViewProps> {
                 }
             });
         }
+    };
+
+    checkWorkingDay = action((dateStr, onConfirmAction) => {
+        const warning = this.isNonWorkingDay(dateStr);
+        if (warning) {
+            const rule = this.settings.holidayBookingRule || 'warning';
+
+            if (rule === 'allow') {
+                onConfirmAction();
+            } else if (rule === 'deny') {
+                // Do nothing, blocking interaction implicitly.
+                return;
+            } else {
+                // Default 'warning' behavior
+                this.dialogData = {
+                    title: translate('sulu_appointment.warning_dialog_title'),
+                    message: warning.message + '\n\n' + translate('sulu_appointment.warning_confirm_booking'),
+                    onConfirm: onConfirmAction
+                };
+                this.isDialogOpen = true;
+            }
+        } else {
+            onConfirmAction();
+        }
+    });
+
+    handleDialogConfirm = action(() => {
+        const data = this.dialogData;
+        if (data.onConfirm) {
+            data.onConfirm();
+        }
+        this.isDialogOpen = false;
+    });
+
+    handleDialogCancel = action(() => {
+        this.isDialogOpen = false;
+    });
+
+    isNonWorkingDay = (dateStr) => {
+        const { settings } = this;
+        if (!settings) return null;
+
+        const publicHolidays = settings.publicHolidays;
+        if (publicHolidays && publicHolidays.holidays && publicHolidays.holidays.length > 0) {
+            const hit = publicHolidays.holidays.find(h => h.enabled && h.date === dateStr);
+            if (hit) return { type: 'public_holiday', message: translate('sulu_appointment.warning_public_holiday') + (hit.localName || hit.name ? ` (${hit.localName || hit.name})` : '') };
+        }
+
+        const holidayDates = settings.holidayDates;
+        if (holidayDates && holidayDates.length > 0) {
+            for (const period of holidayDates) {
+                const start = period.start;
+                const end = period.end;
+                if (!start || !end) continue;
+
+                if (period.recurring) {
+                    const startMd = start.substring(5);
+                    const endMd = end.substring(5);
+                    const dateMd = dateStr.substring(5);
+
+                    if (startMd <= endMd) {
+                        if (dateMd >= startMd && dateMd <= endMd) return { type: 'company_holiday', message: translate('sulu_appointment.warning_company_holiday') + (period.title || period.name ? ` (${period.title || period.name})` : '') };
+                    } else {
+                        if (dateMd >= startMd || dateMd <= endMd) return { type: 'company_holiday', message: translate('sulu_appointment.warning_company_holiday') + (period.title || period.name ? ` (${period.title || period.name})` : '') };
+                    }
+                } else if (dateStr >= start && dateStr <= end) {
+                    return { type: 'company_holiday', message: translate('sulu_appointment.warning_company_holiday') + (period.title || period.name ? ` (${period.title || period.name})` : '') };
+                }
+            }
+        }
+
+        // Check for weekends based on business hours
+        const dateObj = new Date(dateStr);
+        const dayOfWeekStr = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][dateObj.getDay()];
+        let isWeekend = false;
+
+        if (settings.businessHours && settings.businessHours[dayOfWeekStr]) {
+            if (!settings.businessHours[dayOfWeekStr].enabled) {
+                isWeekend = true;
+            }
+        } else if (dateObj.getDay() === 0 || dateObj.getDay() === 6) {
+            // Default to Sat/Sun if no business hours are defined
+            isWeekend = true;
+        }
+
+        if (isWeekend) {
+            return { type: 'weekend', message: translate('sulu_appointment.warning_weekend') };
+        }
+
+        return null;
     };
 
     renderEventContent = (eventInfo) => {
@@ -435,6 +543,95 @@ class CalendarOverview extends React.Component<ViewProps> {
                 };
             })
             : [];
+
+        // Determine highlight behavior and color defaults
+        const highlightHolidays = settings.highlightHolidays !== false; // Default to true if not set
+        const holidayColor = settings.holidayColor || '#fce4ec';
+
+        if (highlightHolidays && settings.publicHolidays) {
+            const publicHolidays = settings.publicHolidays.holidays;
+            if (publicHolidays && publicHolidays.length > 0) {
+                publicHolidays.forEach(holiday => {
+                    if (holiday.enabled && holiday.date) {
+                        calendarEvents.push({
+                            id: 'ph_' + holiday.date,
+                            title: holiday.localName || holiday.name || translate('sulu_appointment.settings.public_holidays'),
+                            start: holiday.date,
+                            allDay: true,
+                            display: 'block',
+                            backgroundColor: holidayColor,
+                            textColor: '#880e4f',
+                            borderColor: holidayColor,
+                            extendedProps: {
+                                isHoliday: true,
+                                description: translate('sulu_appointment.settings.public_holidays')
+                            }
+                        });
+                    }
+                });
+            }
+        }
+
+        if (highlightHolidays && settings.holidayDates) {
+            settings.holidayDates.forEach((period, idx) => {
+                if (period.start && period.end) {
+                    const endDate = new Date(period.end);
+                    endDate.setDate(endDate.getDate() + 1);
+                    const endStr = endDate.toISOString().split('T')[0];
+
+                    if (period.recurring) {
+                        const currentYear = this.currentMonth.getFullYear();
+                        const years = [currentYear - 1, currentYear, currentYear + 1];
+
+                        years.forEach(year => {
+                            const startMd = period.start.substring(5);
+                            const endMd = period.end.substring(5);
+                            let startStr = `${year}-${startMd}`;
+                            let curEndStr = `${year}-${endMd}`;
+
+                            if (startMd > endMd) {
+                                curEndStr = `${year + 1}-${endMd}`;
+                            }
+
+                            const endD = new Date(curEndStr);
+                            endD.setDate(endD.getDate() + 1);
+
+                            calendarEvents.push({
+                                id: `ch_${idx}_${year}`,
+                                title: period.title || period.name || translate('sulu_appointment.settings.company_holidays'),
+                                start: startStr,
+                                end: endD.toISOString().split('T')[0],
+                                allDay: true,
+                                display: 'block',
+                                backgroundColor: holidayColor,
+                                textColor: '#880e4f',
+                                borderColor: holidayColor,
+                                extendedProps: {
+                                    isHoliday: true,
+                                    description: translate('sulu_appointment.settings.company_holidays')
+                                }
+                            });
+                        });
+                    } else {
+                        calendarEvents.push({
+                            id: 'ch_' + idx,
+                            title: period.title || period.name || translate('sulu_appointment.settings.company_holidays'),
+                            start: period.start,
+                            end: endStr,
+                            allDay: true,
+                            display: 'block',
+                            backgroundColor: holidayColor,
+                            textColor: '#880e4f',
+                            borderColor: holidayColor,
+                            extendedProps: {
+                                isHoliday: true,
+                                description: translate('sulu_appointment.settings.company_holidays')
+                            }
+                        });
+                    }
+                }
+            });
+        }
 
         const allowedViews = settings.allowedViews || ['dayGridMonth', 'timeGridWeek', 'timeGridDay', 'multiMonthThreeMonth'];
 
@@ -573,6 +770,16 @@ class CalendarOverview extends React.Component<ViewProps> {
                     )}
                 </div>
                 {GlobalDrawer && <GlobalDrawer />}
+                <Dialog
+                    cancelText={translate('sulu_admin.cancel')}
+                    confirmText={translate('sulu_admin.ok')}
+                    onCancel={this.handleDialogCancel}
+                    onConfirm={this.handleDialogConfirm}
+                    open={this.isDialogOpen}
+                    title={this.dialogData.title}
+                >
+                    <p style={{ whiteSpace: 'pre-line' }}>{this.dialogData.message}</p>
+                </Dialog>
             </div>
         );
     }
@@ -594,6 +801,8 @@ decorate(CalendarOverview, {
     handleEventMouseLeave: action,
     handleOpenDrawer: action,
     handleOpenWizard: action,
+    isDialogOpen: observable,
+    dialogData: observable,
 });
 
 const ObservedCalendarOverview = observer(CalendarOverview);

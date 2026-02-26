@@ -49,6 +49,13 @@ sulu_appointment:
     section_room_info: "Raum-Info"
     section_advanced: "Erweitert"
 
+    # Holiday warnings
+    warning_dialog_title: "Terminplanung Warnung"
+    warning_public_holiday: "Achtung: Dieser Tag ist ein Feiertag"
+    warning_company_holiday: "Dieser Tag befindet sich in den Ferien"
+    warning_weekend: "Achtung: Dieser Tag ist kein Arbeitstag"
+    warning_confirm_booking: "Soll wirklich ein Eintrag getätigt werden?"
+
     status:
         label: "Status"
         scheduled: "Geplant"
@@ -107,6 +114,15 @@ sulu_appointment:
         public_holidays: "Gesetzliche Feiertage"
         section_company_holidays: "Betriebsferien"
         company_holidays: "Betriebsferien"
+        section_holiday_behavior: "Verhalten bei Feiertagen / Ferien"
+        highlight_holidays: "Ferien & Feiertage im Kalender hervorheben"
+        highlight_holidays_info: "Zeigt Feiertage und Betriebsferien farblich markiert im Kalender an."
+        holiday_color: "Farbe für Ferien & Feiertage"
+        holiday_booking_rule: "Buchungsregel für Ferien & Feiertage"
+        holiday_booking_rule_info: "Bestimmt, was passiert, wenn man auf einen Feiertag oder Ferientag klickt."
+        holiday_booking_rule_allow: "Erlauben (Keine Warnung)"
+        holiday_booking_rule_warning: "Warnung (Bestätigungsdialog)"
+        holiday_booking_rule_deny: "Untersagen (Klick wird ignoriert)"
         section_appointment_colors: "Termin-Status"
         section_sub_status_colors: "Untertermin-Status"
 

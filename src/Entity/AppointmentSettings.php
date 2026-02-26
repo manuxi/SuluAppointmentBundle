@@ -34,6 +34,11 @@ class AppointmentSettings implements AuditableInterface
     private ?array $publicHolidays = null;
     private ?array $holidayDates = null;
 
+    // Holiday Behavior
+    private ?bool $highlightHolidays = true;
+    private ?string $holidayColor = '#fce4ec';
+    private ?string $holidayBookingRule = 'warning'; // 'allow', 'warning', 'deny'
+
     // Visual Settings
     private ?string $eventDisplay = 'auto'; // 'auto' (dots) or 'block' (bars)
     private ?string $calendarColorMode = 'status';
@@ -212,6 +217,37 @@ class AppointmentSettings implements AuditableInterface
     {
         $this->holidayDates = $holidayDates;
         return $this;
+    }
+
+    public function getHighlightHolidays(): ?bool
+    {
+        return $this->highlightHolidays;
+    }
+
+    public function setHighlightHolidays(?bool $highlight): self
+    {
+        $this->highlightHolidays = $highlight;
+        return $this;
+    }
+
+    public function getHolidayColor(): ?string
+    {
+        return $this->holidayColor;
+    }
+
+    public function setHolidayColor(?string $color): void
+    {
+        $this->holidayColor = $color;
+    }
+
+    public function getHolidayBookingRule(): ?string
+    {
+        return $this->holidayBookingRule;
+    }
+
+    public function setHolidayBookingRule(?string $rule): void
+    {
+        $this->holidayBookingRule = $rule;
     }
 
     public function getEventDisplay(): ?string
