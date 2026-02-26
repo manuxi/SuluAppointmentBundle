@@ -223,3 +223,5 @@ Termine müssen im LIVE-Stage sein. Der Kalender zeigt nur veröffentlichte Term
 - [Ressourcen](docs/Resources.de.md)
 - [Unter-Termine](docs/Sub-Appointments.de.md)
 - [Termin-Suche](docs/Appointment-Search.de.md)
+- [Termin-Typen](docs/Appointment-Types.de.md)
+- [Status-Neuberechnung](docs/Status-Recalculation.de.md)

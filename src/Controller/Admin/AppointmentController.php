@@ -23,6 +23,11 @@ use Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect;
 use Manuxi\SuluAppointmentBundle\Service\AvailableTimeService;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Bundle\CategoryBundle\Entity\CategoryRepositoryInterface;
+use Sulu\Bundle\ContactBundle\Entity\Contact;
+use Sulu\Bundle\ContactBundle\Entity\Email;
+use Sulu\Bundle\ContactBundle\Entity\EmailType;
+use Sulu\Bundle\ContactBundle\Entity\Phone;
+use Sulu\Bundle\ContactBundle\Entity\PhoneType;
 use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Bundle\TagBundle\Tag\TagManagerInterface;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
@@ -1212,25 +1217,12 @@ class AppointmentController implements CollisionCheckInterface
     {
         // Auto-create if no contact but name is given
         if (empty($data['suluContact']) && !empty($data['customerName'])) {
-            $contact = new \Sulu\Bundle\ContactBundle\Entity\Contact();
+            $contact = new Contact();
             $this->updateContactEntity($contact, $data);
             $this->em->persist($contact);
             $this->em->flush();
             $data['suluContact'] = $contact->getId();
             return;
-        }
-
-        // Update if contact is given
-        if (!empty($data['suluContact'])) {
-            $contactId = $this->extractContactId($data['suluContact']);
-            if ($contactId) {
-                $contact = $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\ContactInterface::class)->find($contactId);
-                if ($contact) {
-                    $this->updateContactEntity($contact, $data);
-                    $this->em->persist($contact);
-                    $this->em->flush();
-                }
-            }
         }
     }
 
@@ -1250,7 +1242,7 @@ class AppointmentController implements CollisionCheckInterface
         return null;
     }
 
-    private function updateContactEntity(\Sulu\Bundle\ContactBundle\Entity\Contact $contact, array $data): void
+    private function updateContactEntity(Contact $contact, array $data): void
     {
         if (!empty($data['customerName'])) {
             $name = $data['customerName'];
@@ -1271,10 +1263,10 @@ class AppointmentController implements CollisionCheckInterface
             $emailObj = $contact->getEmails()->first();
             if ($emailStr) {
                 if (!$emailObj) {
-                    $emailType = $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\EmailType::class)->findOneBy(['id' => 1])
-                        ?? $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\EmailType::class)->findOneBy([]);
+                    $emailType = $this->em->getRepository(EmailType::class)->findOneBy(['id' => 1])
+                        ?? $this->em->getRepository(EmailType::class)->findOneBy([]);
                     if ($emailType) {
-                        $emailObj = new \Sulu\Bundle\ContactBundle\Entity\Email();
+                        $emailObj = new Email();
                         $emailObj->setEmailType($emailType);
                         $contact->addEmail($emailObj);
                         $this->em->persist($emailObj);
@@ -1291,10 +1283,10 @@ class AppointmentController implements CollisionCheckInterface
             $phoneObj = $contact->getPhones()->first();
             if ($phoneStr) {
                 if (!$phoneObj) {
-                    $phoneType = $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\PhoneType::class)->findOneBy(['id' => 1])
-                        ?? $this->em->getRepository(\Sulu\Bundle\ContactBundle\Entity\PhoneType::class)->findOneBy([]);
+                    $phoneType = $this->em->getRepository(PhoneType::class)->findOneBy(['id' => 1])
+                        ?? $this->em->getRepository(PhoneType::class)->findOneBy([]);
                     if ($phoneType) {
-                        $phoneObj = new \Sulu\Bundle\ContactBundle\Entity\Phone();
+                        $phoneObj = new Phone();
                         $phoneObj->setPhoneType($phoneType);
                         $contact->addPhone($phoneObj);
                         $this->em->persist($phoneObj);

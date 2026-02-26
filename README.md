@@ -223,3 +223,5 @@ Appointments must be in LIVE stage. The calendar only shows published appointmen
 - [Resources](docs/Resources.en.md)
 - [Sub-Appointments](docs/Sub-Appointments.en.md)
 - [Appointment Search](docs/Appointment-Search.en.md)
+- [Appointment Types](docs/Appointment-Types.en.md)
+- [Status Recalculation](docs/Status-Recalculation.en.md)

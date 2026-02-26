@@ -73,3 +73,18 @@ Each day has four time fields:
 
 Days can be marked as non-working days using the switch (e.g. weekends).
 
+## Holiday / Vacation Behavior
+
+You can configure how public holidays and company vacations appear and behave in the calendar:
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| **Highlight holidays** | Show non-working days with a distinct background in the calendar | On |
+| **Holiday color** | The color to use for the holiday background highlighting | Light Pink |
+| **Booking rule** | What happens when a user clicks on a holiday to create an appointment | Warning |
+
+**Booking rules:**
+- `Allow`: Disables warnings entirely. The user can book appointments on holidays seamlessly.
+- `Warning`: A Sulu confirmation dialog warns the user that the selected day is a holiday/weekend. They can confirm or cancel.
+- `Deny`: Booking is strictly blocked. Clicks are silently ignored.
+

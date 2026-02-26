@@ -6,7 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **Configurable Appointment Types**: Appointment types are now completely configurable via YAML using the `SuluAdminExtrasBundle`'s `ColorPaletteProvider`. The bundle ships with 8 default types (default, checkup, treatment, consultation, emergency, followup, surgery, vaccination) with an optimized, modern color palette.
+- **Dynamic Appointment Titles**: The `AppointmentController` now dynamically builds the appointment title using the translated name of the selected appointment type and the contact's full name (via `getFullName()`).
+- **UI ColorSelect Integration**: The appointment type selection in the backend edit form has been upgraded from a generic `single_select` to a visual `color_select`, allowing users to see the associated color directly in the dropdown.
 - **AppointmentStatusSubscriber**: New `did_not_show` cascade — when a parent appointment is set to `did_not_show`, all sub-appointments that are not already `cancelled` are set to `cancelled`
+- **Configurable Holiday Behavior**: Added admin settings to toggle holiday highlighting, choose a custom color for holidays/vacations, and set a booking rule (`allow`, `warning`, or `deny`) when clicking on non-working days.
 
 ### Changed
 

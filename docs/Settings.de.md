@@ -72,3 +72,18 @@ Jeder Tag hat vier Zeitfelder:
 - Nachmittag Start / Nachmittag Ende
 
 Tage können mit dem Schalter als arbeitsfrei markiert werden (z.B. Wochenenden).
+
+## Verhalten bei Feiertagen / Ferien
+
+Sie können konfigurieren, wie gesetzliche Feiertage und Betriebsferien im Kalender angezeigt werden und wie sie sich bei Klicks verhalten:
+
+| Einstellung | Beschreibung                                                                   | Standard |
+|-------------|--------------------------------------------------------------------------------|---------|
+| **Ferien & Feiertage hervorheben** | Zeigt arbeitsfreie Tage mit einem farbigen Hintergrund im Kalender an          | An |
+| **Farbe** | Die Farbe für die Feiertags-Hintergrundmarkierung                              | Hellrosa |
+| **Buchungsregel** | Was passiert, wenn man auf einen Feiertag klickt, um einen Termin zu erstellen | Warnung |
+
+**Verfügbare Buchungsregeln:**
+- `Erlauben`: Deaktiviert alle Warnungen. Der Termin kann reibungslos angelegt werden.
+- `Warnung`: Ein Sulu-Bestätigungsdialog warnt den Benutzer, dass der gewählte Tag ein Feiertag/Wochenende ist, und fragt nach Bestätigung.
+- `Untersagen`: Eine Buchung wird strikt blockiert. Der Klick wird ohne Meldung ignoriert.
