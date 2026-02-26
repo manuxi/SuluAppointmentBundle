@@ -77,6 +77,7 @@ services:
             - '@sulu_media.media_manager'
             - '@sulu.repository.category'
             - '@sulu_tag.tag_manager'
+            - '@Manuxi\SuluAdminExtrasBundle\Service\ColorPaletteProvider'
         public: true
         tags:
             - { name: controller.service_arguments }

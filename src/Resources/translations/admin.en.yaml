@@ -76,6 +76,11 @@ sulu_appointment:
         default: "Default Appointment"
         checkup: "Checkup"
         treatment: "Treatment"
+        consultation: "Consultation"
+        emergency: "Emergency"
+        followup: "Follow-up"
+        surgery: "Surgery"
+        vaccination: "Vaccination"
 
     resource_type:
         label: "Resource Type"

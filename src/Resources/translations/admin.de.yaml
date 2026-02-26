@@ -76,6 +76,11 @@ sulu_appointment:
         default: "Standardtermin"
         checkup: "Kontrolle"
         treatment: "Behandlung"
+        consultation: "Beratung"
+        emergency: "Notfall"
+        followup: "Nachkontrolle"
+        surgery: "Operation"
+        vaccination: "Impfung"
 
     resource_type:
         label: "Ressourcen-Typ"

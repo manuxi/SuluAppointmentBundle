@@ -8,6 +8,7 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Manuxi\SuluAdminExtrasBundle\Api\CollisionCheckInterface;
+use Manuxi\SuluAdminExtrasBundle\Service\ColorPaletteProvider;
 use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentCreatedEvent;
 use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentModifiedEvent;
 use Manuxi\SuluAppointmentBundle\Domain\Event\AppointmentRemovedEvent;
@@ -19,8 +20,10 @@ use Manuxi\SuluAppointmentBundle\Exception\AppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Exception\StartAfterEndException;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Manuxi\SuluAppointmentBundle\Service\AppointmentStatusSelect;
+use Manuxi\SuluAppointmentBundle\Service\AvailableTimeService;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Bundle\CategoryBundle\Entity\CategoryRepositoryInterface;
+use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Bundle\TagBundle\Tag\TagManagerInterface;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
@@ -36,16 +39,17 @@ use Symfony\Component\Routing\Attribute\Route;
 class AppointmentController implements CollisionCheckInterface
 {
     public function __construct(
-        private AppointmentRepository $repository,
-        private SecurityCheckerInterface $securityChecker,
-        private EntityManagerInterface $em,
-        private AppointmentStatusSelect $statusSelect,
-        private DomainEventCollectorInterface $domainEventCollector,
-        private TrashManagerInterface $trashManager,
-        private \Manuxi\SuluAppointmentBundle\Service\AvailableTimeService $availableTimeService,
-        private \Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface $mediaManager,
-        private CategoryRepositoryInterface $categoryRepository,
-        private TagManagerInterface $tagManager
+        private readonly AppointmentRepository $repository,
+        private readonly SecurityCheckerInterface $securityChecker,
+        private readonly EntityManagerInterface $em,
+        private readonly AppointmentStatusSelect $statusSelect,
+        private readonly DomainEventCollectorInterface $domainEventCollector,
+        private readonly TrashManagerInterface $trashManager,
+        private readonly AvailableTimeService $availableTimeService,
+        private readonly MediaManagerInterface $mediaManager,
+        private readonly CategoryRepositoryInterface $categoryRepository,
+        private readonly TagManagerInterface $tagManager,
+        private readonly ColorPaletteProvider $colorPaletteProvider
     ) {
     }
 
@@ -540,10 +544,27 @@ class AppointmentController implements CollisionCheckInterface
             $changerName = trim($changerUser->getContact()->getFirstName() . ' ' . $changerUser->getContact()->getLastName());
         }
 
+        // Extract the raw type key from "key:color" format if it contains a colon
+        $rawType = method_exists($content, 'getType') ? $content->getType() : null;
+        $typeId = $rawType ?: 'default';
+        if (\str_contains($typeId, ':')) {
+            $typeId = \explode(':', $typeId, 2)[0];
+        }
+
+        $typeName = current($this->colorPaletteProvider->getValues('appointment_types'))['title'] ?? $typeId;
+        $typeColor = '#cccccc';
+        foreach ($this->colorPaletteProvider->getValues('appointment_types') as $val) {
+            if ($val['name'] === $typeId) {
+                $typeName = $val['title'];
+                $typeColor = explode(':', $val['value'])[1] ?? '#cccccc';
+                break;
+            }
+        }
+
         return [
             'id' => $appointment->getId(),
             'title' => $content->getTitle(),
-            'type' => method_exists($content, 'getType') ? $content->getType() : null,
+            'type' => $rawType,
             'titleWithDate' => $this->buildTitleWithDate($content),
             'description' => $content->getDescription(),
             'notes' => $content->getNotes(),
@@ -558,6 +579,9 @@ class AppointmentController implements CollisionCheckInterface
             'typeColor' => $this->statusSelect->getColor($rawStatus),
             'typeName' => $this->statusSelect->getStatusName($rawStatus),
             'typeRaw' => $rawStatus,
+            'appointmentTypeColor' => $typeColor,
+            'appointmentTypeName' => $typeName,
+            'appointmentTypeRaw' => $typeId,
             'resource' => $content->getResourceId(),
             'resourceId' => $content->getResourceId(),
             'resourceType' => $resource ? $resource->getType() : null,
@@ -935,19 +959,25 @@ class AppointmentController implements CollisionCheckInterface
 
         // Auto-generate title if type and contact are provided
         $contactName = '';
-        if ($content->getSuluContact()) {
-            $firstName = method_exists($content->getSuluContact(), 'getFirstName') ? $content->getSuluContact()->getFirstName() : '';
-            $lastName = method_exists($content->getSuluContact(), 'getLastName') ? $content->getSuluContact()->getLastName() : '';
-            $contactName = trim($firstName . ' ' . $lastName);
+        if ($content->getSuluContact() && method_exists($content->getSuluContact(), 'getFullName')) {
+            $contactName = $content->getSuluContact()->getFullName();
         }
         if (!$contactName) {
             $contactName = $content->getCustomerName() ?? '';
         }
 
+        // Extract the raw type key from "key:color" format if it contains a colon
         $typeId = method_exists($content, 'getType') ? $content->getType() : '';
-        $typeName = $typeId; // Ideally we translate this, but for backend data `typeId` is fine as base. Will depend on how color palettes work.
+        if (\str_contains($typeId, ':')) {
+            $typeId = \explode(':', $typeId, 2)[0];
+        }
 
-        $generatedTitle = trim($typeName . ' - ' . $contactName, ' -');
+        if (!$typeId) {
+            $typeId = 'default';
+        }
+
+        $typeNameKey = $this->colorPaletteProvider->getColorName('appointment_types', $typeId) ?: $typeId;
+        $generatedTitle = trim($typeNameKey . ' - ' . $contactName, ' -');
         if ($generatedTitle) {
             $content->setTitle($generatedTitle);
         }

@@ -194,6 +194,26 @@ class SuluAppointmentExtension extends Extension implements PrependExtensionInte
             );
         }
 
+        if ($container->hasExtension('sulu_admin_extras')) {
+            $container->prependExtensionConfig(
+                'sulu_admin_extras',
+                [
+                    'color_palettes' => [
+                        'appointment_types' => [
+                            'default' => ['color' => '#8e9eab', 'name' => 'sulu_appointment.appointment_types.default'],        // Subdued cool grey
+                            'checkup' => ['color' => '#10b981', 'name' => 'sulu_appointment.appointment_types.checkup'],        // Vibrant mint green
+                            'treatment' => ['color' => '#3b82f6', 'name' => 'sulu_appointment.appointment_types.treatment'],      // Bright, modern blue
+                            'consultation' => ['color' => '#8b5cf6', 'name' => 'sulu_appointment.appointment_types.consultation'],   // Elegant violet/purple
+                            'emergency' => ['color' => '#ef4444', 'name' => 'sulu_appointment.appointment_types.emergency'],      // Softened solid red
+                            'followup' => ['color' => '#f59e0b', 'name' => 'sulu_appointment.appointment_types.followup'],       // Warm golden orange
+                            'surgery' => ['color' => '#78716c', 'name' => 'sulu_appointment.appointment_types.surgery'],        // Clean taupe/warm grey
+                            'vaccination' => ['color' => '#06b6d4', 'name' => 'sulu_appointment.appointment_types.vaccination'],    // Crisp cyan
+                        ],
+                    ],
+                ]
+            );
+        }
+
         $container->loadFromExtension('framework', [
             'translator' => ['paths' => [__DIR__ . '/../Resources/translations/']],
         ]);
