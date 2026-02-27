@@ -345,7 +345,8 @@ class CalendarOverview extends React.Component<ViewProps> {
             QUICK_ADD_FORM_KEY,
         );
 
-        const cm = this.currentMonth;
+        const api = this.calendarRef.current ? this.calendarRef.current.getApi() : null;
+        const cm = api ? api.getDate() : new Date();
         const dateStr = cm.getFullYear() + '-' + String(cm.getMonth() + 1).padStart(2, '0') + '-' + String(cm.getDate()).padStart(2, '0');
 
         Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateStr) + '&locale=' + locale)
