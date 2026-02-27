@@ -99,9 +99,11 @@
             <field-name>status</field-name>
             <entity-name>dimensionContent</entity-name>
             <joins ref="dimensionContent"/>
-            <transformer type="type_color">
+            <transformer type="status_switcher">
                 <params>
-                    <param name="show_name" value="true"/>
+                    <param name="show_name" value="false"/>
+                    <param name="options_api_url" value="/admin/api/appointments/statuses"/>
+                    <param name="patch_api_url" value="/admin/api/appointments/[id]/status"/>
                 </params>
             </transformer>
         </property>

@@ -1299,6 +1299,71 @@ class AppointmentController implements CollisionCheckInterface
         }
     }
 
+    #[Route('/appointments/statuses', name: 'sulu_appointment.get_statuses', methods: ['GET'], priority: 10)]
+    public function getStatuses(Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission('sulu.appointments.appointments', 'view');
+        $locale = $request->query->get('locale', 'de');
+
+        $statuses = [];
+        foreach ($this->statusSelect->getValues($locale) as $statusValue) {
+            $statuses[] = [
+                'id' => $statusValue['name'],
+                'title' => $statusValue['title'],
+                'color' => $this->statusSelect->getColor($statusValue['name']),
+            ];
+        }
+
+        return new JsonResponse(['statuses' => $statuses]);
+    }
+
+    #[Route('/appointments/{id}/status', name: 'sulu_appointment.patch_appointment_status', methods: ['PATCH'])]
+    public function patchStatus(string $id, Request $request): JsonResponse
+    {
+        $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'edit');
+
+        $appointment = $this->repository->findOneByUuid($id);
+        if (!$appointment) {
+            throw new NotFoundHttpException('Appointment not found.');
+        }
+
+        $data = json_decode($request->getContent(), true);
+        if (!isset($data['status'])) {
+            throw new BadRequestHttpException('Missing "status" in request body.');
+        }
+
+        $locale = $request->query->get('locale', 'de');
+        $newStatus = $data['status'];
+
+        $draftContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
+        if ($draftContent) {
+            $draftContent->setStatus($newStatus);
+            if ($newStatus === 'arrived' && $draftContent->getArrivedAt() === null) {
+                $draftContent->setArrivedAt(new DateTime());
+            }
+        }
+
+        $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+        if ($liveContent) {
+            $liveContent->setStatus($newStatus);
+            if ($newStatus === 'arrived' && $liveContent->getArrivedAt() === null) {
+                $liveContent->setArrivedAt(new DateTime());
+            }
+        }
+
+        if ($draftContent || $liveContent) {
+            $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
+            $this->em->flush();
+        }
+
+        $contentToSerialize = $draftContent ?: $liveContent;
+        if (!$contentToSerialize) {
+            throw new NotFoundHttpException('Content not found.');
+        }
+
+        return new JsonResponse($this->serializeContent($appointment, $contentToSerialize, true));
+    }
+
     #[Route(
         path: '/appointments/{id}/versions.{_format}',
         name: 'sulu_appointment.get_appointment_versions',
