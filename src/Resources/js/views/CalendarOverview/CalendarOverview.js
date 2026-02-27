@@ -206,6 +206,16 @@ class CalendarOverview extends React.Component<ViewProps> {
     componentDidMount() {
         this.loadSettings();
         this.loadResources();
+
+        const routeDate = this.getStoredDate();
+        if (this.calendarRef && this.calendarRef.current) {
+            const api = this.calendarRef.current.getApi();
+            if (api) {
+                api.gotoDate(routeDate);
+            }
+        }
+        this.currentMonth = routeDate;
+
         this.loadEvents();
     }
 
@@ -218,6 +228,14 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     getStoredDate = () => {
+        const { router } = this.props;
+        const routeDate = router.attributes && router.attributes.date;
+        if (routeDate) {
+            const parsed = new Date(routeDate);
+            if (!isNaN(parsed.getTime())) {
+                return parsed;
+            }
+        }
         return new Date();
     };
 
@@ -327,8 +345,8 @@ class CalendarOverview extends React.Component<ViewProps> {
             QUICK_ADD_FORM_KEY,
         );
 
-        const now = new Date();
-        const dateStr = now.toISOString().split('T')[0];
+        const cm = this.currentMonth;
+        const dateStr = cm.getFullYear() + '-' + String(cm.getMonth() + 1).padStart(2, '0') + '-' + String(cm.getDate()).padStart(2, '0');
 
         Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateStr) + '&locale=' + locale)
             .then(action((defaults) => {

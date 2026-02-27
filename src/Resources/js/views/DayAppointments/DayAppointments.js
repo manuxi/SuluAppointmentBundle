@@ -185,8 +185,13 @@ class DayAppointments extends React.Component<ViewProps> {
         );
 
         const dateParam = this.date.get();
+        let dateStr = null;
         if (dateParam) {
-            Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateParam) + '&locale=' + locale)
+            const d = new Date(dateParam);
+            dateStr = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        }
+        if (dateStr) {
+            Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateStr) + '&locale=' + locale)
                 .then(action((defaults) => {
                     if (this.quickAddResourceStore) {
                         if (defaults.start) {
@@ -200,7 +205,7 @@ class DayAppointments extends React.Component<ViewProps> {
                         }
                     }
                 }))
-                .catch(() => {});
+                .catch(() => { });
         }
 
         this.quickAddOpen = true;
@@ -454,6 +459,7 @@ export default withToolbar(DayAppointments, function () {
             onClick: () => {
                 router.navigate(CALENDAR_ROUTE, {
                     locale: this.locale.get(),
+                    date: this.date.get(),
                 });
             },
         },
