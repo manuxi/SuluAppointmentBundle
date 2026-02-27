@@ -10,6 +10,8 @@ sulu_appointment:
     description_info: "Allgemeine Beschreibung"
     color: "Farbe"
     add: "Hinzufügen"
+    quick_add_title: "Schnelleingabe Termin"
+    quick_add_sub_title: "Schnelleingabe Untertermin"
     appointments_for: "Termine für"
     today_list: "Heute anzeigen"
     mark_arrived: "Als eingetroffen markieren"

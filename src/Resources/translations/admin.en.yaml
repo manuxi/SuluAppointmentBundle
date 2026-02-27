@@ -10,6 +10,8 @@ sulu_appointment:
     description_info: "Common Description"
     color: "Color"
     add: "Add"
+    quick_add_title: "Quick Add Appointment"
+    quick_add_sub_title: "Quick Add Sub-Appointment"
     appointments_for: "Appointments for"
     today_list: "Show today"
     mark_arrived: "Mark as Arrived"

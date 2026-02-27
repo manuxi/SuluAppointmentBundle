@@ -2,9 +2,11 @@
 import React from 'react';
 import { action, observable } from 'mobx';
 import { observer } from 'mobx-react';
-import { List, ListStore, withToolbar } from 'sulu-admin-bundle/containers';
+import { List, ListStore, withToolbar, resourceFormStoreFactory } from 'sulu-admin-bundle/containers';
+import FormOverlay from 'sulu-admin-bundle/containers/FormOverlay';
 import Icon from 'sulu-admin-bundle/components/Icon';
 import ResourceRequester from 'sulu-admin-bundle/services/ResourceRequester';
+import ResourceStore from 'sulu-admin-bundle/stores/ResourceStore';
 import Requester from 'sulu-admin-bundle/services/Requester';
 import { translate } from 'sulu-admin-bundle/utils';
 import dayAppointmentsStyles from './dayAppointments.scss';
@@ -20,6 +22,7 @@ const LIST_KEY = 'appointments';
 const USER_SETTINGS_KEY = 'day_appointments';
 const SHOW_COMPLETED_STORAGE_KEY = 'sulu_appointment_show_completed';
 const PREFILL_STORAGE_KEY = 'sulu_appointment_prefill';
+const QUICK_ADD_FORM_KEY = 'appointment_quick_add';
 
 @observer
 class DayAppointments extends React.Component<ViewProps> {
@@ -29,6 +32,10 @@ class DayAppointments extends React.Component<ViewProps> {
     showCompleted: IObservableValue<boolean> = observable.box(false);
     @observable listStore: ListStore;
     refreshInterval: ?IntervalID = null;
+
+    @observable.ref quickAddFormStore = null;
+    @observable.ref quickAddResourceStore = null;
+    @observable quickAddOpen: boolean = false;
 
     static remountViewOnLogin = true;
 
@@ -95,6 +102,7 @@ class DayAppointments extends React.Component<ViewProps> {
             clearInterval(this.refreshInterval);
             this.refreshInterval = null;
         }
+        this.destroyQuickAddFormStore();
         this.listStore.destroy();
     }
 
@@ -162,6 +170,63 @@ class DayAppointments extends React.Component<ViewProps> {
     closeDropdown = () => {
         this.isDropdownOpen = false;
     };
+
+    /* Quick-Add Popover */
+
+    @action openQuickAddOverlay = () => {
+        this.destroyQuickAddFormStore();
+
+        const locale = this.locale.get() || 'de';
+        this.quickAddResourceStore = new ResourceStore(RESOURCE_KEY, undefined, { locale: this.locale });
+
+        this.quickAddFormStore = resourceFormStoreFactory.createFromResourceStore(
+            this.quickAddResourceStore,
+            QUICK_ADD_FORM_KEY,
+        );
+
+        const dateParam = this.date.get();
+        if (dateParam) {
+            Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateParam) + '&locale=' + locale)
+                .then(action((defaults) => {
+                    if (this.quickAddResourceStore) {
+                        if (defaults.start) {
+                            this.quickAddResourceStore.set('start', defaults.start);
+                        }
+                        if (defaults.end) {
+                            this.quickAddResourceStore.set('end', defaults.end);
+                        }
+                        if (defaults.defaultResource) {
+                            this.quickAddResourceStore.set('resource', defaults.defaultResource);
+                        }
+                    }
+                }))
+                .catch(() => {});
+        }
+
+        this.quickAddOpen = true;
+    };
+
+    @action handleQuickAddConfirm = () => {
+        this.destroyQuickAddFormStore();
+        this.quickAddOpen = false;
+        this.listStore.reload();
+    };
+
+    @action handleQuickAddClose = () => {
+        this.destroyQuickAddFormStore();
+        this.quickAddOpen = false;
+    };
+
+    destroyQuickAddFormStore() {
+        if (this.quickAddFormStore && typeof this.quickAddFormStore.destroy === 'function') {
+            this.quickAddFormStore.destroy();
+        }
+        if (this.quickAddResourceStore) {
+            this.quickAddResourceStore.destroy();
+        }
+        this.quickAddFormStore = null;
+        this.quickAddResourceStore = null;
+    }
 
     @action
     handleOpenDrawer = (id: string | number) => {
@@ -300,6 +365,17 @@ class DayAppointments extends React.Component<ViewProps> {
                     />
                 )}
                 {GlobalDrawer && <GlobalDrawer />}
+                {this.quickAddOpen && this.quickAddFormStore && (
+                    <FormOverlay
+                        confirmText={translate('sulu_admin.save')}
+                        formStore={this.quickAddFormStore}
+                        onClose={this.handleQuickAddClose}
+                        onConfirm={this.handleQuickAddConfirm}
+                        open={true}
+                        size="small"
+                        title={translate('sulu_appointment.quick_add_title')}
+                    />
+                )}
             </div>
         );
     }
@@ -331,22 +407,12 @@ export default withToolbar(DayAppointments, function () {
 
     const items = [];
 
-    if (addRoute) {
-        items.push({
-            icon: 'su-plus-circle',
-            label: translate('sulu_admin.add'),
-            onClick: () => {
-                const currentDate = this.date.get();
-                const currentLocale = this.locale.get();
-
-                router.navigate(addRoute, {
-                    locale: currentLocale,
-                    date: currentDate,
-                });
-            },
-            type: 'button',
-        });
-    }
+    items.push({
+        icon: 'su-plus-circle',
+        label: translate('sulu_admin.add'),
+        onClick: this.openQuickAddOverlay,
+        type: 'button',
+    });
 
     items.push({
         icon: 'su-search',

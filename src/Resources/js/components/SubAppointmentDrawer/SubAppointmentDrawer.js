@@ -41,7 +41,7 @@ type Props = {|
                         statusColor: ?string,
                             open: boolean,
                                 onClose: () => void,
-                                    onStatusChange?: () => void,
+                                    onStatusChange ?: () => void,
 |};
 
 /**
@@ -554,7 +554,7 @@ class SubAppointmentDrawer extends React.Component<Props> {
                         title={
                             this.resourceStore && this.resourceStore.id
                                 ? translate('sulu_admin.edit')
-                                : translate('sulu_admin.create')
+                                : translate('sulu_appointment.quick_add_sub_title')
                         }
                     />
                 )}

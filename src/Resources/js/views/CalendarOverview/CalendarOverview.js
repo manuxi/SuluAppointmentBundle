@@ -3,7 +3,9 @@ import React from 'react';
 import { action, observable, decorate } from 'mobx';
 import { observer } from 'mobx-react';
 import { userStore } from 'sulu-admin-bundle/stores';
-import { withToolbar } from 'sulu-admin-bundle/containers';
+import { withToolbar, resourceFormStoreFactory } from 'sulu-admin-bundle/containers';
+import FormOverlay from 'sulu-admin-bundle/containers/FormOverlay';
+import ResourceStore from 'sulu-admin-bundle/stores/ResourceStore';
 import { Requester } from 'sulu-admin-bundle/services';
 import { translate } from 'sulu-admin-bundle/utils';
 import FullCalendar from '@fullcalendar/react';
@@ -20,6 +22,8 @@ const STORAGE_KEY_VIEW = 'sulu_appointment_calendar_view';
 
 const DAY_APPOINTMENTS_ROUTE = 'sulu_appointment.day_appointments';
 const ADD_FORM_ROUTE = 'sulu_appointment.appointment.add_form';
+const QUICK_ADD_FORM_KEY = 'appointment_quick_add';
+const RESOURCE_KEY = 'appointments';
 
 const STATUS_KEYS = ['scheduled', 'confirmed', 'arrived', 'cancelled', 'completed'];
 
@@ -185,6 +189,9 @@ class CalendarOverview extends React.Component<ViewProps> {
         message: '',
         onConfirm: null
     };
+    quickAddFormStore = null;
+    quickAddResourceStore = null;
+    quickAddOpen = false;
 
     constructor(props: ViewProps) {
         super(props);
@@ -310,15 +317,59 @@ class CalendarOverview extends React.Component<ViewProps> {
     };
 
     handleAdd = () => {
-        const { router } = this.props;
+        this.destroyQuickAddFormStore();
+
+        const locale = this.locale.get() || 'de';
+        this.quickAddResourceStore = new ResourceStore(RESOURCE_KEY, undefined, { locale: this.locale });
+
+        this.quickAddFormStore = resourceFormStoreFactory.createFromResourceStore(
+            this.quickAddResourceStore,
+            QUICK_ADD_FORM_KEY,
+        );
+
         const now = new Date();
         const dateStr = now.toISOString().split('T')[0];
 
-        router.navigate(ADD_FORM_ROUTE, {
-            locale: this.locale.get(),
-            date: dateStr,
-        });
+        Requester.get('/admin/api/appointments/defaults?date=' + encodeURIComponent(dateStr) + '&locale=' + locale)
+            .then(action((defaults) => {
+                if (this.quickAddResourceStore) {
+                    if (defaults.start) {
+                        this.quickAddResourceStore.set('start', defaults.start);
+                    }
+                    if (defaults.end) {
+                        this.quickAddResourceStore.set('end', defaults.end);
+                    }
+                    if (defaults.defaultResource) {
+                        this.quickAddResourceStore.set('resource', defaults.defaultResource);
+                    }
+                }
+            }))
+            .catch(() => { });
+
+        this.quickAddOpen = true;
     };
+
+    handleQuickAddConfirm = () => {
+        this.destroyQuickAddFormStore();
+        this.quickAddOpen = false;
+        this.loadEvents();
+    };
+
+    handleQuickAddClose = () => {
+        this.destroyQuickAddFormStore();
+        this.quickAddOpen = false;
+    };
+
+    destroyQuickAddFormStore() {
+        if (this.quickAddFormStore && typeof this.quickAddFormStore.destroy === 'function') {
+            this.quickAddFormStore.destroy();
+        }
+        if (this.quickAddResourceStore) {
+            this.quickAddResourceStore.destroy();
+        }
+        this.quickAddFormStore = null;
+        this.quickAddResourceStore = null;
+    }
 
     getResourceColor = (resourceId) => {
         if (!resourceId || !this.resources) return null;
@@ -770,6 +821,17 @@ class CalendarOverview extends React.Component<ViewProps> {
                     )}
                 </div>
                 {GlobalDrawer && <GlobalDrawer />}
+                {this.quickAddOpen && this.quickAddFormStore && (
+                    <FormOverlay
+                        confirmText={translate('sulu_admin.save')}
+                        formStore={this.quickAddFormStore}
+                        onClose={this.handleQuickAddClose}
+                        onConfirm={this.handleQuickAddConfirm}
+                        open={true}
+                        size="small"
+                        title={translate('sulu_appointment.quick_add_title')}
+                    />
+                )}
                 <Dialog
                     cancelText={translate('sulu_admin.cancel')}
                     confirmText={translate('sulu_admin.ok')}
@@ -799,10 +861,16 @@ decorate(CalendarOverview, {
     tooltipData: observable,
     handleEventMouseEnter: action,
     handleEventMouseLeave: action,
+    handleAdd: action,
     handleOpenDrawer: action,
     handleOpenWizard: action,
     isDialogOpen: observable,
     dialogData: observable,
+    quickAddFormStore: observable,
+    quickAddResourceStore: observable,
+    quickAddOpen: observable,
+    handleQuickAddConfirm: action,
+    handleQuickAddClose: action,
 });
 
 const ObservedCalendarOverview = observer(CalendarOverview);
