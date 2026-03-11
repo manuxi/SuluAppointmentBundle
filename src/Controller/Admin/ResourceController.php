@@ -44,14 +44,37 @@ class ResourceController
 
         $resources = $this->em->getRepository(Resource::class)->findAll();
         $locale = $request->query->get('locale', 'de');
+        $sortBy = $request->query->get('sortBy', 'title');
+        $sortOrder = strtoupper($request->query->get('sortOrder', 'ASC'));
+
+        $data = array_map(function ($r) use ($locale) {
+            return $this->serializeResource($r, $locale);
+        }, $resources);
+
+        usort($data, function (array $a, array $b) use ($sortBy, $sortOrder): int {
+            $valA = $a[$sortBy] ?? null;
+            $valB = $b[$sortBy] ?? null;
+
+            if ($valA === null && $valB === null) {
+                return 0;
+            }
+            if ($valA === null) {
+                return 1;
+            }
+            if ($valB === null) {
+                return -1;
+            }
+
+            $cmp = $valA <=> $valB;
+
+            return $sortOrder === 'DESC' ? -$cmp : $cmp;
+        });
 
         return new JsonResponse([
             '_embedded' => [
-                'appointment_resources' => array_map(function ($r) use ($locale) {
-                    return $this->serializeResource($r, $locale);
-                }, $resources),
+                'appointment_resources' => array_values($data),
             ],
-            'total' => count($resources),
+            'total' => count($data),
         ]);
     }
 

@@ -459,6 +459,8 @@ class AppointmentController implements CollisionCheckInterface
         }
 
         $showCompleted = $request->query->getBoolean('showCompleted', false);
+        $sortBy = $request->query->get('sortBy', 'start');
+        $sortOrder = strtoupper($request->query->get('sortOrder', 'ASC'));
 
         $appointments = $this->repository->findForCalendar($locale, $start, $end, null, []);
 
@@ -477,8 +479,27 @@ class AppointmentController implements CollisionCheckInterface
             $data[] = $this->serializeContent($appointment, $content, false);
         }
 
+        usort($data, function (array $a, array $b) use ($sortBy, $sortOrder): int {
+            $valA = $a[$sortBy] ?? null;
+            $valB = $b[$sortBy] ?? null;
+
+            if ($valA === null && $valB === null) {
+                return 0;
+            }
+            if ($valA === null) {
+                return 1;
+            }
+            if ($valB === null) {
+                return -1;
+            }
+
+            $cmp = $valA <=> $valB;
+
+            return $sortOrder === 'DESC' ? -$cmp : $cmp;
+        });
+
         return new JsonResponse([
-            '_embedded' => ['appointments' => $data],
+            '_embedded' => ['appointments' => array_values($data)],
             'total' => count($data),
         ]);
     }
