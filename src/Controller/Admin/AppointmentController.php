@@ -31,6 +31,7 @@ use Sulu\Bundle\ContactBundle\Entity\PhoneType;
 use Sulu\Bundle\MediaBundle\Media\Manager\MediaManagerInterface;
 use Sulu\Bundle\TagBundle\Tag\TagManagerInterface;
 use Sulu\Bundle\TrashBundle\Application\TrashManager\TrashManagerInterface;
+use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Content\Domain\Model\WorkflowInterface;
@@ -43,6 +44,11 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/admin/api')]
 class AppointmentController implements CollisionCheckInterface
 {
+    use JsonRequestTrait;
+
+    private const DATE_FIELDS = ['start', 'end', 'arrivedAt'];
+    private const INACTIVE_STATUSES = ['cancelled', 'deleted'];
+
     public function __construct(
         private readonly AppointmentRepository $repository,
         private readonly SecurityCheckerInterface $securityChecker,
@@ -266,7 +272,11 @@ class AppointmentController implements CollisionCheckInterface
 
         $timeParam = $request->query->get('time');
         if ($timeParam) {
-            $start = new DateTime($date->format('Y-m-d') . ' ' . $timeParam);
+            try {
+                $start = new DateTime($date->format('Y-m-d') . ' ' . $timeParam);
+            } catch (Exception $e) {
+                throw new BadRequestHttpException('Invalid value for "time".', $e);
+            }
             $end = clone $start;
             $end->modify("+{$slotDuration} minutes");
 
@@ -706,8 +716,8 @@ class AppointmentController implements CollisionCheckInterface
     {
         $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'edit');
 
-        $data = json_decode($request->getContent(), true);
-        $ids = $data['ids'] ?? [];
+        $data = $this->decodeJsonBody($request);
+        $ids = is_array($data['ids'] ?? null) ? $data['ids'] : [];
         $locale = $request->query->get('locale', 'de');
         $updated = [];
 
@@ -722,6 +732,7 @@ class AppointmentController implements CollisionCheckInterface
                 continue;
             }
 
+            $this->assertNoCollisionOnReactivation($appointment, $content, 'arrived');
             $content->setStatus('arrived');
             if ($content->getArrivedAt() === null) {
                 $content->setArrivedAt(new DateTime());
@@ -743,8 +754,8 @@ class AppointmentController implements CollisionCheckInterface
     {
         $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, 'edit');
 
-        $data = json_decode($request->getContent(), true);
-        $ids = $data['ids'] ?? [];
+        $data = $this->decodeJsonBody($request);
+        $ids = is_array($data['ids'] ?? null) ? $data['ids'] : [];
         $locale = $request->query->get('locale', 'de');
         $updated = [];
 
@@ -759,6 +770,7 @@ class AppointmentController implements CollisionCheckInterface
                 continue;
             }
 
+            $this->assertNoCollisionOnReactivation($appointment, $content, 'completed');
             $content->setStatus('completed');
             $this->domainEventCollector->collect(new AppointmentModifiedEvent($appointment));
             $updated[] = $this->serializeContent($appointment, $content);
@@ -798,9 +810,15 @@ class AppointmentController implements CollisionCheckInterface
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
 
-        $data = json_decode($request->getContent(), true);
         $locale = $request->query->get('locale', 'de');
         $action = $request->query->get('action');
+
+        if ($action === 'publish') {
+            $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE);
+        }
+
+        $data = $this->decodeJsonBody($request);
+        $this->assertValidDateFields($data, self::DATE_FIELDS);
 
         if ($this->hasCollision($data)) {
             throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
@@ -866,7 +884,35 @@ class AppointmentController implements CollisionCheckInterface
         return $this->repository->hasCollision($resourceId, $start, $end, $excludeUuid);
     }
 
-    private function createOrUpdateContent(Appointment $appointment, string $locale, string $stage, array $data): AppointmentDimensionContent
+    /**
+     * Rejects a status change that brings a cancelled/deleted appointment back
+     * while its slot has been booked by another appointment in the meantime.
+     */
+    private function assertNoCollisionOnReactivation(
+        Appointment $appointment,
+        AppointmentDimensionContent $content,
+        string $newStatus
+    ): void {
+        if (!in_array($content->getStatus(), self::INACTIVE_STATUSES, true)
+            || in_array($newStatus, self::INACTIVE_STATUSES, true)
+        ) {
+            return;
+        }
+
+        $resourceId = $content->getResourceId();
+        $start = $content->getStart();
+        if (!$resourceId || !$start) {
+            return;
+        }
+
+        $end = $content->getEnd() ?? (clone $start)->modify('+15 minutes');
+
+        if ($this->repository->hasCollision((string) $resourceId, $start, $end, $appointment->getId())) {
+            throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
+        }
+    }
+
+    private function findOrCreateContent(Appointment $appointment, string $locale, string $stage): AppointmentDimensionContent
     {
         $content = $this->findContent($appointment, $locale, $stage);
 
@@ -877,6 +923,13 @@ class AppointmentController implements CollisionCheckInterface
             $appointment->addDimensionContent($content);
             $this->em->persist($content);
         }
+
+        return $content;
+    }
+
+    private function createOrUpdateContent(Appointment $appointment, string $locale, string $stage, array $data): AppointmentDimensionContent
+    {
+        $content = $this->findOrCreateContent($appointment, $locale, $stage);
 
         if (array_key_exists('type', $data) && method_exists($content, 'setType')) {
             $content->setType($data['type']);
@@ -993,7 +1046,7 @@ class AppointmentController implements CollisionCheckInterface
         }
 
         // Extract the raw type key from "key:color" format if it contains a colon
-        $typeId = method_exists($content, 'getType') ? $content->getType() : '';
+        $typeId = (method_exists($content, 'getType') ? $content->getType() : null) ?? '';
         if (\str_contains($typeId, ':')) {
             $typeId = \explode(':', $typeId, 2)[0];
         }
@@ -1023,7 +1076,13 @@ class AppointmentController implements CollisionCheckInterface
 
         $locale = $request->query->get('locale', 'de');
         $action = $request->query->get('action');
-        $data = json_decode($request->getContent(), true);
+
+        if ($action === 'publish') {
+            $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE);
+        }
+
+        $data = $this->decodeJsonBody($request);
+        $this->assertValidDateFields($data, self::DATE_FIELDS);
 
         if ($this->hasCollision($data, $id)) {
             throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
@@ -1075,13 +1134,17 @@ class AppointmentController implements CollisionCheckInterface
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
 
+        $action = $request->query->get('action');
+        $locale = $request->query->get('locale', 'de');
+
+        if (in_array($action, ['publish', 'unpublish'], true)) {
+            $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::LIVE);
+        }
+
         $appointment = $this->repository->findOneByUuid($id);
         if (!$appointment) {
             throw new NotFoundHttpException('Appointment not found.');
         }
-
-        $action = $request->query->get('action');
-        $locale = $request->query->get('locale', 'de');
 
         switch ($action) {
             case 'publish':
@@ -1093,18 +1156,12 @@ class AppointmentController implements CollisionCheckInterface
                     throw new NotFoundHttpException('Content not found.');
                 }
 
-                $data = [
-                    'title' => $draft->getTitle(),
-                    'description' => $draft->getDescription(),
-                    'notes' => $draft->getNotes(),
-                    'start' => $draft->getStart() ? $draft->getStart()->format(DATE_ATOM) : null,
-                    'end' => $draft->getEnd() ? $draft->getEnd()->format(DATE_ATOM) : null,
-                    'status' => $draft->getStatus(),
-                    'resource' => $draft->getResourceId(),
-                ];
-
                 $this->createVersionSnapshot($appointment, $draft);
-                $live = $this->createOrUpdateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE, $data);
+                // The live row is a full copy of the draft (type, customer, contact, excerpt included).
+                $live = $this->findOrCreateContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+                if ($live !== $draft) {
+                    $live->copyAttributesFrom($draft);
+                }
 
                 $now = new \DateTimeImmutable();
                 $live->setWorkflowPublished($now);
@@ -1135,6 +1192,8 @@ class AppointmentController implements CollisionCheckInterface
     #[Route('/appointments/check-collision', name: 'sulu_appointment.check_collision', methods: ['GET'], priority: 10)]
     public function checkCollision(Request $request): JsonResponse
     {
+        $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::VIEW);
+
         $start = $this->hydrateDateTime($request->query->get('start'));
         $end = $this->hydrateDateTime($request->query->get('end'));
 
@@ -1160,6 +1219,8 @@ class AppointmentController implements CollisionCheckInterface
     #[Route('/appointments/validate-time', name: 'sulu_appointment.validate_time', methods: ['GET'], priority: 10)]
     public function validateTime(Request $request): JsonResponse
     {
+        $this->securityChecker->checkPermission(Appointment::SECURITY_CONTEXT, PermissionTypes::VIEW);
+
         $datetimeParam = $request->query->get('datetime');
 
         if (!$datetimeParam) {
@@ -1348,8 +1409,8 @@ class AppointmentController implements CollisionCheckInterface
             throw new NotFoundHttpException('Appointment not found.');
         }
 
-        $data = json_decode($request->getContent(), true);
-        if (!isset($data['status'])) {
+        $data = $this->decodeJsonBody($request);
+        if (!isset($data['status']) || !is_string($data['status'])) {
             throw new BadRequestHttpException('Missing "status" in request body.');
         }
 
@@ -1357,6 +1418,14 @@ class AppointmentController implements CollisionCheckInterface
         $newStatus = $data['status'];
 
         $draftContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_DRAFT);
+        $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
+
+        foreach ([$draftContent, $liveContent] as $content) {
+            if ($content) {
+                $this->assertNoCollisionOnReactivation($appointment, $content, $newStatus);
+            }
+        }
+
         if ($draftContent) {
             $draftContent->setStatus($newStatus);
             if ($newStatus === 'arrived' && $draftContent->getArrivedAt() === null) {
@@ -1364,7 +1433,6 @@ class AppointmentController implements CollisionCheckInterface
             }
         }
 
-        $liveContent = $this->findContent($appointment, $locale, DimensionContentInterface::STAGE_LIVE);
         if ($liveContent) {
             $liveContent->setStatus($newStatus);
             if ($newStatus === 'arrived' && $liveContent->getArrivedAt() === null) {

@@ -24,6 +24,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route('/admin/api')]
 class SubAppointmentController
 {
+    use JsonRequestTrait;
+
     public function __construct(
         private AppointmentRepository $appointmentRepository,
         private SubAppointmentRepository $subAppointmentRepository,
@@ -193,7 +195,8 @@ class SubAppointmentController
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'add');
 
-        $data = json_decode($request->getContent(), true);
+        $data = $this->decodeJsonBody($request);
+        $this->assertValidDateFields($data, ['start', 'end']);
         $appointmentId = $data['appointmentId'] ?? $request->query->get('appointmentId');
 
         if (!$appointmentId) {
@@ -278,7 +281,8 @@ class SubAppointmentController
         }
 
         $appointment = $sub->getAppointment();
-        $data = json_decode($request->getContent(), true);
+        $data = $this->decodeJsonBody($request);
+        $this->assertValidDateFields($data, ['start', 'end']);
 
         if (array_key_exists('resource', $data)) {
             $resource = $this->em->getRepository(Resource::class)->find((string) $data['resource']);
@@ -355,7 +359,7 @@ class SubAppointmentController
             throw new NotFoundHttpException('Sub-appointment not found.');
         }
 
-        $data = json_decode($request->getContent(), true);
+        $data = $this->decodeJsonBody($request);
 
         if (!isset($data['status']) || !in_array($data['status'], SubAppointment::VALID_STATUSES, true)) {
             throw new BadRequestHttpException('Valid status is required.');
@@ -372,7 +376,7 @@ class SubAppointmentController
     {
         $this->securityChecker->checkPermission('sulu.appointments.appointments', 'edit');
 
-        $data = json_decode($request->getContent(), true);
+        $data = $this->decodeJsonBody($request);
         $appointmentId = $data['appointmentId'] ?? $request->query->get('appointmentId');
 
         if (!$appointmentId || !isset($data['ids']) || !is_array($data['ids'])) {

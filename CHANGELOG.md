@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Admin API error handling**: `ApiExceptionSubscriber` now only handles the bundle's own exceptions (`AppointmentCollisionException`, `StartAfterEndException`, marked by the new `AppointmentExceptionInterface`). All other exceptions under `/admin/api/` are left to Symfony and Sulu again: missing permissions return 403, an expired session returns 401, unexpected errors are logged and no raw exception message (e.g. SQL text) is sent to the browser. The subscriber now runs after the security listener and the error logger (priority -1 instead of 256). `StartAfterEndException` is answered with 400 instead of 500.
+- **Collision check**: `AppointmentRepository::hasCollision()` only counts the current draft and live rows (`version = 0`). Version snapshots created on publishing no longer block slots that were moved or cancelled later.
+- **Reactivating appointments**: Setting a cancelled or deleted appointment back to an active status (status `PATCH`, bulk actions "arrived"/"completed") now checks for collisions and answers with 409 if the slot was booked in the meantime.
+- **Publishing permission**: Publishing and unpublishing appointments and resources (`PUT`/`POST` with `?action=publish`, `POST ?action=unpublish`) now requires the `live` permission.
+- **Permissions on helper endpoints**: `GET /admin/api/appointments/check-collision` and `GET /admin/api/appointments/validate-time` now require the `view` permission on appointments.
+- **Input validation**: Invalid or empty JSON bodies on the appointment, resource and sub-appointment endpoints are answered with 400 instead of a PHP error (500). Unparsable `start`/`end`/`arrivedAt` values are rejected with 400 instead of being stored as empty; `GET /admin/api/appointments/defaults?time=…` with an invalid time returns 400.
+- **Publish via POST**: `POST /admin/api/appointments/{id}?action=publish` no longer fails when the appointment has no type, and copies all draft fields (type, customer, contact, excerpt) to the live version.
+- **Appointments without type**: Saving an appointment without a type no longer fails with a `TypeError`.
+
+### Changed
+
+- **Documentation**: README notes that the bundle is experimental and not tested in production yet, and lists the `sulu.appointments.resources` security context and the `live` permission for publishing.
+
+## [1.0.2] - 2026-03-11
+
+Collected changes up to 1.0.2 (not split by version).
+
 ### Added
 
 - **Configurable Appointment Types**: Appointment types are now completely configurable via YAML using the `SuluAdminExtrasBundle`'s `ColorPaletteProvider`. The bundle ships with 8 default types (default, checkup, treatment, consultation, emergency, followup, surgery, vaccination) with an optimized, modern color palette.

@@ -71,14 +71,20 @@ class AppointmentRepository extends ServiceEntityRepository
         \DateTimeInterface $end,
         ?string $excludeUuid = null
     ): bool {
+        // Only the current draft and live rows count. Version snapshots (version > 0)
+        // keep old times and statuses and would block slots that are free again.
         $qb = $this->getEntityManager()->createQueryBuilder();
         $qb->select('count(dc.id)')
             ->from(AppointmentDimensionContent::class, 'dc')
             ->where('dc.resource = :resourceId')
+            ->andWhere('dc.version = :currentVersion')
+            ->andWhere('dc.stage IN (:stages)')
             ->andWhere('dc.start < :end')
             ->andWhere('dc.end > :start')
             ->andWhere('dc.status NOT IN (:excludedStatuses) OR dc.status IS NULL')
             ->setParameter('resourceId', $resourceId)
+            ->setParameter('currentVersion', DimensionContentInterface::CURRENT_VERSION)
+            ->setParameter('stages', [DimensionContentInterface::STAGE_DRAFT, DimensionContentInterface::STAGE_LIVE])
             ->setParameter('start', $start)
             ->setParameter('end', $end)
             ->setParameter('excludedStatuses', ['cancelled', 'deleted']);

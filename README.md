@@ -7,6 +7,8 @@ A Sulu CMS bundle for appointment management with an integrated **calendar view*
 
 **English** | [🇩🇪 Deutsch](README.de.md)
 
+> **Experimental:** This bundle has not been tested in production yet. Test it carefully in your own installation before relying on it.
+
 ![Overview](docs/img/overview.de.png)
 
 ## Features
@@ -130,9 +132,13 @@ For permissions in the admin area:
 
 ```
 sulu.appointments.appointments
+sulu.appointments.resources
 ```
 
 Assign permissions under **Settings → Roles**.
+
+- Publishing and unpublishing (also via the API with `?action=publish|unpublish`) requires the **Live** permission in addition to **Add**/**Edit**.
+- The helper endpoints `check-collision` and `validate-time` require the **View** permission on appointments.
 
 ---
 
