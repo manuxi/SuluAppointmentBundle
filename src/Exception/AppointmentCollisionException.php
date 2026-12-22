@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAppointmentBundle\Exception;
 
-use Sulu\Component\Rest\Exception\TranslationErrorMessageExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
-class AppointmentCollisionException extends ConflictHttpException implements TranslationErrorMessageExceptionInterface
+class AppointmentCollisionException extends ConflictHttpException implements AppointmentExceptionInterface
 {
     public function getMessageTranslationKey(): string
     {

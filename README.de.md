@@ -7,6 +7,8 @@ Ein Sulu-CMS-Bundle für Terminverwaltung mit integrierter **Kalender-Ansicht** 
 
 [🇬🇧 Read English](README.md) | **Deutsch**
 
+> **Experimentell:** Dieses Bundle ist noch nicht in Produktion getestet. Prüfen Sie es sorgfältig in Ihrer eigenen Installation, bevor Sie sich darauf verlassen.
+
 ![Overview](docs/img/overview.de.png)
 
 ## Features
@@ -130,9 +132,13 @@ Für Berechtigungen im Admin:
 
 ```
 sulu.appointments.appointments
+sulu.appointments.resources
 ```
 
 Rechte vergeben unter **Einstellungen → Rollen**.
+
+- Veröffentlichen und Zurücknehmen (auch über die API mit `?action=publish|unpublish`) braucht zusätzlich zu **Hinzufügen**/**Bearbeiten** das Recht **Live**.
+- Die Hilfs-Endpunkte `check-collision` und `validate-time` brauchen das Recht **Ansehen** auf Termine.
 
 ---
 

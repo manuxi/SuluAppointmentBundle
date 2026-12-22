@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAppointmentBundle\Exception;
 
-use Sulu\Component\Rest\Exception\TranslationErrorMessageExceptionInterface;
-
-class StartAfterEndException extends \InvalidArgumentException implements TranslationErrorMessageExceptionInterface
+class StartAfterEndException extends \InvalidArgumentException implements AppointmentExceptionInterface
 {
     public function getMessageTranslationKey(): string
     {

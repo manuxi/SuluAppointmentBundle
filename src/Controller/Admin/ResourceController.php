@@ -27,6 +27,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class ResourceController
 {
+    use JsonRequestTrait;
+
     public function __construct(
         private EntityManagerInterface $em,
         private SecurityCheckerInterface $securityChecker,
@@ -97,8 +99,12 @@ class ResourceController
     {
         $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::ADD);
 
-        $data = json_decode($request->getContent(), true);
         $action = $request->query->get('action');
+        if ($action === 'publish') {
+            $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::LIVE);
+        }
+
+        $data = $this->decodeJsonBody($request);
 
         $resource = new Resource();
         $this->em->persist($resource);
@@ -136,14 +142,18 @@ class ResourceController
     {
         $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::EDIT);
 
+        $action = $request->query->get('action');
+        if ($action === 'publish') {
+            $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::LIVE);
+        }
+
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
         if (!$resource) {
             throw new NotFoundHttpException('Resource not found');
         }
 
-        $data = json_decode($request->getContent(), true);
-        $action = $request->query->get('action');
+        $data = $this->decodeJsonBody($request);
 
         $draftContent = $this->getOrCreateDimensionContent($resource, $request->query->get('locale', 'de'));
         $this->mapDataToResource($resource, $draftContent, $data);
@@ -189,14 +199,18 @@ class ResourceController
     {
         $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::EDIT);
 
+        $action = $request->query->get('action');
+        $locale = $request->query->get('locale', 'de');
+
+        if (in_array($action, ['publish', 'unpublish'], true)) {
+            $this->securityChecker->checkPermission(Resource::SECURITY_CONTEXT, PermissionTypes::LIVE);
+        }
+
         $resource = $this->em->getRepository(Resource::class)->find($id);
 
         if (!$resource) {
             throw new NotFoundHttpException('Resource not found');
         }
-
-        $action = $request->query->get('action');
-        $locale = $request->query->get('locale', 'de');
 
         switch ($action) {
             case 'publish':
