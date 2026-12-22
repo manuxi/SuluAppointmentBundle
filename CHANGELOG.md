@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- `src/Resources/package.json`: version set to 1.0.3 to match the released bundle version (it still said 1.0.0).
+
 ## [1.0.3] - 2026-12-22
 
 ### Fixed
