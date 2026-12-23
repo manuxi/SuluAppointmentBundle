@@ -341,6 +341,93 @@ class SubAppointmentControllerTest extends TestCase
         $this->assertSame(SubAppointment::STATUS_WAITING, $sub->getStatus());
     }
 
+    /**
+     * Old data: an active sub-appointment under a cancelled appointment. Any
+     * status change by PUT that keeps it active brings the appointment back.
+     */
+    public function testUpdateOfAnActiveSubAppointmentUnderACancelledAppointmentChecksTheAppointmentSlot(): void
+    {
+        $room = $this->room();
+        $appointment = $this->cancelledAppointment($room);
+        $sub = $this->sub($appointment, $room, 3, SubAppointment::STATUS_SCHEDULED);
+        $this->subAppointmentRepository->method('find')->willReturn($sub);
+        $this->appointmentRepository->expects($this->once())
+            ->method('hasCollision')
+            ->with($room->getId(), $this->anything(), $this->anything(), $appointment->getId())
+            ->willReturn(true);
+        $this->em->expects($this->never())->method('flush');
+
+        $this->expectException(AppointmentCollisionException::class);
+
+        $this->controller->updateAction(3, $this->jsonRequest(['status' => 'waiting']));
+    }
+
+    public function testCreatingAnActiveSubAppointmentUnderACancelledAppointmentChecksTheAppointmentSlot(): void
+    {
+        $room = $this->room();
+        $appointment = $this->cancelledAppointment($room);
+        $this->appointmentRepository->method('findOneByUuid')->willReturn($appointment);
+        $this->resourceRepository->method('find')->willReturn($room);
+        $this->appointmentRepository->expects($this->once())
+            ->method('hasCollision')
+            ->with($room->getId(), new \DateTime('2026-12-23 09:00'), new \DateTime('2026-12-23 12:00'), $appointment->getId())
+            ->willReturn(true);
+        $this->subAppointmentRepository->expects($this->never())->method('findGlobalCollision');
+        $this->em->expects($this->never())->method('persist');
+
+        try {
+            $this->controller->createAction($this->jsonRequest([
+                'appointmentId' => $appointment->getId(),
+                'resource' => $room->getId(),
+                'start' => '2026-12-23 10:00',
+                'end' => '2026-12-23 10:30',
+            ]));
+            $this->fail('Expected an appointment collision.');
+        } catch (AppointmentCollisionException $exception) {
+            $this->assertSame(AppointmentCollisionException::class, $exception::class);
+            $this->assertSame(409, $exception->getStatusCode());
+        }
+
+        $this->assertCount(0, $appointment->getSubAppointments());
+    }
+
+    public function testCreatingUnderACancelledAppointmentIsAllowedWhenItsSlotIsFree(): void
+    {
+        $room = $this->room();
+        $appointment = $this->cancelledAppointment($room);
+        $this->appointmentRepository->method('findOneByUuid')->willReturn($appointment);
+        $this->resourceRepository->method('find')->willReturn($room);
+        $this->appointmentRepository->expects($this->once())->method('hasCollision')->willReturn(false);
+        $this->subAppointmentRepository->method('findGlobalCollision')->willReturn(null);
+        $this->em->expects($this->once())->method('persist');
+
+        $response = $this->controller->createAction($this->jsonRequest([
+            'appointmentId' => $appointment->getId(),
+            'resource' => $room->getId(),
+            'start' => '2026-12-23 10:00',
+            'end' => '2026-12-23 10:30',
+        ]));
+
+        $this->assertSame(201, $response->getStatusCode());
+    }
+
+    public function testCreatingACancelledSubAppointmentUnderACancelledAppointmentDoesNotCheckTheAppointment(): void
+    {
+        $room = $this->room();
+        $appointment = $this->cancelledAppointment($room);
+        $this->appointmentRepository->method('findOneByUuid')->willReturn($appointment);
+        $this->resourceRepository->method('find')->willReturn($room);
+        $this->appointmentRepository->expects($this->never())->method('hasCollision');
+        $this->em->expects($this->once())->method('persist');
+
+        $this->controller->createAction($this->jsonRequest([
+            'appointmentId' => $appointment->getId(),
+            'resource' => $room->getId(),
+            'start' => '2026-12-23 10:00',
+            'status' => 'cancelled',
+        ]));
+    }
+
     public function testUpdateKeepingTheSubAppointmentCancelledDoesNotCheckTheAppointment(): void
     {
         $room = $this->room();

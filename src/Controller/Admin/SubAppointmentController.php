@@ -259,6 +259,7 @@ class SubAppointmentController
             }
         }
 
+        $this->assertParentSlotIsFree($sub, $sub->getStatus());
         $this->assertSlotIsFree($sub, $request->query->get('locale', 'de'));
 
         $sub->setSortOrder($this->subAppointmentRepository->getNextSortOrder($appointmentId));
@@ -295,9 +296,9 @@ class SubAppointmentController
 
         $wasCancelled = $sub->getStatus() === SubAppointment::STATUS_CANCELLED;
 
-        // Same rule as the status PATCH: bringing a sub-appointment of a
-        // cancelled appointment back must find the appointment's slot free.
-        if ($wasCancelled && $newStatus !== null) {
+        // Same rule as the status PATCH: a sub-appointment of a cancelled
+        // appointment that ends up active brings the appointment back.
+        if ($newStatus !== null) {
             $this->assertParentSlotIsFree($sub, $newStatus);
         }
 
@@ -528,8 +529,8 @@ class SubAppointmentController
     }
 
     /**
-     * Reactivating one sub-appointment of a completely cancelled appointment
-     * (status PATCH or PUT) brings the appointment back as well: AppointmentStatusSubscriber
+     * An active sub-appointment under a cancelled appointment (reactivated by
+     * status PATCH or PUT, or created by POST) brings the appointment back: AppointmentStatusSubscriber
      * recalculates it in postFlush (Appointment::recalculateStatus() writes
      * the first dimension row), and that recalculation checks nothing. So the
      * appointment's own slot is checked here, before anything changes, with
