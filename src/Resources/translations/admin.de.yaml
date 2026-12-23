@@ -225,6 +225,8 @@ sulu_appointment:
         content_not_found: "Kein Inhalt für diese Sprache gefunden."
         collision: "Es existiert bereits ein Termin für diese Ressource in diesem Zeitraum."
         sub_appointment_collision: "Der Termin kann nicht wieder auf „Geplant“ gesetzt werden: Der abgesagte Unter-Termin {sub} würde mit dem Unter-Termin {other} kollidieren."
+        sub_appointment_reactivation_collision: "Der abgesagte Unter-Termin {sub} kann nicht wieder aktiviert werden: Er würde mit dem Unter-Termin {other} kollidieren."
+        sub_appointment_slot_collision: "Die Ressource ist in diesem Zeitraum schon belegt: Der Unter-Termin {sub} überschneidet sich mit dem Unter-Termin {other}."
         start_after_end: "Das Ende muss nach dem Beginn liegen."
         invalid_action: "Ungültige Aktion."
     weekday:
