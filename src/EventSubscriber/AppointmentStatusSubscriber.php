@@ -16,9 +16,8 @@ use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
 use Manuxi\SuluAppointmentBundle\Exception\SubAppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentCollisionRepositoryInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Contracts\Service\ResetInterface;
 
-class AppointmentStatusSubscriber implements ResetInterface
+class AppointmentStatusSubscriber
 {
     private const CASCADE_MAP = [
         'completed' => SubAppointment::STATUS_COMPLETED,
@@ -58,8 +57,10 @@ class AppointmentStatusSubscriber implements ResetInterface
     }
 
     /**
-     * Drops everything queued for a flush that never happened (kernel.reset,
-     * e.g. between messages of a worker).
+     * Drops everything queued for a flush that never happened, e.g. between
+     * messages of a worker. Called through the service tag
+     * { name: kernel.reset, method: reset } (no ResetInterface, so the
+     * bundle needs no symfony/service-contracts of its own).
      */
     public function reset(): void
     {
