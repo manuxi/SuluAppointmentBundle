@@ -4,9 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-23
+
+### Fixed
+
+- **Publishing resources**: `POST /admin/api/appointment-resources/{id}?action=publish|unpublish` only uses the current draft and live rows (`version = 0`). Before, a version snapshot of the resource could be picked instead: publishing copied the old snapshot's title, description, image and excerpt to the live version, and unpublishing reset the workflow state of a snapshot while the current draft stayed "published".
+- **Rescheduling appointments with sub-appointments**: Setting an appointment back to "scheduled" also brings its cancelled sub-appointments back. Their slots are now checked with the same rule that applies when a sub-appointment is created or changed, and against each other. If a slot was booked in the meantime, the status change is rejected with 409 and the message names both sub-appointments (`SubAppointmentCollisionException`, translation key `sulu_appointment.errors.sub_appointment_collision`). The check runs whenever an appointment's status changes to "scheduled" (status `PATCH`, saving the form).
+
 ### Changed
 
-- `src/Resources/package.json`: version set to 1.0.3 to match the released bundle version (it still said 1.0.0).
+- `src/Resources/package.json`: version set to 1.0.4. Since 1.0.3 it follows the released bundle version (it still said 1.0.0 before).
+- `SubAppointmentRepository::findGlobalCollision()` returns the colliding sub-appointment; `hasGlobalCollision()` uses it.
 
 ## [1.0.3] - 2026-12-22
 
