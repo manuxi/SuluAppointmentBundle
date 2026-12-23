@@ -10,7 +10,7 @@ Wenn der Status eines Haupttermins (über die Admin-Oberfläche oder API) geänd
 
 | Neuer Haupttermin-Status | Auswirkung auf Untertermine |
 |--------------------------|----------------------------|
-| `completed` | Alle Untertermine, die noch nicht `completed` sind, werden auf `completed` gesetzt |
+| `completed` | Alle Untertermine, die noch nicht `completed` sind, werden auf `completed` gesetzt, außer abgesagten: Sie bleiben `cancelled` und halten ihren Zeitraum frei |
 | `cancelled` | Alle Untertermine, die noch nicht `cancelled` sind, werden auf `cancelled` gesetzt |
 | `did_not_show` | Alle Untertermine, die noch nicht `cancelled` sind, werden auf `cancelled` gesetzt |
 | `scheduled` | Alle Untertermine, die noch nicht `scheduled` sind, werden auf `scheduled` zurückgesetzt |
@@ -19,7 +19,7 @@ Wenn der Status eines Haupttermins (über die Admin-Oberfläche oder API) geänd
 ### Ablaufdiagramm: Haupttermin → Untertermine
 
 ```
-                         +-- completed ----> alle Subs → completed (wenn nicht schon completed)
+                         +-- completed ----> alle Subs → completed (wenn nicht schon completed; abgesagte bleiben abgesagt)
                          |
 Haupttermin-             +-- cancelled ----> alle Subs → cancelled (wenn nicht schon cancelled)
 Statusänderung      -----|
@@ -29,6 +29,8 @@ Statusänderung      -----|
                          |
                          +-- arrived ------> nur Subs mit Status "scheduled" → waiting
 ```
+
+Ein Status, den der Nutzer gesetzt hat, wird nach seiner eigenen Kaskade nicht neu berechnet: Die Untertermine folgen dem Haupttermin, nicht umgekehrt. Wird ein Termin auf `did_not_show` gesetzt, werden seine Untertermine abgesagt, und der Termin bleibt `did_not_show` (vor 1.0.5 machte die Neuberechnung sofort `cancelled` daraus). Jeder Untertermin, den die Kaskade ändert, bekommt genau einen Log-Eintrag.
 
 ## Kaskade: Untertermin → Haupttermin
 
