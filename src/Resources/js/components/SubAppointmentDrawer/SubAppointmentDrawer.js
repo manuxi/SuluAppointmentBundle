@@ -229,7 +229,6 @@ class SubAppointmentDrawer extends React.Component<Props> {
 
     @action handleStatusChange = (subId: number, newStatus: string) => {
         this.openStatusMenuId = null;
-        const previous = this.subAppointments.find((s) => s.id === subId);
 
         return Requester.patch(
             `/admin/api/sub-appointments/${subId}/status`,
@@ -242,9 +241,8 @@ class SubAppointmentDrawer extends React.Component<Props> {
                 this.props.onStatusChange();
             }
         }), (error) => {
-            // Rejected (e.g. 409 collision): keep the old status and say why.
-            this.restoreSubAppointment(subId, previous);
-
+            // Rejected (e.g. 409 collision). Nothing was changed before the
+            // request, so the view keeps the old status; only say why.
             return this.readErrorMessage(error).then((text) => {
                 snackbarStore.add({type: 'error', text}, 5000);
             });
@@ -255,12 +253,6 @@ class SubAppointmentDrawer extends React.Component<Props> {
         const idx = this.subAppointments.findIndex((s) => s.id === subId);
         if (idx !== -1) {
             this.subAppointments[idx] = sub;
-        }
-    }
-
-    @action restoreSubAppointment(subId: number, previous: ?SubAppointmentData) {
-        if (previous) {
-            this.replaceSubAppointment(subId, previous);
         }
     }
 

@@ -63,7 +63,7 @@ function rejectWith(status, body) {
     });
 }
 
-test('A rejected status change shows the translated detail and keeps the old status', async() => {
+test('A rejected status change shows the translated detail and changes nothing', async() => {
     const onStatusChange = jest.fn();
     const drawer = createDrawer(onStatusChange);
     Requester.patch.mockReturnValue(rejectWith(409, {
@@ -81,6 +81,23 @@ test('A rejected status change shows the translated detail and keeps the old sta
     );
     expect(drawer.subAppointments[0].status).toBe('cancelled');
     expect(onStatusChange).not.toHaveBeenCalled();
+});
+
+test('A reload while the request runs is not overwritten by the rejection', async() => {
+    const drawer = createDrawer();
+    let rejectRequest: (reason: mixed) => void = () => {};
+    Requester.patch.mockReturnValue(new Promise((resolve, reject) => {
+        rejectRequest = reject;
+    }));
+
+    const pending = drawer.handleStatusChange(3, 'scheduled');
+    // Reloaded meanwhile (e.g. another user changed the notes).
+    drawer.subAppointments = [{...cancelledSub, notes: 'reloaded'}];
+    rejectRequest({ok: false, status: 409, json: () => Promise.resolve({detail: 'Collision.'})});
+    await pending;
+
+    expect(drawer.subAppointments[0].notes).toBe('reloaded');
+    expect(snackbarStore.add).toHaveBeenCalledWith({type: 'error', text: 'Collision.'}, 5000);
 });
 
 test('Without a detail the message of the response is shown', async() => {
