@@ -223,6 +223,7 @@ sulu_appointment:
         not_found: "The appointment was not found."
         content_not_found: "No content found for this locale."
         collision: "Another appointment already exists for this resource in the specified time range."
+        sub_appointment_collision: "The appointment cannot be set back to \"Scheduled\": its cancelled sub-appointment {sub} would collide with sub-appointment {other}."
         start_after_end: "The end date must be after the start date."
         invalid_action: "Invalid action."
 

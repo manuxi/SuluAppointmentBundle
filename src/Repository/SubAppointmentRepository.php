@@ -68,8 +68,20 @@ class SubAppointmentRepository extends ServiceEntityRepository
         \DateTimeInterface $end,
         ?int $excludeId = null
     ): bool {
+        return $this->findGlobalCollision($resourceId, $start, $end, $excludeId) !== null;
+    }
+
+    /**
+     * The first sub-appointment of any appointment that occupies the resource
+     * in the given time range (cancelled ones do not count).
+     */
+    public function findGlobalCollision(
+        string $resourceId,
+        \DateTimeInterface $start,
+        \DateTimeInterface $end,
+        ?int $excludeId = null
+    ): ?SubAppointment {
         $qb = $this->createQueryBuilder('s')
-            ->select('COUNT(s.id)')
             ->where('s.resource = :resourceId')
             ->andWhere('s.start < :end')
             ->andWhere('s.end > :start')
@@ -84,7 +96,10 @@ class SubAppointmentRepository extends ServiceEntityRepository
                 ->setParameter('excludeId', $excludeId);
         }
 
-        return (int) $qb->getQuery()->getSingleScalarResult() > 0;
+        return $qb->orderBy('s.start', 'ASC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 
     public function getNextSortOrder(string $appointmentUuid): int
