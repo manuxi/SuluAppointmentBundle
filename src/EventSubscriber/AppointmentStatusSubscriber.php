@@ -16,8 +16,9 @@ use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
 use Manuxi\SuluAppointmentBundle\Exception\SubAppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentCollisionRepositoryInterface;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Contracts\Service\ResetInterface;
 
-class AppointmentStatusSubscriber
+class AppointmentStatusSubscriber implements ResetInterface
 {
     private const CASCADE_MAP = [
         'completed' => SubAppointment::STATUS_COMPLETED,
@@ -33,17 +34,41 @@ class AppointmentStatusSubscriber
     private array $parentsToCascade = [];
     private bool $cascading = false;
     /**
-     * Appointment rows whose status was set by recalculateStatus(), keyed by
-     * spl_object_id. Such a change is no user action: it neither cascades to
-     * the sub-appointments nor triggers the collision check.
+     * Appointment rows whose status was set by recalculateStatus(). Such a
+     * change is no user action: it neither cascades to the sub-appointments
+     * nor triggers the collision check.
      *
-     * @var array<int, true>
+     * @var \WeakMap<AppointmentDimensionContent, true>
      */
-    private array $recalculatedContents = [];
+    private \WeakMap $recalculatedContents;
+    /**
+     * Sub-appointments whose status was set by cascadeStatusToSubs(). The
+     * cascade already logged the change, and the parent's status is where it
+     * came from, so the nested flush neither logs it again nor recalculates.
+     *
+     * @var \WeakMap<SubAppointment, true>
+     */
+    private \WeakMap $cascadedSubs;
 
     public function __construct(
         private readonly Security $security
     ) {
+        $this->recalculatedContents = new \WeakMap();
+        $this->cascadedSubs = new \WeakMap();
+    }
+
+    /**
+     * Drops everything queued for a flush that never happened (kernel.reset,
+     * e.g. between messages of a worker).
+     */
+    public function reset(): void
+    {
+        $this->logsToPersist = [];
+        $this->parentsToRecalculate = [];
+        $this->parentsToCascade = [];
+        $this->cascading = false;
+        $this->recalculatedContents = new \WeakMap();
+        $this->cascadedSubs = new \WeakMap();
     }
 
     public function prePersist(PrePersistEventArgs $args): void
@@ -79,10 +104,6 @@ class AppointmentStatusSubscriber
      */
     public function onFlush(OnFlushEventArgs $args): void
     {
-        if ($this->cascading) {
-            return;
-        }
-
         $em = $args->getObjectManager();
         $unitOfWork = $em->getUnitOfWork();
 
@@ -92,7 +113,7 @@ class AppointmentStatusSubscriber
         foreach ($unitOfWork->getScheduledEntityUpdates() as $entity) {
             if (!$entity instanceof AppointmentDimensionContent
                 || !$entity->getResource()
-                || isset($this->recalculatedContents[spl_object_id($entity)])
+                || isset($this->recalculatedContents[$entity])
             ) {
                 continue;
             }
@@ -120,8 +141,8 @@ class AppointmentStatusSubscriber
                 $oldStatus = $args->getOldValue('status') ?? 'unknown';
                 $newStatus = $args->getNewValue('status') ?? 'unknown';
 
-                $recalculated = isset($this->recalculatedContents[spl_object_id($entity)]);
-                unset($this->recalculatedContents[spl_object_id($entity)]);
+                $recalculated = isset($this->recalculatedContents[$entity]);
+                unset($this->recalculatedContents[$entity]);
 
                 $log = $this->createLogFromDimensionContent($entity, (string) $oldStatus);
                 if ($log) {
@@ -137,6 +158,12 @@ class AppointmentStatusSubscriber
                 }
             }
         } elseif ($entity instanceof SubAppointment) {
+            if (isset($this->cascadedSubs[$entity])) {
+                unset($this->cascadedSubs[$entity]);
+
+                return;
+            }
+
             if ($args->hasChangedField('status')) {
                 $oldStatus = $args->getOldValue('status') ?? 'unknown';
                 $log = $this->createLogFromSubAppointment($entity, (string) $oldStatus);
@@ -195,7 +222,7 @@ class AppointmentStatusSubscriber
                     $appointment->recalculateStatus();
 
                     if ($dimensionContent->getStatus() !== $oldStatus) {
-                        $this->recalculatedContents[spl_object_id($dimensionContent)] = true;
+                        $this->recalculatedContents[$dimensionContent] = true;
                         $em->persist($dimensionContent);
                         $needsFlush = true;
                     }
@@ -232,7 +259,14 @@ class AppointmentStatusSubscriber
                 continue;
             }
 
+            // A cancelled sub-appointment does not occupy its slot; completing
+            // the appointment must not make it occupy again unchecked.
+            if ($parentStatus === 'completed' && $oldSubStatus === SubAppointment::STATUS_CANCELLED) {
+                continue;
+            }
+
             $sub->setStatus($targetSubStatus);
+            $this->cascadedSubs[$sub] = true;
             $changed = true;
 
             $this->logsToPersist[] = new AppointmentStatusLog(

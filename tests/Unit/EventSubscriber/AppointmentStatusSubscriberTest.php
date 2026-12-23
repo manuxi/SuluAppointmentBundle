@@ -146,6 +146,72 @@ class AppointmentStatusSubscriberTest extends TestCase
 
         $this->assertSame(SubAppointment::STATUS_SCHEDULED, $first->getStatus());
         $this->assertSame(SubAppointment::STATUS_SCHEDULED, $second->getStatus());
+        // One log for the appointment, one per sub-appointment: the nested
+        // flush of the cascade does not log the same change again.
+        $this->assertCount(3, $this->logs());
+    }
+
+    /**
+     * The cascade derives the sub-appointments from the parent, so it must
+     * not recalculate the parent from them: "did_not_show" stays, although
+     * all sub-appointments are cancelled now.
+     */
+    public function testCascadeIsLoggedOnceAndDoesNotRecalculateTheParent(): void
+    {
+        [$appointment, $content] = $this->appointment('Parent', 'scheduled');
+        $first = $this->sub($appointment, 3, '2026-12-23 10:00', '2026-12-23 10:30', SubAppointment::STATUS_SCHEDULED);
+        $second = $this->sub($appointment, 4, '2026-12-23 10:30', '2026-12-23 11:00', SubAppointment::STATUS_SCHEDULED);
+
+        $this->nestedFlushes[] = [
+            [$first, ['status' => ['scheduled', 'cancelled']]],
+            [$second, ['status' => ['scheduled', 'cancelled']]],
+        ];
+
+        $this->flush([$this->statusChange($content, 'did_not_show')]);
+
+        $this->assertSame('did_not_show', $content->getStatus());
+        $this->assertSame(SubAppointment::STATUS_CANCELLED, $first->getStatus());
+        $this->assertSame(SubAppointment::STATUS_CANCELLED, $second->getStatus());
+        $this->assertSame(
+            [['scheduled', 'did_not_show'], ['scheduled', 'cancelled'], ['scheduled', 'cancelled']],
+            array_map(fn (AppointmentStatusLog $log): array => [$log->getPreviousStatus(), $log->getNewStatus()], $this->logs())
+        );
+        $this->assertSame([], $this->nestedFlushes, 'The cascade flush runs once.');
+    }
+
+    public function testCompletingSkipsCancelledSubAppointments(): void
+    {
+        [$appointment, $content] = $this->appointment('Parent', 'arrived');
+        $waiting = $this->sub($appointment, 3, '2026-12-23 10:00', '2026-12-23 10:30', SubAppointment::STATUS_WAITING);
+        $cancelled = $this->sub($appointment, 4, '2026-12-23 11:00', '2026-12-23 11:30', SubAppointment::STATUS_CANCELLED);
+
+        $this->nestedFlushes[] = [[$waiting, ['status' => ['waiting', 'completed']]]];
+
+        $this->flush([$this->statusChange($content, 'completed')]);
+
+        $this->assertSame(SubAppointment::STATUS_COMPLETED, $waiting->getStatus());
+        $this->assertSame(SubAppointment::STATUS_CANCELLED, $cancelled->getStatus());
+        $this->assertCount(2, $this->logs());
+    }
+
+    public function testResetDropsEverythingQueuedForAFlush(): void
+    {
+        [$appointment, $content] = $this->appointment('Parent', 'scheduled');
+        $sub = $this->sub($appointment, 3, '2026-12-23 10:00', '2026-12-23 10:30', SubAppointment::STATUS_SCHEDULED);
+        $this->em->expects($this->never())->method('flush');
+
+        // Queues a log, a recalculation and a cascade, then the flush fails.
+        $subChange = ['status' => ['waiting', 'scheduled']];
+        $this->subscriber->preUpdate(new PreUpdateEventArgs($sub, $this->em, $subChange));
+        $content->setStatus('cancelled');
+        $parentChange = ['status' => ['scheduled', 'cancelled']];
+        $this->subscriber->preUpdate(new PreUpdateEventArgs($content, $this->em, $parentChange));
+
+        $this->subscriber->reset();
+        $this->subscriber->postFlush(new PostFlushEventArgs($this->em));
+
+        $this->assertSame([], $this->persisted);
+        $this->assertSame(SubAppointment::STATUS_SCHEDULED, $sub->getStatus());
     }
 
     public function testRescheduleIsCheckedOncePerAppointmentAndFlush(): void
@@ -208,8 +274,7 @@ class AppointmentStatusSubscriberTest extends TestCase
         $this->assertSame('scheduled', $content->getStatus());
         $this->assertSame(SubAppointment::STATUS_CANCELLED, $cancelled->getStatus());
 
-        $logs = array_values(array_filter($this->persisted, fn (object $o): bool => $o instanceof AppointmentStatusLog));
-        $this->assertCount(2, $logs);
+        $this->assertCount(2, $this->logs());
     }
 
     public function testMissingCollisionRepositoryIsAnError(): void
@@ -227,6 +292,14 @@ class AppointmentStatusSubscriberTest extends TestCase
         $this->expectException(\LogicException::class);
 
         $this->subscriber->onFlush(new OnFlushEventArgs($em));
+    }
+
+    /**
+     * @return list<AppointmentStatusLog>
+     */
+    private function logs(): array
+    {
+        return array_values(array_filter($this->persisted, fn (object $o): bool => $o instanceof AppointmentStatusLog));
     }
 
     /**
