@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Manuxi\SuluAppointmentBundle\EventSubscriber;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
@@ -13,7 +14,7 @@ use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\AppointmentStatusLog;
 use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
 use Manuxi\SuluAppointmentBundle\Exception\SubAppointmentCollisionException;
-use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository;
+use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentCollisionRepositoryInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 
 class AppointmentStatusSubscriber
@@ -31,6 +32,14 @@ class AppointmentStatusSubscriber
     /** @var array<string, array{appointment: Appointment, newStatus: string}> */
     private array $parentsToCascade = [];
     private bool $cascading = false;
+    /**
+     * Appointment rows whose status was set by recalculateStatus(), keyed by
+     * spl_object_id. Such a change is no user action: it neither cascades to
+     * the sub-appointments nor triggers the collision check.
+     *
+     * @var array<int, true>
+     */
+    private array $recalculatedContents = [];
 
     public function __construct(
         private readonly Security $security
@@ -59,6 +68,49 @@ class AppointmentStatusSubscriber
         }
     }
 
+    /**
+     * Before anything is written (onFlush runs ahead of the transaction):
+     * an appointment set back to "scheduled" by a user brings its cancelled
+     * sub-appointments back (see cascadeStatusToSubs), so their slots must
+     * still be free. Checked once per appointment and flush, however many
+     * of its rows (draft, live) change.
+     *
+     * @throws SubAppointmentCollisionException
+     */
+    public function onFlush(OnFlushEventArgs $args): void
+    {
+        if ($this->cascading) {
+            return;
+        }
+
+        $em = $args->getObjectManager();
+        $unitOfWork = $em->getUnitOfWork();
+
+        /** @var array<string, array{Appointment, ?string}> $toCheck */
+        $toCheck = [];
+
+        foreach ($unitOfWork->getScheduledEntityUpdates() as $entity) {
+            if (!$entity instanceof AppointmentDimensionContent
+                || !$entity->getResource()
+                || isset($this->recalculatedContents[spl_object_id($entity)])
+            ) {
+                continue;
+            }
+
+            $changeSet = $unitOfWork->getEntityChangeSet($entity);
+            if (!isset($changeSet['status']) || $changeSet['status'][1] !== 'scheduled') {
+                continue;
+            }
+
+            $appointment = $entity->getResource();
+            $toCheck[$appointment->getId()] ??= [$appointment, $entity->getLocale()];
+        }
+
+        foreach ($toCheck as [$appointment, $locale]) {
+            $this->assertSubAppointmentsCanBeRescheduled($appointment, $em, $locale);
+        }
+    }
+
     public function preUpdate(PreUpdateEventArgs $args): void
     {
         $entity = $args->getObject();
@@ -68,17 +120,15 @@ class AppointmentStatusSubscriber
                 $oldStatus = $args->getOldValue('status') ?? 'unknown';
                 $newStatus = $args->getNewValue('status') ?? 'unknown';
 
-                // Runs inside the flush transaction: a collision rolls the status change back.
-                if (!$this->cascading && $newStatus === 'scheduled') {
-                    $this->assertSubAppointmentsCanBeRescheduled($entity->getResource(), $args->getObjectManager());
-                }
+                $recalculated = isset($this->recalculatedContents[spl_object_id($entity)]);
+                unset($this->recalculatedContents[spl_object_id($entity)]);
 
                 $log = $this->createLogFromDimensionContent($entity, (string) $oldStatus);
                 if ($log) {
                     $this->logsToPersist[] = $log;
                 }
 
-                if (!$this->cascading && isset(self::CASCADE_MAP[$newStatus])) {
+                if (!$this->cascading && !$recalculated && isset(self::CASCADE_MAP[$newStatus])) {
                     $appointment = $entity->getResource();
                     $this->parentsToCascade[$appointment->getId()] = [
                         'appointment' => $appointment,
@@ -145,6 +195,7 @@ class AppointmentStatusSubscriber
                     $appointment->recalculateStatus();
 
                     if ($dimensionContent->getStatus() !== $oldStatus) {
+                        $this->recalculatedContents[spl_object_id($dimensionContent)] = true;
                         $em->persist($dimensionContent);
                         $needsFlush = true;
                     }
@@ -205,11 +256,18 @@ class AppointmentStatusSubscriber
      *
      * @throws SubAppointmentCollisionException
      */
-    private function assertSubAppointmentsCanBeRescheduled(Appointment $appointment, EntityManagerInterface $em): void
-    {
+    private function assertSubAppointmentsCanBeRescheduled(
+        Appointment $appointment,
+        EntityManagerInterface $em,
+        ?string $locale
+    ): void {
         $repository = $em->getRepository(SubAppointment::class);
-        if (!$repository instanceof SubAppointmentRepository) {
-            return;
+        if (!$repository instanceof SubAppointmentCollisionRepositoryInterface) {
+            throw new \LogicException(sprintf(
+                'The repository of "%s" must implement "%s" to check collisions.',
+                SubAppointment::class,
+                SubAppointmentCollisionRepositoryInterface::class
+            ));
         }
 
         /** @var SubAppointment[] $reactivated */
@@ -239,12 +297,7 @@ class AppointmentStatusSubscriber
             }
 
             if ($other) {
-                // The flush is rolled back: drop what was collected for it.
-                $this->logsToPersist = [];
-                $this->parentsToCascade = [];
-                $this->parentsToRecalculate = [];
-
-                throw SubAppointmentCollisionException::between($sub, $other);
+                throw SubAppointmentCollisionException::onReschedule($sub, $other, $locale);
             }
 
             $reactivated[] = $sub;
