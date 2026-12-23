@@ -1,0 +1,5 @@
+# Development files, not part of the Composer package
+/package.json export-ignore
+/jest.config.js export-ignore
+/babel.config.json export-ignore
+/tests export-ignore
