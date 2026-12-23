@@ -226,6 +226,7 @@ sulu_appointment:
         sub_appointment_collision: "The appointment cannot be set back to \"Scheduled\": its cancelled sub-appointment {sub} would collide with sub-appointment {other}."
         sub_appointment_reactivation_collision: "The cancelled sub-appointment {sub} cannot be reactivated: it would collide with sub-appointment {other}."
         sub_appointment_slot_collision: "The resource is already booked in this time range: sub-appointment {sub} overlaps with sub-appointment {other}."
+        status_change_failed: "The status could not be changed."
         start_after_end: "The end date must be after the start date."
         invalid_action: "Invalid action."
 

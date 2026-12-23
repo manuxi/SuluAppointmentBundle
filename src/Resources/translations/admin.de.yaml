@@ -227,6 +227,7 @@ sulu_appointment:
         sub_appointment_collision: "Der Termin kann nicht wieder auf „Geplant“ gesetzt werden: Der abgesagte Unter-Termin {sub} würde mit dem Unter-Termin {other} kollidieren."
         sub_appointment_reactivation_collision: "Der abgesagte Unter-Termin {sub} kann nicht wieder aktiviert werden: Er würde mit dem Unter-Termin {other} kollidieren."
         sub_appointment_slot_collision: "Die Ressource ist in diesem Zeitraum schon belegt: Der Unter-Termin {sub} überschneidet sich mit dem Unter-Termin {other}."
+        status_change_failed: "Der Status konnte nicht geändert werden."
         start_after_end: "Das Ende muss nach dem Beginn liegen."
         invalid_action: "Ungültige Aktion."
     weekday:

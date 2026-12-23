@@ -1,0 +1,29 @@
+{
+    "name": "@manuxi/sulu-appointment-bundle-dev",
+    "private": true,
+    "description": "Test tooling for the admin JavaScript of SuluAppointmentBundle (not shipped; the package is src/Resources/package.json)",
+    "license": "MIT",
+    "scripts": {
+        "test": "jest"
+    },
+    "dependencies": {
+        "sulu-admin-bundle": "file:vendor/sulu/sulu/src/Sulu/Bundle/AdminBundle/Resources/js"
+    },
+    "devDependencies": {
+        "@babel/core": "^7.5.5",
+        "@babel/plugin-proposal-decorators": "^7.4.4",
+        "@babel/plugin-transform-class-properties": "^7.22.0",
+        "@babel/plugin-transform-flow-strip-types": "^7.4.4",
+        "@babel/preset-env": "^7.5.5",
+        "@babel/preset-react": "^7.0.0",
+        "babel-jest": "^26.6.3",
+        "core-js": "^3.18.0",
+        "identity-obj-proxy": "^3.0.0",
+        "jest": "^26.6.3",
+        "mobx": "^6.0.0",
+        "mobx-react": "^7.0.0",
+        "react": "^17.0.0",
+        "react-dom": "^17.0.0",
+        "regenerator-runtime": "^0.14.0"
+    }
+}
