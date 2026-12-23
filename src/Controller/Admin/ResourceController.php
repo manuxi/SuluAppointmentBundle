@@ -214,21 +214,8 @@ class ResourceController
 
         switch ($action) {
             case 'publish':
-                $draft = null;
-                $live = null;
-                foreach ($resource->getDimensionContents() as $dc) {
-                    if ($dc->getLocale() === $locale) {
-                        if ($dc->getStage() === DimensionContentInterface::STAGE_DRAFT) {
-                            $draft = $dc;
-                        } elseif ($dc->getStage() === DimensionContentInterface::STAGE_LIVE) {
-                            $live = $dc;
-                        }
-                    }
-                }
-
-                if (!$draft) {
-                    $draft = $live;
-                }
+                $draft = $this->findContent($resource, $locale, DimensionContentInterface::STAGE_DRAFT)
+                    ?? $this->findContent($resource, $locale, DimensionContentInterface::STAGE_LIVE);
                 if (!$draft) {
                     throw new NotFoundHttpException('Content not found.');
                 }
@@ -265,17 +252,8 @@ class ResourceController
                 return new JsonResponse($this->serializeResource($resource, $locale));
 
             case 'unpublish':
-                $live = null;
-                $draft = null;
-                foreach ($resource->getDimensionContents() as $dc) {
-                    if ($dc->getLocale() === $locale) {
-                        if ($dc->getStage() === DimensionContentInterface::STAGE_DRAFT) {
-                            $draft = $dc;
-                        } elseif ($dc->getStage() === DimensionContentInterface::STAGE_LIVE) {
-                            $live = $dc;
-                        }
-                    }
-                }
+                $live = $this->findContent($resource, $locale, DimensionContentInterface::STAGE_LIVE);
+                $draft = $this->findContent($resource, $locale, DimensionContentInterface::STAGE_DRAFT);
 
                 if ($live) {
                     $resource->removeDimensionContent($live);
@@ -613,7 +591,11 @@ class ResourceController
         return '';
     }
 
-    private function getOrCreateDimensionContent(Resource $resource, string $locale, string $stage = DimensionContentInterface::STAGE_DRAFT): DimensionContentInterface
+    /**
+     * The current (version 0) row of a stage. Version snapshots are draft rows
+     * as well and must never be published or have their workflow changed.
+     */
+    private function findContent(Resource $resource, string $locale, string $stage): ?DimensionContentInterface
     {
         foreach ($resource->getDimensionContents() as $dc) {
             if (
@@ -623,6 +605,16 @@ class ResourceController
             ) {
                 return $dc;
             }
+        }
+
+        return null;
+    }
+
+    private function getOrCreateDimensionContent(Resource $resource, string $locale, string $stage = DimensionContentInterface::STAGE_DRAFT): DimensionContentInterface
+    {
+        $existing = $this->findContent($resource, $locale, $stage);
+        if ($existing) {
+            return $existing;
         }
 
         $dimensionContent = $resource->createDimensionContent();
