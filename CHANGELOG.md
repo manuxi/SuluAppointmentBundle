@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-24
+
+### Fixed
+
+- **Automatic status of an appointment**: When a sub-appointment changes, the appointment's status is recalculated from its sub-appointments. Since 1.0.4 this automatic change also ran the cascade and the collision check of a user's status change: the request could end in 409 although the sub-appointment change was already saved, the status logs of that save were lost, and cancelled sub-appointments could be brought back. The cascade to the sub-appointments and the collision check now only run for status changes made by a user (status `PATCH`, saving the form); the recalculated status is only logged.
+- **Collision check when rescheduling** (1.0.4): it now runs before anything is written (Doctrine `onFlush` instead of `preUpdate`) and once per appointment, not once per changed row (draft, live).
+- **Reactivating a sub-appointment**: `PATCH /admin/api/sub-appointments/{id}/status` from "cancelled" to any other status (scheduled, waiting, in treatment, paused, completed: all of them occupy the slot) checks whether another sub-appointment of the same resource overlaps its time range. If so, the change is rejected with 409 (translation key `sulu_appointment.errors.sub_appointment_reactivation_collision`). The same applies when `PUT /admin/api/sub-appointments/{id}` changes the status from "cancelled". Before, reactivating was not checked at all.
+- **Creating and moving sub-appointments**: `POST` and `PUT /admin/api/sub-appointments` answer a collision with 409 (`sulu_appointment.errors.sub_appointment_slot_collision`, naming the colliding sub-appointment) instead of 400 with a fixed English text. The check uses the values after the change: a sub-appointment that is or stays cancelled never collides, so editing a cancelled one is no longer rejected.
+- **Active sub-appointment under a cancelled appointment**: if every sub-appointment is cancelled, the appointment is cancelled too. An active sub-appointment under it (reactivated by status `PATCH` or by `PUT` with a status other than "cancelled", or created by `POST`) brings the appointment back through the automatic recalculation, which checks nothing. All three now first check the appointment's own slot, with the same rule as reactivating the appointment itself, and answer a collision with 409 (`sulu_appointment.errors.collision`).
+- **Completing an appointment** no longer sets its cancelled sub-appointments to "completed". They stay cancelled and keep their slot free, as everywhere else since this release; the recalculated status already ignored them.
+- **Cascade from the appointment to its sub-appointments**: each sub-appointment change is logged once (it was logged twice), and the appointment is not recalculated from the sub-appointments the cascade just set.
+- **"Did not show" stays**: setting an appointment to "did not show" cancels its sub-appointments, and the following recalculation then overwrote the status with "cancelled" right away. A status set by a user is no longer overwritten by the recalculation its own cascade causes.
+- **Admin, sub-appointment drawer**: a rejected status change (e.g. 409) shows the error message of the response in a snackbar and keeps the old status. Before, it failed silently with an unhandled promise.
+
+### Changed
+
+- **One collision rule**: every check for sub-appointments (rescheduling the appointment, reactivating, creating, moving, the `check-collision` endpoint) uses `SubAppointmentRepository::findGlobalCollision()`: a sub-appointment that is not cancelled occupies its resource from start to end. The new `SubAppointmentCollisionRepositoryInterface` declares it; if the repository does not implement it, the status subscriber throws a `LogicException` instead of skipping the check.
+- `SubAppointmentCollisionException` has one named constructor per occasion: `onReschedule()`, `onReactivation()`, `forSlot()` and `forNewSlot()` (for a sub-appointment without ID). Resources and appointments are named by their current draft (`version = 0`) in the request locale, never by a version snapshot; without a row in that locale, a translated row comes before the unlocalized one. `between()` is deprecated (`E_USER_DEPRECATED`) and calls `onReschedule()`.
+- `AppointmentStatusSubscriber` is tagged `kernel.reset` with `method: reset` (no `ResetInterface`, so no dependency on `symfony/service-contracts`): `reset()` drops all status logs, cascades and recalculations queued for a flush that never happened, e.g. in long-running workers. Its marks are `WeakMap`s instead of object-ID arrays.
+- Development: Jest setup for the admin JavaScript in the repository root (`package.json`, `jest.config.js`, `babel.config.json`, tests under `tests/js/`). Not part of the package `src/Resources/package.json`; the new `.gitattributes` keeps them, `tests/`, `phpunit.xml.dist` and the `.git*` files out of the Composer archive (`export-ignore`).
+- `docs/Status-Recalculation.*.md`: cascade on `completed` and the user-set status that is not recalculated after its own cascade.
+- `src/Resources/package.json`: version 1.0.5.
+
 ## [1.0.4] - 2026-12-23
 
 ### Fixed
@@ -13,7 +36,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- `src/Resources/package.json`: version set to 1.0.4. Since 1.0.3 it follows the released bundle version (it still said 1.0.0 before).
+- `src/Resources/package.json`: version set to 1.0.4. From this release on it follows the bundle version; up to and including 1.0.3 it said 1.0.0.
 - `SubAppointmentRepository::findGlobalCollision()` returns the colliding sub-appointment; `hasGlobalCollision()` uses it.
 
 ## [1.0.3] - 2026-12-22
