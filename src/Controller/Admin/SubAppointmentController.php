@@ -7,8 +7,10 @@ namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
+use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
+use Manuxi\SuluAppointmentBundle\Exception\AppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Exception\SubAppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository;
@@ -360,6 +362,7 @@ class SubAppointmentController
         }
 
         $wasCancelled = $sub->getStatus() === SubAppointment::STATUS_CANCELLED;
+        $this->assertParentSlotIsFree($sub, $data['status']);
         $sub->setStatus($data['status']);
 
         // Only a cancelled sub-appointment gives its slot free; any other status keeps it.
@@ -511,6 +514,42 @@ class SubAppointmentController
         throw $reactivated
             ? SubAppointmentCollisionException::onReactivation($sub, $other, $locale)
             : SubAppointmentCollisionException::forSlot($sub, $other, $locale);
+    }
+
+    /**
+     * Reactivating one sub-appointment of a completely cancelled appointment
+     * brings the appointment back as well: AppointmentStatusSubscriber
+     * recalculates it in postFlush (Appointment::recalculateStatus() writes
+     * the first dimension row), and that recalculation checks nothing. So the
+     * appointment's own slot is checked here, before anything changes, with
+     * the rule AppointmentController applies when an appointment is
+     * reactivated.
+     *
+     * @throws AppointmentCollisionException 409
+     */
+    private function assertParentSlotIsFree(SubAppointment $sub, string $newStatus): void
+    {
+        if ($newStatus === SubAppointment::STATUS_CANCELLED) {
+            return;
+        }
+
+        $appointment = $sub->getAppointment();
+        $content = $appointment->getDimensionContents()->first();
+        if (!$content instanceof AppointmentDimensionContent || $content->getStatus() !== 'cancelled') {
+            return;
+        }
+
+        $resourceId = $content->getResourceId();
+        $start = $content->getStart();
+        if (!$resourceId || !$start) {
+            return;
+        }
+
+        $end = $content->getEnd() ?? (clone $start)->modify('+15 minutes');
+
+        if ($this->appointmentRepository->hasCollision((string) $resourceId, $start, $end, $appointment->getId())) {
+            throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
+        }
     }
 
     private function adjustParentEndDate(Appointment $appointment, SubAppointment $sub): void

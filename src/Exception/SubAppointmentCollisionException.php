@@ -81,6 +81,8 @@ class SubAppointmentCollisionException extends AppointmentCollisionException
      */
     public static function between(SubAppointment $sub, SubAppointment $other): self
     {
+        @trigger_error(\sprintf('Since manuxi/sulu-appointment-bundle 1.0.5: Calling "%s()" is deprecated, use "%s::onReschedule()" instead.', __METHOD__, self::class), \E_USER_DEPRECATED);
+
         return self::onReschedule($sub, $other);
     }
 
@@ -159,7 +161,8 @@ class SubAppointmentCollisionException extends AppointmentCollisionException
      */
     private static function currentDraft(Collection $contents, ?string $locale): ?DimensionContentInterface
     {
-        $fallback = null;
+        $localized = null;
+        $unlocalized = null;
 
         foreach ($contents as $content) {
             if ($content->getStage() !== DimensionContentInterface::STAGE_DRAFT
@@ -168,13 +171,18 @@ class SubAppointmentCollisionException extends AppointmentCollisionException
                 continue;
             }
 
-            if ($locale === null || $content->getLocale() === $locale) {
+            if ($locale !== null && $content->getLocale() === $locale) {
                 return $content;
             }
 
-            $fallback ??= $content;
+            // Fallback: a translated row (it has the title) before the unlocalized one.
+            if ($content->getLocale() !== null) {
+                $localized ??= $content;
+            } else {
+                $unlocalized ??= $content;
+            }
         }
 
-        return $fallback;
+        return $localized ?? $unlocalized;
     }
 }

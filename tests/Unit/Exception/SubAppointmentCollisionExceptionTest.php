@@ -87,9 +87,33 @@ class SubAppointmentCollisionExceptionTest extends TestCase
         ], $exception->getMessageTranslationParameters());
     }
 
-    public function testBetweenIsKeptAsAliasOfOnReschedule(): void
+    public function testFallbackPrefersATranslatedRowOverTheUnlocalizedOne(): void
+    {
+        $room = new Resource();
+        $this->resourceContent($room, null, 'draft', '');
+        $this->resourceContent($room, 'en', 'draft', 'Room 1');
+        $other = $this->sub($this->appointment('Termin B'), 7, '2026-12-23 10:15', '2026-12-23 10:45');
+
+        $exception = SubAppointmentCollisionException::forNewSlot(
+            $room,
+            new \DateTime('2026-12-23 10:00'),
+            new \DateTime('2026-12-23 10:30'),
+            $other,
+            'fr'
+        );
+
+        $this->assertSame('Room 1, 2026-12-23 10:00–10:30', $exception->getMessageTranslationParameters()['{sub}']);
+    }
+
+    public function testBetweenIsKeptAsDeprecatedAliasOfOnReschedule(): void
     {
         [$sub, $other] = $this->pair();
+
+        $this->expectUserDeprecationMessage(\sprintf(
+            'Since manuxi/sulu-appointment-bundle 1.0.5: Calling "%s::between()" is deprecated, use "%s::onReschedule()" instead.',
+            SubAppointmentCollisionException::class,
+            SubAppointmentCollisionException::class
+        ));
 
         $exception = SubAppointmentCollisionException::between($sub, $other);
 
@@ -136,7 +160,7 @@ class SubAppointmentCollisionExceptionTest extends TestCase
         return $sub;
     }
 
-    private function resourceContent(Resource $resource, string $locale, string $stage, string $title, int $version = 0): void
+    private function resourceContent(Resource $resource, ?string $locale, string $stage, string $title, int $version = 0): void
     {
         $content = new ResourceDimensionContent($resource);
         $content->setLocale($locale);

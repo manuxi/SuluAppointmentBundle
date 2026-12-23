@@ -8,9 +8,11 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Manuxi\SuluAppointmentBundle\Controller\Admin\SubAppointmentController;
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
+use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Manuxi\SuluAppointmentBundle\Entity\ResourceDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
+use Manuxi\SuluAppointmentBundle\Exception\AppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Exception\SubAppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository;
@@ -244,6 +246,87 @@ class SubAppointmentControllerTest extends TestCase
         $this->em->expects($this->once())->method('flush');
 
         $this->controller->changeStatusAction(3, $this->jsonRequest(['status' => $to]));
+    }
+
+    /**
+     * The recalculation in postFlush would bring the cancelled appointment
+     * back without any check, so its own slot is checked first.
+     */
+    public function testReactivatingASubAppointmentOfACancelledAppointmentChecksTheAppointmentSlot(): void
+    {
+        $room = $this->room();
+        $appointment = $this->cancelledAppointment($room);
+        $sub = $this->sub($appointment, $room, 3, SubAppointment::STATUS_CANCELLED);
+        $this->subAppointmentRepository->method('find')->willReturn($sub);
+        $this->appointmentRepository->expects($this->once())
+            ->method('hasCollision')
+            ->with(
+                $room->getId(),
+                new \DateTime('2026-12-23 09:00'),
+                new \DateTime('2026-12-23 12:00'),
+                $appointment->getId()
+            )
+            ->willReturn(true);
+        $this->subAppointmentRepository->expects($this->never())->method('findGlobalCollision');
+        $this->em->expects($this->never())->method('flush');
+
+        try {
+            $this->controller->changeStatusAction(3, $this->jsonRequest(['status' => SubAppointment::STATUS_SCHEDULED]));
+            $this->fail('Expected an appointment collision.');
+        } catch (AppointmentCollisionException $exception) {
+            $this->assertSame(AppointmentCollisionException::class, $exception::class);
+            $this->assertSame(409, $exception->getStatusCode());
+            $this->assertSame('sulu_appointment.errors.collision', $exception->getMessageTranslationKey());
+        }
+
+        $this->assertSame(SubAppointment::STATUS_CANCELLED, $sub->getStatus());
+    }
+
+    public function testReactivatingASubAppointmentOfACancelledAppointmentIsAllowedWhenItsSlotIsFree(): void
+    {
+        $room = $this->room();
+        $sub = $this->sub($this->cancelledAppointment($room), $room, 3, SubAppointment::STATUS_CANCELLED);
+        $this->subAppointmentRepository->method('find')->willReturn($sub);
+        $this->appointmentRepository->expects($this->once())->method('hasCollision')->willReturn(false);
+        $this->subAppointmentRepository->expects($this->once())->method('findGlobalCollision')->willReturn(null);
+        $this->em->expects($this->once())->method('flush');
+
+        $this->controller->changeStatusAction(3, $this->jsonRequest(['status' => SubAppointment::STATUS_WAITING]));
+
+        $this->assertSame(SubAppointment::STATUS_WAITING, $sub->getStatus());
+    }
+
+    public function testTheAppointmentSlotIsNotCheckedWhenTheAppointmentStaysAsItIs(): void
+    {
+        $room = $this->room();
+        $cancelled = $this->cancelledAppointment($room);
+        $staysCancelled = $this->sub($cancelled, $room, 3, SubAppointment::STATUS_CANCELLED);
+
+        $scheduled = $this->cancelledAppointment($room);
+        $scheduled->getDimensionContents()->first()->setStatus('scheduled');
+        $ofScheduled = $this->sub($scheduled, $room, 4, SubAppointment::STATUS_CANCELLED);
+
+        $this->subAppointmentRepository->method('find')->willReturnOnConsecutiveCalls($staysCancelled, $ofScheduled);
+        $this->subAppointmentRepository->method('findGlobalCollision')->willReturn(null);
+        $this->appointmentRepository->expects($this->never())->method('hasCollision');
+
+        $this->controller->changeStatusAction(3, $this->jsonRequest(['status' => SubAppointment::STATUS_CANCELLED]));
+        $this->controller->changeStatusAction(4, $this->jsonRequest(['status' => SubAppointment::STATUS_SCHEDULED]));
+    }
+
+    private function cancelledAppointment(Resource $room): Appointment
+    {
+        $appointment = new Appointment();
+        $content = new AppointmentDimensionContent($appointment);
+        $content->setLocale('de');
+        $content->setStage('draft');
+        $content->setStatus('cancelled');
+        $content->setAppointmentResource($room);
+        $content->setStart(new \DateTime('2026-12-23 09:00'));
+        $content->setEnd(new \DateTime('2026-12-23 12:00'));
+        $appointment->addDimensionContent($content);
+
+        return $appointment;
     }
 
     private function room(): Resource
