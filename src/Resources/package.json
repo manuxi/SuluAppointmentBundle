@@ -1,6 +1,6 @@
 {
     "name": "@manuxi/sulu-appointment-bundle",
-    "version": "1.0.3",
+    "version": "1.0.4",
     "main": "js/index.js",
     "peerDependencies": {
         "@fullcalendar/core": "^6.1.15",

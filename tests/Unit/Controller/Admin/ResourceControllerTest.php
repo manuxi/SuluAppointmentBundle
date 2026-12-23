@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Manuxi\SuluAppointmentBundle\Controller\Admin\ResourceController;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
+use Manuxi\SuluAppointmentBundle\Entity\ResourceDimensionContent;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
@@ -53,12 +54,15 @@ class ResourceControllerTest extends TestCase
             }
         );
 
+        $categoryRepository = $this->createMock(CategoryRepositoryInterface::class);
+        $categoryRepository->method('findCategoriesByIds')->willReturn([]);
+
         $this->controller = new ResourceController(
             $this->em,
             $securityChecker,
             $this->createMock(MediaManagerInterface::class),
             $this->createMock(DomainEventCollectorInterface::class),
-            $this->createMock(CategoryRepositoryInterface::class),
+            $categoryRepository,
             $this->createMock(TagManagerInterface::class),
         );
     }
@@ -109,6 +113,39 @@ class ResourceControllerTest extends TestCase
         $this->controller->postTriggerAction('res-1', new Request(['action' => 'unpublish']));
     }
 
+    public function testPostTriggerPublishUsesCurrentDraftNotVersionSnapshot(): void
+    {
+        $resource = new Resource();
+        $draft = $this->addContent($resource, 'draft', 'Room new');
+        $snapshot = $this->addContent($resource, 'draft', 'Room old', 1700000000);
+        $this->resourceRepository->method('find')->willReturn($resource);
+
+        $this->controller->postTriggerAction('res-1', new Request(['action' => 'publish', 'locale' => 'de']));
+
+        $live = $this->currentContent($resource, 'live');
+        $this->assertNotNull($live);
+        $this->assertSame('Room new', $live->getTitle());
+        $this->assertSame('published', $draft->getWorkflowPlace());
+        $this->assertNotSame('published', $snapshot->getWorkflowPlace());
+        $this->assertSame('Room old', $snapshot->getTitle());
+    }
+
+    public function testPostTriggerUnpublishResetsCurrentDraftNotVersionSnapshot(): void
+    {
+        $resource = new Resource();
+        $draft = $this->addContent($resource, 'draft', 'Room', workflowPlace: 'published');
+        $this->addContent($resource, 'live', 'Room', workflowPlace: 'published');
+        $snapshot = $this->addContent($resource, 'draft', 'Room', 1700000000, 'published');
+        $this->resourceRepository->method('find')->willReturn($resource);
+
+        $this->controller->postTriggerAction('res-1', new Request(['action' => 'unpublish', 'locale' => 'de']));
+
+        $this->assertNull($this->currentContent($resource, 'live'));
+        $this->assertSame('draft', $draft->getWorkflowPlace());
+        $this->assertSame('published', $snapshot->getWorkflowPlace());
+        $this->assertContains($snapshot, $resource->getDimensionContents()->toArray());
+    }
+
     public function testCreateRejectsInvalidJson(): void
     {
         $this->em->expects($this->never())->method('persist');
@@ -123,6 +160,37 @@ class ResourceControllerTest extends TestCase
 
         $this->expectException(BadRequestHttpException::class);
         $this->controller->update('res-1', new Request([], [], [], [], [], [], ''));
+    }
+
+    private function addContent(
+        Resource $resource,
+        string $stage,
+        string $title,
+        int $version = 0,
+        ?string $workflowPlace = null
+    ): ResourceDimensionContent {
+        $content = new ResourceDimensionContent($resource);
+        $content->setLocale('de');
+        $content->setStage($stage);
+        $content->setVersion($version);
+        $content->setTitle($title);
+        if ($workflowPlace) {
+            $content->setWorkflowPlace($workflowPlace);
+        }
+        $resource->addDimensionContent($content);
+
+        return $content;
+    }
+
+    private function currentContent(Resource $resource, string $stage): ?ResourceDimensionContent
+    {
+        foreach ($resource->getDimensionContents() as $content) {
+            if ($content->getStage() === $stage && $content->getVersion() === 0) {
+                return $content;
+            }
+        }
+
+        return null;
     }
 
     /**

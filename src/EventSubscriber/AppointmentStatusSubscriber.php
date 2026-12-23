@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Manuxi\SuluAppointmentBundle\EventSubscriber;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
@@ -11,6 +12,8 @@ use Manuxi\SuluAppointmentBundle\Entity\Appointment;
 use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\AppointmentStatusLog;
 use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
+use Manuxi\SuluAppointmentBundle\Exception\SubAppointmentCollisionException;
+use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository;
 use Symfony\Bundle\SecurityBundle\Security;
 
 class AppointmentStatusSubscriber
@@ -64,6 +67,11 @@ class AppointmentStatusSubscriber
             if ($args->hasChangedField('status')) {
                 $oldStatus = $args->getOldValue('status') ?? 'unknown';
                 $newStatus = $args->getNewValue('status') ?? 'unknown';
+
+                // Runs inside the flush transaction: a collision rolls the status change back.
+                if (!$this->cascading && $newStatus === 'scheduled') {
+                    $this->assertSubAppointmentsCanBeRescheduled($entity->getResource(), $args->getObjectManager());
+                }
 
                 $log = $this->createLogFromDimensionContent($entity, (string) $oldStatus);
                 if ($log) {
@@ -187,6 +195,60 @@ class AppointmentStatusSubscriber
         }
 
         return $changed;
+    }
+
+    /**
+     * Going back to "scheduled" brings every cancelled sub-appointment back
+     * (see cascadeStatusToSubs). Each of them must still find its slot free,
+     * with the same check that applies when a sub-appointment is created or
+     * changed, and must not overlap another one that comes back with it.
+     *
+     * @throws SubAppointmentCollisionException
+     */
+    private function assertSubAppointmentsCanBeRescheduled(Appointment $appointment, EntityManagerInterface $em): void
+    {
+        $repository = $em->getRepository(SubAppointment::class);
+        if (!$repository instanceof SubAppointmentRepository) {
+            return;
+        }
+
+        /** @var SubAppointment[] $reactivated */
+        $reactivated = [];
+
+        foreach ($appointment->getSubAppointments() as $sub) {
+            $start = $sub->getStart();
+            $end = $sub->getEnd();
+            $resourceId = $sub->getResourceId();
+
+            if ($sub->getStatus() !== SubAppointment::STATUS_CANCELLED || !$start || !$end || !$resourceId) {
+                continue;
+            }
+
+            $other = $repository->findGlobalCollision($resourceId, $start, $end, $sub->getId());
+
+            if (!$other) {
+                foreach ($reactivated as $earlier) {
+                    if ($earlier->getResourceId() === $resourceId
+                        && $earlier->getStart() < $end
+                        && $earlier->getEnd() > $start
+                    ) {
+                        $other = $earlier;
+                        break;
+                    }
+                }
+            }
+
+            if ($other) {
+                // The flush is rolled back: drop what was collected for it.
+                $this->logsToPersist = [];
+                $this->parentsToCascade = [];
+                $this->parentsToRecalculate = [];
+
+                throw SubAppointmentCollisionException::between($sub, $other);
+            }
+
+            $reactivated[] = $sub;
+        }
     }
 
     private function createLogFromDimensionContent(AppointmentDimensionContent $dimensionContent, string $oldStatus): ?AppointmentStatusLog
