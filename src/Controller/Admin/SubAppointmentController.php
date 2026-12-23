@@ -285,6 +285,22 @@ class SubAppointmentController
         $data = $this->decodeJsonBody($request);
         $this->assertValidDateFields($data, ['start', 'end']);
 
+        $newStatus = null;
+        if (isset($data['status'])) {
+            $statusKey = SubAppointmentStatusSelect::fromFormValue($data['status']);
+            if ($statusKey && in_array($statusKey, SubAppointment::VALID_STATUSES, true)) {
+                $newStatus = $statusKey;
+            }
+        }
+
+        $wasCancelled = $sub->getStatus() === SubAppointment::STATUS_CANCELLED;
+
+        // Same rule as the status PATCH: bringing a sub-appointment of a
+        // cancelled appointment back must find the appointment's slot free.
+        if ($wasCancelled && $newStatus !== null) {
+            $this->assertParentSlotIsFree($sub, $newStatus);
+        }
+
         if (array_key_exists('resource', $data)) {
             $resource = $this->em->getRepository(Resource::class)->find((string) $data['resource']);
             if (!$resource) {
@@ -292,8 +308,6 @@ class SubAppointmentController
             }
             $sub->setResource($resource);
         }
-
-        $wasCancelled = $sub->getStatus() === SubAppointment::STATUS_CANCELLED;
 
         if (isset($data['start'])) {
             $sub->setStart($this->hydrateDateTime($data['start']));
@@ -305,11 +319,8 @@ class SubAppointmentController
         if (isset($data['notes'])) {
             $sub->setNotes($data['notes']);
         }
-        if (isset($data['status'])) {
-            $statusKey = SubAppointmentStatusSelect::fromFormValue($data['status']);
-            if ($statusKey && in_array($statusKey, SubAppointment::VALID_STATUSES, true)) {
-                $sub->setStatus($statusKey);
-            }
+        if ($newStatus !== null) {
+            $sub->setStatus($newStatus);
         }
         if (isset($data['sortOrder'])) {
             $sub->setSortOrder((int) $data['sortOrder']);
@@ -518,7 +529,7 @@ class SubAppointmentController
 
     /**
      * Reactivating one sub-appointment of a completely cancelled appointment
-     * brings the appointment back as well: AppointmentStatusSubscriber
+     * (status PATCH or PUT) brings the appointment back as well: AppointmentStatusSubscriber
      * recalculates it in postFlush (Appointment::recalculateStatus() writes
      * the first dimension row), and that recalculation checks nothing. So the
      * appointment's own slot is checked here, before anything changes, with
