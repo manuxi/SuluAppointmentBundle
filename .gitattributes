@@ -1,0 +1,7 @@
+# Development files, not part of the Composer package
+/.git* export-ignore
+/babel.config.json export-ignore
+/jest.config.js export-ignore
+/package.json export-ignore
+/phpunit.xml.dist export-ignore
+/tests export-ignore

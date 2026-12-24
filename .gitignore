@@ -7,3 +7,5 @@ composer.lock
 /tests/App/var/
 /docs/dev/
 
+/node_modules/
+package-lock.json

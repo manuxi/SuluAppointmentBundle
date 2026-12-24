@@ -10,7 +10,7 @@ When a parent appointment's status is changed (via the admin UI or API), sub-app
 
 | New Parent Status | Effect on Sub-Appointments |
 |-------------------|---------------------------|
-| `completed` | All sub-appointments not already `completed` are set to `completed` |
+| `completed` | All sub-appointments not already `completed` are set to `completed`, except cancelled ones: they stay `cancelled` and keep their slot free |
 | `cancelled` | All sub-appointments not already `cancelled` are set to `cancelled` |
 | `did_not_show` | All sub-appointments not already `cancelled` are set to `cancelled` |
 | `scheduled` | All sub-appointments not already `scheduled` are reset to `scheduled` |
@@ -19,7 +19,7 @@ When a parent appointment's status is changed (via the admin UI or API), sub-app
 ### Flow Diagram: Parent → Sub-Appointments
 
 ```
-Parent                   +-- completed ----> all subs → completed (if not already completed)
+Parent                   +-- completed ----> all subs → completed (if not already completed; cancelled subs stay cancelled)
 Appointment              |
 Status Change            +-- cancelled ----> all subs → cancelled (if not already cancelled)
                     -----|
@@ -29,6 +29,8 @@ Status Change            +-- cancelled ----> all subs → cancelled (if not alre
                          |
                          +-- arrived ------> only subs with status "scheduled" → waiting
 ```
+
+A status set by a user is not recalculated after its own cascade: the sub-appointments follow the parent, not the other way round. Setting an appointment to `did_not_show` cancels its sub-appointments, and the appointment stays `did_not_show` (before 1.0.5 the recalculation turned it into `cancelled` right away). Each sub-appointment changed by the cascade gets exactly one log entry.
 
 ## Cascade: Sub-Appointment → Parent Appointment
 

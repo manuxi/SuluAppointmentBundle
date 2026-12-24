@@ -5,6 +5,7 @@ import { observer } from 'mobx-react';
 import { translate } from 'sulu-admin-bundle/utils';
 import Requester from 'sulu-admin-bundle/services/Requester';
 import ResourceStore from 'sulu-admin-bundle/stores/ResourceStore';
+import snackbarStore from 'sulu-admin-bundle/stores/snackbarStore';
 import { resourceFormStoreFactory } from 'sulu-admin-bundle/containers/Form';
 import FormOverlay from 'sulu-admin-bundle/containers/FormOverlay';
 import Loader from 'sulu-admin-bundle/components/Loader';
@@ -229,21 +230,46 @@ class SubAppointmentDrawer extends React.Component<Props> {
     @action handleStatusChange = (subId: number, newStatus: string) => {
         this.openStatusMenuId = null;
 
-        Requester.patch(
+        return Requester.patch(
             `/admin/api/sub-appointments/${subId}/status`,
-            { status: newStatus }
+            {status: newStatus}
         ).then(action((updatedSub) => {
-            const idx = this.subAppointments.findIndex(s => s.id === subId);
-            if (idx !== -1) {
-                this.subAppointments[idx] = updatedSub;
-            }
+            this.replaceSubAppointment(subId, updatedSub);
             this.recalcProgress();
 
             if (this.props.onStatusChange) {
                 this.props.onStatusChange();
             }
-        }));
+        }), (error) => {
+            // Rejected (e.g. 409 collision). Nothing was changed before the
+            // request, so the view keeps the old status; only say why.
+            return this.readErrorMessage(error).then((text) => {
+                snackbarStore.add({type: 'error', text}, 5000);
+            });
+        });
     };
+
+    @action replaceSubAppointment(subId: number, sub: SubAppointmentData) {
+        const idx = this.subAppointments.findIndex((s) => s.id === subId);
+        if (idx !== -1) {
+            this.subAppointments[idx] = sub;
+        }
+    }
+
+    /**
+     * The bundle's API errors carry a translated "detail" (ApiExceptionSubscriber).
+     */
+    readErrorMessage(error: ?{+json?: () => Promise<?{detail?: string, message?: string}>}): Promise<string> {
+        const fallback = translate('sulu_appointment.errors.status_change_failed');
+
+        if (!error || typeof error.json !== 'function') {
+            return Promise.resolve(fallback);
+        }
+
+        return error.json()
+            .then((data) => (data && (data.detail || data.message)) || fallback)
+            .catch(() => fallback);
+    }
 
     @action toggleStatusMenu = (subId: number, e: SyntheticEvent<>) => {
         e.stopPropagation();

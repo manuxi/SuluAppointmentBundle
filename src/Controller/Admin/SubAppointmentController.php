@@ -7,8 +7,11 @@ namespace Manuxi\SuluAppointmentBundle\Controller\Admin;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Manuxi\SuluAppointmentBundle\Entity\Appointment;
+use Manuxi\SuluAppointmentBundle\Entity\AppointmentDimensionContent;
 use Manuxi\SuluAppointmentBundle\Entity\Resource;
 use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
+use Manuxi\SuluAppointmentBundle\Exception\AppointmentCollisionException;
+use Manuxi\SuluAppointmentBundle\Exception\SubAppointmentCollisionException;
 use Manuxi\SuluAppointmentBundle\Repository\AppointmentRepository;
 use Manuxi\SuluAppointmentBundle\Repository\SubAppointmentRepository;
 use Manuxi\SuluAppointmentBundle\Service\SubAppointmentStatusSelect;
@@ -242,14 +245,9 @@ class SubAppointmentController
             $end = (clone $start)->modify('+15 minutes');
         }
 
-        if ($start && $end) {
-            $this->checkCollision($resourceId, $start, $end);
-        }
-
         $sub = new SubAppointment($appointment, $resource);
         $sub->setStart($start);
         $sub->setEnd($end);
-        $sub->setSortOrder($this->subAppointmentRepository->getNextSortOrder($appointmentId));
 
         if (isset($data['notes'])) {
             $sub->setNotes($data['notes']);
@@ -261,6 +259,10 @@ class SubAppointmentController
             }
         }
 
+        $this->assertParentSlotIsFree($sub, $sub->getStatus());
+        $this->assertSlotIsFree($sub, $request->query->get('locale', 'de'));
+
+        $sub->setSortOrder($this->subAppointmentRepository->getNextSortOrder($appointmentId));
         $appointment->addSubAppointment($sub);
         $this->em->persist($sub);
 
@@ -284,6 +286,22 @@ class SubAppointmentController
         $data = $this->decodeJsonBody($request);
         $this->assertValidDateFields($data, ['start', 'end']);
 
+        $newStatus = null;
+        if (isset($data['status'])) {
+            $statusKey = SubAppointmentStatusSelect::fromFormValue($data['status']);
+            if ($statusKey && in_array($statusKey, SubAppointment::VALID_STATUSES, true)) {
+                $newStatus = $statusKey;
+            }
+        }
+
+        $wasCancelled = $sub->getStatus() === SubAppointment::STATUS_CANCELLED;
+
+        // Same rule as the status PATCH: a sub-appointment of a cancelled
+        // appointment that ends up active brings the appointment back.
+        if ($newStatus !== null) {
+            $this->assertParentSlotIsFree($sub, $newStatus);
+        }
+
         if (array_key_exists('resource', $data)) {
             $resource = $this->em->getRepository(Resource::class)->find((string) $data['resource']);
             if (!$resource) {
@@ -292,34 +310,24 @@ class SubAppointmentController
             $sub->setResource($resource);
         }
 
-        $start = $sub->getStart();
-        $end = $sub->getEnd();
-
         if (isset($data['start'])) {
-            $start = $this->hydrateDateTime($data['start']);
-            $sub->setStart($start);
+            $sub->setStart($this->hydrateDateTime($data['start']));
         }
         if (isset($data['end'])) {
-            $end = $this->hydrateDateTime($data['end']);
-            $sub->setEnd($end);
-        }
-
-        if ($start && $end) {
-            $this->checkCollision($sub->getResourceId(), $start, $end, $id);
+            $sub->setEnd($this->hydrateDateTime($data['end']));
         }
 
         if (isset($data['notes'])) {
             $sub->setNotes($data['notes']);
         }
-        if (isset($data['status'])) {
-            $statusKey = SubAppointmentStatusSelect::fromFormValue($data['status']);
-            if ($statusKey && in_array($statusKey, SubAppointment::VALID_STATUSES, true)) {
-                $sub->setStatus($statusKey);
-            }
+        if ($newStatus !== null) {
+            $sub->setStatus($newStatus);
         }
         if (isset($data['sortOrder'])) {
             $sub->setSortOrder((int) $data['sortOrder']);
         }
+
+        $this->assertSlotIsFree($sub, $request->query->get('locale', 'de'), $wasCancelled);
 
         $this->adjustParentEndDate($appointment, $sub);
         $this->em->flush();
@@ -365,7 +373,15 @@ class SubAppointmentController
             throw new BadRequestHttpException('Valid status is required.');
         }
 
+        $wasCancelled = $sub->getStatus() === SubAppointment::STATUS_CANCELLED;
+        $this->assertParentSlotIsFree($sub, $data['status']);
         $sub->setStatus($data['status']);
+
+        // Only a cancelled sub-appointment gives its slot free; any other status keeps it.
+        if ($wasCancelled) {
+            $this->assertSlotIsFree($sub, $request->query->get('locale', 'de'), true);
+        }
+
         $this->em->flush();
 
         return new JsonResponse($this->serialize($sub));
@@ -480,10 +496,71 @@ class SubAppointmentController
         return $appointment;
     }
 
-    private function checkCollision(string $resourceId, \DateTimeInterface $start, \DateTimeInterface $end, ?int $excludeId = null): void
+    /**
+     * The one collision rule for sub-appointments (SubAppointmentRepository::
+     * findGlobalCollision): a sub-appointment that is not cancelled occupies
+     * its resource from start to end. Checked with the values the
+     * sub-appointment has after the change, so a cancelled one never collides.
+     *
+     * @throws SubAppointmentCollisionException 409
+     */
+    private function assertSlotIsFree(SubAppointment $sub, string $locale, bool $reactivated = false): void
     {
-        if ($this->subAppointmentRepository->hasGlobalCollision($resourceId, $start, $end, $excludeId)) {
-            throw new BadRequestHttpException('Resource collision: another sub-appointment exists for this resource in the specified time range.');
+        $start = $sub->getStart();
+        $end = $sub->getEnd();
+        $resourceId = $sub->getResourceId();
+
+        if ($sub->getStatus() === SubAppointment::STATUS_CANCELLED || !$start || !$end || !$resourceId) {
+            return;
+        }
+
+        $other = $this->subAppointmentRepository->findGlobalCollision($resourceId, $start, $end, $sub->getId());
+        if (!$other) {
+            return;
+        }
+
+        if ($sub->getId() === null) {
+            throw SubAppointmentCollisionException::forNewSlot($sub->getResource(), $start, $end, $other, $locale);
+        }
+
+        throw $reactivated
+            ? SubAppointmentCollisionException::onReactivation($sub, $other, $locale)
+            : SubAppointmentCollisionException::forSlot($sub, $other, $locale);
+    }
+
+    /**
+     * An active sub-appointment under a cancelled appointment (reactivated by
+     * status PATCH or PUT, or created by POST) brings the appointment back: AppointmentStatusSubscriber
+     * recalculates it in postFlush (Appointment::recalculateStatus() writes
+     * the first dimension row), and that recalculation checks nothing. So the
+     * appointment's own slot is checked here, before anything changes, with
+     * the rule AppointmentController applies when an appointment is
+     * reactivated.
+     *
+     * @throws AppointmentCollisionException 409
+     */
+    private function assertParentSlotIsFree(SubAppointment $sub, string $newStatus): void
+    {
+        if ($newStatus === SubAppointment::STATUS_CANCELLED) {
+            return;
+        }
+
+        $appointment = $sub->getAppointment();
+        $content = $appointment->getDimensionContents()->first();
+        if (!$content instanceof AppointmentDimensionContent || $content->getStatus() !== 'cancelled') {
+            return;
+        }
+
+        $resourceId = $content->getResourceId();
+        $start = $content->getStart();
+        if (!$resourceId || !$start) {
+            return;
+        }
+
+        $end = $content->getEnd() ?? (clone $start)->modify('+15 minutes');
+
+        if ($this->appointmentRepository->hasCollision((string) $resourceId, $start, $end, $appointment->getId())) {
+            throw new AppointmentCollisionException('Another appointment already exists for this resource in the specified time range.');
         }
     }
 

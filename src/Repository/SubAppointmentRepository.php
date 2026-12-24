@@ -8,7 +8,7 @@ use Manuxi\SuluAppointmentBundle\Entity\SubAppointment;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-class SubAppointmentRepository extends ServiceEntityRepository
+class SubAppointmentRepository extends ServiceEntityRepository implements SubAppointmentCollisionRepositoryInterface
 {
     public function __construct(ManagerRegistry $registry)
     {
